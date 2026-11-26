@@ -50,6 +50,21 @@ namespace MyKusto
         public IReadOnlyList<PlanColumn> Aggregations { get; } = aggregations;
     }
 
+    public sealed class JoinStage(
+        bool isLeft,
+        QueryPlan right,
+        IReadOnlyList<(string Left, string Right)> keys,
+        IReadOnlyList<(string RightName, string OutputName)> rightColumns,
+        IReadOnlyList<ColumnDefinition> leftColumns,
+        IReadOnlyList<ColumnDefinition>? columns) : PlanStage(columns)
+    {
+        public bool IsLeft { get; } = isLeft;
+        public QueryPlan Right { get; } = right;
+        public IReadOnlyList<(string Left, string Right)> Keys { get; } = keys;
+        public IReadOnlyList<(string RightName, string OutputName)> RightColumns { get; } = rightColumns;
+        public IReadOnlyList<ColumnDefinition> LeftColumns { get; } = leftColumns;
+    }
+
     public sealed record PlanColumn(string Name, ExpressionNode Expression);
 
     public sealed record SortKey(ExpressionNode Expression, bool Descending, ScalarType Type);

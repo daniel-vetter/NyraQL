@@ -47,7 +47,8 @@ namespace MyKusto.Tests
         {
             await using (var create = new NpgsqlCommand(
                 "CREATE TEMP TABLE tbl_buchungen (betrag numeric, zweck text, gebucht_am timestamp);" +
-                "CREATE TEMP TABLE benutzer (name text);", connection))
+                "CREATE TEMP TABLE benutzer (name text);" +
+                "CREATE TEMP TABLE kategorien (zweck text, kategorie text, budget bigint);", connection))
             {
                 await create.ExecuteNonQueryAsync();
             }
@@ -65,6 +66,15 @@ namespace MyKusto.Tests
             {
                 await using var insert = new NpgsqlCommand("INSERT INTO benutzer VALUES ($1)", connection);
                 insert.Parameters.Add(new NpgsqlParameter { Value = row[0] ?? DBNull.Value });
+                await insert.ExecuteNonQueryAsync();
+            }
+
+            foreach (var row in TestModel.Data["categories"].Rows)
+            {
+                await using var insert = new NpgsqlCommand("INSERT INTO kategorien VALUES ($1, $2, $3)", connection);
+                insert.Parameters.Add(new NpgsqlParameter { Value = row[0] ?? DBNull.Value, NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Text });
+                insert.Parameters.Add(new NpgsqlParameter { Value = row[1] ?? DBNull.Value, NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Text });
+                insert.Parameters.Add(new NpgsqlParameter { Value = row[2] ?? DBNull.Value, NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Bigint });
                 await insert.ExecuteNonQueryAsync();
             }
         }

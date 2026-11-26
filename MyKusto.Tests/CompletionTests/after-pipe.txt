@@ -7,5 +7,9 @@ keyword extend -> extend
 keyword summarize -> summarize 
 keyword sort -> sort by 
 keyword take -> take 
+keyword top -> top 
+keyword distinct -> distinct 
+keyword count -> count
+keyword join -> join 
 function dedupe -> dedupe()$0
 function render -> render(${1})$0

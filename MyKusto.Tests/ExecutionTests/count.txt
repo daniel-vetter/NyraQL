@@ -1,0 +1,4 @@
+transactions | where amount > 100 | count
+---
+count
+4

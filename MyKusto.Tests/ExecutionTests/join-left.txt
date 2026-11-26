@@ -1,0 +1,11 @@
+transactions | join left (categories | where budget > 25) on purpose | project purpose, category
+---
+purpose | category
+"Miete Januar" | "Wohnen"
+"Supermarkt" | "Essen"
+"Versicherung 👍" | null
+"abo" | "Freizeit"
+"Miete Februar" | "Wohnen"
+"Unbekannt" | null
+null | null
+"Miete Januar" | "Wohnen"

@@ -1,0 +1,4 @@
+transactions | extend a = bin(value: bookedAt, size: 1d), b = bin(value: amount, size: 100), c = bin(value: bookedAt, size: 5), d = startofmonth(amount)
+---
+(1,98): bin expects a datetime with a timespan or a number with a number, got datetime and long
+(1,146): Parameter 'value' of 'startofmonth' expects datetime, got decimal

@@ -84,6 +84,39 @@ namespace MyKusto
                 return true;
             }
 
+            if (TryParseKeyword("distinct", out var distinctKeyword))
+            {
+                queryOperator = new DistinctOperatorNode(distinctKeyword, ParseProjectionList());
+                return true;
+            }
+
+            if (TryParseKeyword("top", out var topKeyword))
+            {
+                if (!TryParseExpression(out var topCount))
+                    topCount = ExpressionNode.CreateMissing("Number expected after 'top'");
+                if (!TryParseKeyword("by", out var topBy))
+                    topBy = TokenNode.CreateMissing("'by' expected after the number");
+                queryOperator = new TopOperatorNode(topKeyword, topCount, topBy, ParseSortKeys());
+                return true;
+            }
+
+            var countStart = _reader.Position;
+            if (TryParseKeyword("count", out var countKeyword))
+            {
+                if (!TryParseToken("(", out _))
+                {
+                    queryOperator = new CountOperatorNode(countKeyword);
+                    return true;
+                }
+                _reader.Position = countStart;
+            }
+
+            if (TryParseKeyword("join", out var joinKeyword))
+            {
+                queryOperator = ParseJoin(joinKeyword);
+                return true;
+            }
+
             if (TryParseFunctionCall(out var call))
             {
                 queryOperator = new FunctionCallOperatorNode(call);
@@ -92,6 +125,35 @@ namespace MyKusto
 
             queryOperator = null;
             return false;
+        }
+
+        private JoinOperatorNode ParseJoin(TokenNode joinKeyword)
+        {
+            var kind = TryParseKeyword("inner", out var inner) ? inner : TryParseKeyword("left", out var left) ? left : null;
+            if (!TryParsePrimaryExpression(out var right))
+                right = ExpressionNode.CreateMissing("Table expected after 'join'");
+            if (!TryParseKeyword("on", out var onKeyword))
+                return new JoinOperatorNode(joinKeyword, kind, right, TokenNode.CreateMissing("'on' expected after the table"), new JoinConditionListNode([], []));
+
+            var conditions = new List<JoinConditionNode> { ParseJoinCondition() };
+            var commas = new List<TokenNode>();
+            while (TryParseToken(",", out var comma))
+            {
+                commas.Add(comma);
+                conditions.Add(ParseJoinCondition());
+            }
+            return new JoinOperatorNode(joinKeyword, kind, right, onKeyword, new JoinConditionListNode(conditions, commas));
+        }
+
+        private JoinConditionNode ParseJoinCondition()
+        {
+            if (!TryParseIdentifier(out var leftColumn))
+                return new JoinConditionNode(TokenNode.CreateMissing("Column expected"), null, null);
+            if (!TryParseToken("==", out var equalsToken))
+                return new JoinConditionNode(leftColumn, null, null);
+            if (!TryParseIdentifier(out var rightColumn))
+                rightColumn = TokenNode.CreateMissing("Column expected after '=='");
+            return new JoinConditionNode(leftColumn, equalsToken, rightColumn);
         }
 
         private SortKeyListNode ParseSortKeys()

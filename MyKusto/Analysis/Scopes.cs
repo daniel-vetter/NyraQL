@@ -9,8 +9,25 @@ namespace MyKusto
                 DocumentNode => true,
                 PipeExpressionNode pipe => pipe.Source == expression,
                 ParenthesizedExpressionNode parenthesized => IsTablePosition(context, parenthesized),
+                JoinOperatorNode join => join.Right == expression,
                 _ => false,
             };
+        }
+
+        public static (IReadOnlyList<ColumnDefinition> Columns, IReadOnlyList<(string RightName, string OutputName)> RightNames) JoinColumns(
+            IReadOnlyList<ColumnDefinition> left, IReadOnlyList<ColumnDefinition> right)
+        {
+            var columns = left.ToList();
+            var names = new List<(string, string)>();
+            foreach (var column in right)
+            {
+                var name = column.Name;
+                for (var suffix = 1; columns.Any(c => c.Name == name); suffix++)
+                    name = column.Name + suffix;
+                columns.Add(column with { Name = name });
+                names.Add((column.Name, name));
+            }
+            return (columns, names);
         }
 
         public static IReadOnlyList<ColumnDefinition>? GetOutputColumns(AnalysisContext context, ExpressionNode tabular) =>
@@ -36,8 +53,11 @@ namespace MyKusto
                 ProjectOperatorNode project => DataType.Table(GetProjectedColumns(context, project.Projections).ToList()),
                 ExtendOperatorNode extend => Extend(input, GetProjectedColumns(context, extend.Projections)) is { } columns ? DataType.Table(columns) : null,
                 FunctionCallOperatorNode call => context.Model.FindFunction(call.Call.Name.Text) is { HasTableInput: true } ? Types.GetReturnType(context, call.Call, input) : null,
-                SortOperatorNode or TakeOperatorNode => input == null ? null : DataType.Table(input),
+                SortOperatorNode or TakeOperatorNode or TopOperatorNode => input == null ? null : DataType.Table(input),
                 SummarizeOperatorNode summarize => DataType.Table(GetSummarizeColumns(context, summarize).ToList()),
+                DistinctOperatorNode distinct => DataType.Table(GetProjectedColumns(context, distinct.Columns).ToList()),
+                CountOperatorNode => DataType.Table([new ColumnDefinition("count", ScalarType.Long)]),
+                JoinOperatorNode join => input != null && GetOutputColumns(context, join.Right) is { } right ? DataType.Table(JoinColumns(input, right).Columns) : null,
                 MissingQueryOperatorNode => null,
             };
         }

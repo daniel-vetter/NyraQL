@@ -1,0 +1,21 @@
+T | distinct a, b | top 3 by a asc, b | count
+---
+(DocumentNode
+  (PipeExpressionNode
+    (PipeExpressionNode
+      (PipeExpressionNode
+        (NameReferenceNode "T") "|"
+        (DistinctOperatorNode "distinct"
+          (ProjectionListNode
+            (ExpressionProjectionNode
+              (NameReferenceNode "a")) ","
+            (ExpressionProjectionNode
+              (NameReferenceNode "b"))))) "|"
+      (TopOperatorNode "top"
+        (NumberLiteralExpressionNode "3") "by"
+        (SortKeyListNode
+          (SortKeyNode
+            (NameReferenceNode "a") "asc") ","
+          (SortKeyNode
+            (NameReferenceNode "b"))))) "|"
+    (CountOperatorNode "count")) "")

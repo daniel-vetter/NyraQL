@@ -12,10 +12,15 @@ namespace MyKusto
             ["summarize"] = "Fasst Zeilen zusammen, z. B. `summarize n = count(), sum(value: amount) by purpose`.",
             ["sort"] = "Sortiert die Zeilen, z. B. `sort by amount desc, purpose`. Ohne Angabe aufsteigend.",
             ["take"] = "Liefert höchstens die angegebene Anzahl Zeilen, z. B. `take 10`.",
+            ["top"] = "Liefert die ersten Zeilen nach einer Sortierung, z. B. `top 5 by amount`. Ohne Angabe absteigend.",
+            ["distinct"] = "Liefert die verschiedenen Kombinationen der Spalten, z. B. `distinct purpose`.",
+            ["count"] = "Liefert die Anzahl der Zeilen als Spalte `count`.",
+            ["join"] = "Verknüpft mit einer zweiten Tabelle, z. B. `join categories on purpose` oder `join left categories on purpose == label`.",
         };
         private static readonly Dictionary<string, string> QueryOperatorInserts = new()
         {
             ["sort"] = "sort by ",
+            ["count"] = "count",
         };
         private static readonly Dictionary<string, string> KeywordDocs = new()
         {
@@ -23,6 +28,9 @@ namespace MyKusto
             ["asc"] = "Aufsteigend sortieren, leere Werte zuletzt.",
             ["desc"] = "Absteigend sortieren, leere Werte zuerst.",
             ["datetime"] = "Ein Zeitpunkt, z. B. `datetime(2026-01-31)` oder `datetime(2026-01-31 12:00)`.",
+            ["on"] = "Die Spalten, über die verknüpft wird: `spalte` oder `links == rechts`.",
+            ["inner"] = "Nur Zeilen mit Treffer auf beiden Seiten (Standard).",
+            ["left"] = "Alle Zeilen der linken Seite, ohne Treffer mit leeren Werten.",
         };
         private static readonly Dictionary<string, string> OperatorDocs = new()
         {
@@ -153,7 +161,9 @@ namespace MyKusto
                 ArgumentNode argument when argument.Name == token => SemanticTokenKind.Parameter,
                 NamedProjectionNode projection when projection.Name == token => SemanticTokenKind.Column,
                 WhereOperatorNode or ProjectOperatorNode or ExtendOperatorNode or NotExpressionNode => SemanticTokenKind.Keyword,
-                SortOperatorNode or TakeOperatorNode or SummarizeOperatorNode or SortKeyNode => SemanticTokenKind.Keyword,
+                SortOperatorNode or TakeOperatorNode or SummarizeOperatorNode or SortKeyNode or TopOperatorNode or DistinctOperatorNode or CountOperatorNode or JoinOperatorNode => SemanticTokenKind.Keyword,
+                JoinConditionNode condition when condition.EqualsToken == token => SemanticTokenKind.Operator,
+                JoinConditionNode => SemanticTokenKind.Column,
                 BinaryExpressionNode binary when binary.OperatorToken == token => char.IsLetter(token.Text[0]) ? SemanticTokenKind.Keyword : SemanticTokenKind.Operator,
                 PipeExpressionNode pipe when pipe.Pipe == token => SemanticTokenKind.Operator,
                 _ => null,
@@ -211,7 +221,7 @@ namespace MyKusto
                     return $"**@{definition.Name}**: {FormatType(definition.Type)} (Parameter der Anwendung)" + (definition.Description == null ? "" : $"\n\n{definition.Description}");
                 case NamedProjectionNode projection when projection.Name == token:
                     return $"**{token.Text}**: {FormatType(Types.GetType(context, projection.Expression))} (berechnete Spalte)";
-                case WhereOperatorNode or ProjectOperatorNode or ExtendOperatorNode or SortOperatorNode or TakeOperatorNode or SummarizeOperatorNode or SortKeyNode or DateTimeLiteralExpressionNode
+                case WhereOperatorNode or ProjectOperatorNode or ExtendOperatorNode or SortOperatorNode or TakeOperatorNode or SummarizeOperatorNode or SortKeyNode or DateTimeLiteralExpressionNode or TopOperatorNode or DistinctOperatorNode or CountOperatorNode or JoinOperatorNode
                     when QueryOperatorDocs.TryGetValue(token.Text, out var queryDoc) || KeywordDocs.TryGetValue(token.Text, out queryDoc):
                     return $"**{token.Text}**\n\n{queryDoc}";
                 case TimeSpanLiteralExpressionNode when Literals.TryParseTimeSpan(token.Text, out var span):
@@ -288,6 +298,12 @@ namespace MyKusto
                 (",", ArgumentListNode list) when context.Index.GetParent(list) is FunctionCallExpressionNode call => Parameters(context, call),
                 ("(", ParenthesizedExpressionNode parenthesized) when Scopes.IsTablePosition(context, parenthesized) => Tables(),
                 ("sort", SortOperatorNode) => [Keyword("by")],
+                ("join", JoinOperatorNode) => [Keyword("left"), Keyword("inner"), .. Tables()],
+                ("inner" or "left", JoinOperatorNode) => Tables(),
+                ("on" or ",", JoinOperatorNode or JoinConditionListNode) => JoinColumns(context, previous, left: true),
+                ("==", JoinConditionNode) => JoinColumns(context, previous, left: false),
+                (_, JoinConditionNode) => [],
+                ("top", TopOperatorNode) or ("count", CountOperatorNode) => [],
                 ("take", TakeOperatorNode) or ("asc" or "desc", SortKeyNode) => [],
                 _ when IsCompleteOperand(previous, parent) => parent is NameReferenceNode name && Scopes.IsTablePosition(context, name)
                     ? []
@@ -325,6 +341,16 @@ namespace MyKusto
 
         private static CompletionItem Keyword(string keyword) =>
             Item(keyword, CompletionKind.Keyword, "Schlüsselwort", KeywordDocs.GetValueOrDefault(keyword), keyword + " ");
+
+        private static IEnumerable<CompletionItem> JoinColumns(AnalysisContext context, TokenNode previous, bool left)
+        {
+            var join = context.Index.GetAncestors(previous).OfType<JoinOperatorNode>().FirstOrDefault()
+                ?? context.Index.GetParent(previous) as JoinOperatorNode;
+            if (join == null || context.Index.GetParent(join) is not PipeExpressionNode pipe)
+                return [];
+            var columns = left ? Scopes.GetOutputColumns(context, pipe.Source) : Scopes.GetOutputColumns(context, join.Right);
+            return (columns ?? []).Select(c => Item(c.Name, CompletionKind.Column, FormatType(c.Type), left ? "Spalte der linken Seite" : "Spalte der verknüpften Tabelle"));
+        }
 
         private static bool IsCompleteOperand(TokenNode token, SyntaxNode? parent) => parent switch
         {

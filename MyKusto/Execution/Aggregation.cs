@@ -97,20 +97,5 @@ namespace MyKusto
             double d => (decimal)d,
             _ => throw new QueryRuntimeException($"Expected a number, got '{value}'"),
         };
-
-        private sealed class KeyComparer : IEqualityComparer<object?[]>
-        {
-            public static readonly KeyComparer Instance = new();
-
-            public bool Equals(object?[]? x, object?[]? y) => x != null && y != null && x.SequenceEqual(y);
-
-            public int GetHashCode(object?[] key)
-            {
-                var hash = new HashCode();
-                foreach (var value in key)
-                    hash.Add(value);
-                return hash.ToHashCode();
-            }
-        }
     }
 }

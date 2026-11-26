@@ -21,6 +21,7 @@ namespace MyKusto
                 SortStage sort => $"Sort {string.Join(", ", sort.Keys.Select(k => WriteExpression(k.Expression) + (k.Descending ? " desc" : "")))}",
                 TakeStage take => $"Take {take.Count}",
                 SummarizeStage summarize => $"Summarize {WriteColumns(summarize.Aggregations)}" + (summarize.Groups.Count == 0 ? "" : $" by {WriteColumns(summarize.Groups)}"),
+                JoinStage join => $"Join {(join.IsLeft ? "left " : "")}({string.Join(" | ", join.Right.Stages.Select(WriteStageText))}) on {string.Join(", ", join.Keys.Select(k => $"{k.Left} == {k.Right}"))}",
             };
             return $"{text}\n  -> {WriteOutput(stage)}";
         }

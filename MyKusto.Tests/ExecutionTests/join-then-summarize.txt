@@ -1,0 +1,6 @@
+transactions | join categories on purpose | summarize total = sum(value: amount), budget = max(value: budget) by category | where total > budget or budget < 100 | sort by category
+---
+category | total | budget
+"Abos" | 9.99 | 20
+"Freizeit" | 9.99 | 50
+"Wohnen" | 3600 | 1500

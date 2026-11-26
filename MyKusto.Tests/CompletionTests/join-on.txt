@@ -1,0 +1,6 @@
+transactions | join categories on $
+---
+replace ""
+column amount -> amount
+column purpose -> purpose
+column bookedAt -> bookedAt

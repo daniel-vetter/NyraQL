@@ -1,0 +1,16 @@
+T | join left (U | where x > 1) on a, b == c
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (JoinOperatorNode "join" "left"
+      (ParenthesizedExpressionNode "("
+        (PipeExpressionNode
+          (NameReferenceNode "U") "|"
+          (WhereOperatorNode "where"
+            (GreaterThanExpressionNode
+              (NameReferenceNode "x") ">"
+              (NumberLiteralExpressionNode "1")))) ")") "on"
+      (JoinConditionListNode
+        (JoinConditionNode "a") ","
+        (JoinConditionNode "b" "==" "c")))) "")

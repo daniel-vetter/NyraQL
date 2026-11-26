@@ -4,12 +4,14 @@ namespace MyKusto
     {
         public static IEnumerable<Diagnostic> Analyze(AnalysisContext context)
         {
-            foreach (var take in context.Index.GetAll<TakeOperatorNode>())
+            var counts = context.Index.GetAll<TakeOperatorNode>().Select(t => (t.Count, "take"))
+                .Concat(context.Index.GetAll<TopOperatorNode>().Select(t => (t.Count, "top")));
+            foreach (var (count, keyword) in counts)
             {
-                if (take.Count.Error != null)
+                if (count.Error != null)
                     continue;
-                if (take.Count is not NumberLiteralExpressionNode number || number.Token.Text.Contains('.'))
-                    yield return new Diagnostic(take.Count, "'take' expects a whole number, e.g. take 10");
+                if (count is not NumberLiteralExpressionNode number || number.Token.Text.Contains('.'))
+                    yield return new Diagnostic(count, $"'{keyword}' expects a whole number, e.g. {keyword} 10");
             }
         }
     }

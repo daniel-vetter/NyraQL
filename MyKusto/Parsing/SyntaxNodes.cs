@@ -454,6 +454,112 @@ namespace MyKusto
         public static new TakeOperatorNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
     }
 
+    public sealed class DistinctOperatorNode : QueryOperatorNode
+    {
+        public DistinctOperatorNode(TokenNode distinctKeyword, ProjectionListNode columns)
+        {
+            DistinctKeyword = distinctKeyword;
+            Columns = columns;
+        }
+
+        public TokenNode DistinctKeyword { get; }
+        public ProjectionListNode Columns { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [DistinctKeyword, Columns];
+        public static new DistinctOperatorNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), ProjectionListNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class TopOperatorNode : QueryOperatorNode
+    {
+        public TopOperatorNode(TokenNode topKeyword, ExpressionNode count, TokenNode byKeyword, SortKeyListNode keys)
+        {
+            TopKeyword = topKeyword;
+            Count = count;
+            ByKeyword = byKeyword;
+            Keys = keys;
+        }
+
+        public TokenNode TopKeyword { get; }
+        public ExpressionNode Count { get; }
+        public TokenNode ByKeyword { get; }
+        public SortKeyListNode Keys { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [TopKeyword, Count, ByKeyword, Keys];
+        public static new TopOperatorNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), SortKeyListNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class CountOperatorNode : QueryOperatorNode
+    {
+        public CountOperatorNode(TokenNode countKeyword)
+        {
+            CountKeyword = countKeyword;
+        }
+
+        public TokenNode CountKeyword { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [CountKeyword];
+        public static new CountOperatorNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class JoinOperatorNode : QueryOperatorNode
+    {
+        public JoinOperatorNode(TokenNode joinKeyword, TokenNode? kind, ExpressionNode right, TokenNode onKeyword, JoinConditionListNode conditions)
+        {
+            JoinKeyword = joinKeyword;
+            Kind = kind;
+            Right = right;
+            OnKeyword = onKeyword;
+            Conditions = conditions;
+        }
+
+        public TokenNode JoinKeyword { get; }
+        public TokenNode? Kind { get; }
+        public ExpressionNode Right { get; }
+        public TokenNode OnKeyword { get; }
+        public JoinConditionListNode Conditions { get; }
+        public bool IsLeftJoin => Kind?.Text == "left";
+        public override IEnumerable<SyntaxNode> GetChildren() => Kind == null
+            ? [JoinKeyword, Right, OnKeyword, Conditions]
+            : [JoinKeyword, Kind, Right, OnKeyword, Conditions];
+        public static new JoinOperatorNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), null, ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), JoinConditionListNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class JoinConditionListNode : SyntaxNode
+    {
+        public JoinConditionListNode(IReadOnlyList<JoinConditionNode> conditions, IReadOnlyList<TokenNode> commas)
+        {
+            Conditions = conditions;
+            Commas = commas;
+        }
+
+        public IReadOnlyList<JoinConditionNode> Conditions { get; }
+        public IReadOnlyList<TokenNode> Commas { get; }
+        public override IEnumerable<SyntaxNode> GetChildren()
+        {
+            for (var i = 0; i < Conditions.Count; i++)
+            {
+                yield return Conditions[i];
+                if (i < Commas.Count)
+                    yield return Commas[i];
+            }
+        }
+        public static JoinConditionListNode CreateMissing(string? error = null) => new([], []) { Error = error };
+    }
+
+    public sealed class JoinConditionNode : SyntaxNode
+    {
+        public JoinConditionNode(TokenNode left, TokenNode? equalsToken, TokenNode? right)
+        {
+            Left = left;
+            EqualsToken = equalsToken;
+            Right = right;
+        }
+
+        public TokenNode Left { get; }
+        public TokenNode? EqualsToken { get; }
+        public TokenNode? Right { get; }
+        public TokenNode RightColumn => Right ?? Left;
+        public override IEnumerable<SyntaxNode> GetChildren() => EqualsToken == null || Right == null ? [Left] : [Left, EqualsToken, Right];
+        public static JoinConditionNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), null, null) { Error = error };
+    }
+
     public sealed class SummarizeOperatorNode : QueryOperatorNode
     {
         public SummarizeOperatorNode(TokenNode summarizeKeyword, ProjectionListNode aggregations, TokenNode? byKeyword, ProjectionListNode? groups)

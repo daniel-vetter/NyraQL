@@ -1,0 +1,10 @@
+transactions | distinct purpose, big = amount > 100 | sort by purpose, big
+---
+purpose | big
+"Miete Februar" | true
+"Miete Januar" | true
+"Supermarkt" | false
+"Unbekannt" | null
+"Versicherung 👍" | true
+"abo" | false
+null | false

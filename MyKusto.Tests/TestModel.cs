@@ -12,8 +12,14 @@ namespace MyKusto.Tests
         [
             new ColumnDefinition("name", ScalarType.String),
         ]);
+        public static readonly TableDefinition Categories = new("categories",
+        [
+            new ColumnDefinition("purpose", ScalarType.String),
+            new ColumnDefinition("category", ScalarType.String),
+            new ColumnDefinition("budget", ScalarType.Long),
+        ]);
         public static readonly LanguageModel Model = new(
-            tables: [Transactions, Users],
+            tables: [Transactions, Users, Categories],
             functions:
             [
                 new FunctionDefinition("render", [new ParameterDefinition("title", ScalarType.String, IsRequired: false)], DataType.Opaque("Chart"), HasTableInput: true,
@@ -59,6 +65,12 @@ namespace MyKusto.Tests
             [
                 new ColumnMapping("name", "name"),
             ]),
+            new TableMapping("categories", "kategorien",
+            [
+                new ColumnMapping("purpose", "zweck"),
+                new ColumnMapping("category", "kategorie"),
+                new ColumnMapping("budget", "budget"),
+            ]),
         ]);
         public static readonly IReadOnlyDictionary<string, TableData> Data = new Dictionary<string, TableData>
         {
@@ -77,6 +89,16 @@ namespace MyKusto.Tests
             [
                 ["Anna"],
                 ["Bernd"],
+            ]),
+            ["categories"] = new(Categories.Columns,
+            [
+                ["Miete Januar", "Wohnen", 1500L],
+                ["Miete Februar", "Wohnen", 1500L],
+                ["Supermarkt", "Essen", 400L],
+                ["abo", "Freizeit", 50L],
+                ["abo", "Abos", 20L],
+                ["Kino", "Freizeit", 30L],
+                [null, "Ohne Zweck", null],
             ]),
         };
 

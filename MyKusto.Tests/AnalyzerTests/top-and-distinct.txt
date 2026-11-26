@@ -1,0 +1,5 @@
+transactions | distinct purpose, y = getyear(bookedAt) | top amount by y | where nope == 1
+---
+(1,62): Unknown column 'amount'
+(1,82): Unknown column 'nope'
+(1,62): 'top' expects a whole number, e.g. top 10

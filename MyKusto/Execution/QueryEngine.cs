@@ -41,9 +41,19 @@ namespace MyKusto
                 throw new InvalidOperationException(query.Error ?? "The query cannot be executed");
 
             var values = QueryParameters.Normalize(_model, parameters);
-            var columns = query.Plan.SqlStages[^1].Columns ?? throw new InvalidOperationException("The columns of the SQL part are unknown");
-            var data = SqlReader.Read(connection, query.Sql.Bind(values), columns, cancellationToken);
-            return await InMemoryExecutor.ExecuteAsync(_model, query.Plan.InMemoryStages, data, cancellationToken: cancellationToken, parameters: values);
+            return await RunAsync(query.Plan, query.Sql, connection, values, cancellationToken);
+        }
+
+        private async ValueTask<object?> RunAsync(SplitPlan plan, SqlQuery sql, DbConnection connection, IReadOnlyDictionary<string, object?> values, CancellationToken cancellationToken)
+        {
+            var columns = plan.SqlStages[^1].Columns ?? throw new InvalidOperationException("The columns of the SQL part are unknown");
+            var data = SqlReader.Read(connection, sql.Bind(values), columns, cancellationToken);
+            return await InMemoryExecutor.ExecuteAsync(_model, plan.InMemoryStages, data, cancellationToken: cancellationToken, parameters: values,
+                subquery: (subplan, token) =>
+                {
+                    var split = QuerySplitter.Split(subplan, PostgresEmitter.CanTranslate);
+                    return RunAsync(split, PostgresEmitter.Emit(split.SqlPlan, _mapping), connection, values, token);
+                });
         }
 
         public async ValueTask<object?> ExecuteInMemoryAsync(PreparedQuery query, Func<TableDefinition, TableStream> tables, IReadOnlyDictionary<string, object?>? parameters = null, CancellationToken cancellationToken = default)

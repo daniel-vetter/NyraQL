@@ -114,6 +114,7 @@ namespace MyKusto
         [
             Strlen, Substring, Now, Ago, Count, Sum, Avg, Min, Max, DistinctCount,
             IsNull, IsNotNull, IsEmpty, IsNotEmpty, Coalesce, Iff, ToLower, ToUpper, Trim, Replace, Round, Abs, ToStringFunction, ToLong, ToDecimal, ToReal,
+            .. DateFunctions.All,
         ];
 
         private static ParameterDefinition AnyValue(string description) => new("value", ScalarType.Unknown, Description: description);

@@ -1,0 +1,5 @@
+transactions | join categories on purpose, amount == category, nope == budget, purpose == nope2 | where category == "x" and purpose1 == "y" and amount > 1
+---
+(1,44): Cannot join decimal with string
+(1,64): Unknown column 'nope' on the left side of the join
+(1,91): Unknown column 'nope2' in the joined table

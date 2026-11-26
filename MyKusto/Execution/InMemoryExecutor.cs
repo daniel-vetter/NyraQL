@@ -4,16 +4,17 @@ namespace MyKusto
 {
     public static class InMemoryExecutor
     {
-        public static async ValueTask<object?> ExecuteAsync(LanguageModel model, IReadOnlyList<PlanStage> stages, object? input, Func<TableDefinition, TableStream>? tables = null, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, object?>? parameters = null)
+        public static async ValueTask<object?> ExecuteAsync(LanguageModel model, IReadOnlyList<PlanStage> stages, object? input, Func<TableDefinition, TableStream>? tables = null, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, object?>? parameters = null, Func<QueryPlan, CancellationToken, ValueTask<object?>>? subquery = null)
         {
             var evaluator = new ExpressionEvaluator(model, parameters);
+            subquery ??= (plan, token) => ExecuteAsync(model, plan.Stages, null, tables, token, parameters);
             var current = input;
             foreach (var stage in stages)
-                current = await ExecuteStageAsync(evaluator, stage, current, tables, cancellationToken);
+                current = await ExecuteStageAsync(evaluator, stage, current, tables, subquery, cancellationToken);
             return current;
         }
 
-        private static async ValueTask<object?> ExecuteStageAsync(ExpressionEvaluator evaluator, PlanStage stage, object? input, Func<TableDefinition, TableStream>? tables, CancellationToken cancellationToken)
+        private static async ValueTask<object?> ExecuteStageAsync(ExpressionEvaluator evaluator, PlanStage stage, object? input, Func<TableDefinition, TableStream>? tables, Func<QueryPlan, CancellationToken, ValueTask<object?>> subquery, CancellationToken cancellationToken)
         {
             switch (stage)
             {
@@ -72,8 +73,48 @@ namespace MyKusto
                     var table = AsTable(input);
                     return new TableStream(RequireColumns(stage), Aggregation.SummarizeAsync(evaluator, summarize, table, cancellationToken));
                 }
+                case JoinStage join:
+                {
+                    var table = AsTable(input);
+                    return new TableStream(RequireColumns(stage), JoinAsync(join, table, token => subquery(join.Right, token), cancellationToken));
+                }
             }
             throw new InvalidOperationException($"Unknown stage '{stage.GetType().Name}'");
+        }
+
+        private static async IAsyncEnumerable<IReadOnlyList<object?>> JoinAsync(JoinStage join, TableStream left, Func<CancellationToken, ValueTask<object?>> loadRight, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            var right = await TableStream.MaterializeAsync(await loadRight(cancellationToken), cancellationToken) as TableData
+                ?? throw new InvalidOperationException("The joined query must return a table");
+            var rightKeys = join.Keys.Select(k => right.GetOrdinal(k.Right)).ToArray();
+            var rightOutput = join.RightColumns.Select(c => right.GetOrdinal(c.RightName)).ToArray();
+            var lookup = new Dictionary<object?[], List<IReadOnlyList<object?>>>(KeyComparer.Instance);
+            foreach (var row in right.Rows)
+            {
+                var key = rightKeys.Select(i => row[i]).ToArray();
+                if (key.Any(value => value == null))
+                    continue;
+                if (!lookup.TryGetValue(key, out var matches))
+                    lookup[key] = matches = [];
+                matches.Add(row);
+            }
+
+            var leftKeys = join.Keys.Select(k => TableStream.GetOrdinal(left.Columns, k.Left)).ToArray();
+            var missing = new object?[rightOutput.Length];
+            await foreach (var row in left.Rows.WithCancellation(cancellationToken))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var key = leftKeys.Select(i => row[i]).ToArray();
+                if (!key.Any(value => value == null) && lookup.TryGetValue(key, out var matches))
+                {
+                    foreach (var match in matches)
+                        yield return [.. row, .. rightOutput.Select(i => match[i])];
+                }
+                else if (join.IsLeft)
+                {
+                    yield return [.. row, .. missing];
+                }
+            }
         }
 
         private static async IAsyncEnumerable<IReadOnlyList<object?>> SortAsync(ExpressionEvaluator evaluator, SortStage sort, TableStream input, [EnumeratorCancellation] CancellationToken cancellationToken = default)

@@ -32,6 +32,7 @@ namespace MyKusto
             SortStage sort => sort.Keys.All(k => IsTranslatable(k.Expression)),
             TakeStage => true,
             SummarizeStage summarize => summarize.Groups.Concat(summarize.Aggregations).All(c => IsTranslatable(c.Expression)),
+            JoinStage join => join.Right.Stages.All(IsTranslatable),
             FunctionStage => false,
         };
 
@@ -126,6 +127,8 @@ namespace MyKusto
             {
                 case FilterStage or SortStage:
                     return true;
+                case JoinStage join:
+                    return referenced.All(name => join.LeftColumns.Any(c => c.Name == name));
                 case SummarizeStage summarize:
                     if (!referenced.All(name => summarize.Groups.Any(c => c.Name == name)))
                         return false;

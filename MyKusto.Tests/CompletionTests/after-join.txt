@@ -1,0 +1,8 @@
+transactions | join $
+---
+replace ""
+keyword left -> left 
+keyword inner -> inner 
+table transactions -> transactions
+table users -> users
+table categories -> categories

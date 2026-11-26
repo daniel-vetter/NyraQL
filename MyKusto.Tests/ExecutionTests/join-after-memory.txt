@@ -1,0 +1,9 @@
+transactions | extend score = fuzzy(text: purpose) | join categories on purpose | project purpose, score, category
+---
+purpose | score | category
+"Miete Januar" | 0.5 | "Wohnen"
+"Supermarkt" | 0.3 | "Essen"
+"abo" | 0.666667 | "Freizeit"
+"abo" | 0.666667 | "Abos"
+"Miete Februar" | 0.461538 | "Wohnen"
+"Miete Januar" | 0.5 | "Wohnen"

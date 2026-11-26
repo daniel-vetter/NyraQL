@@ -1,0 +1,17 @@
+transactions | extend score = fuzzy(text: purpose) | join categories on purpose | where amount > 100 and category == "Wohnen"
+---
+[SQL]    Scan transactions
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[SQL]    Filter amount > 100
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[Memory] Extend score = fuzzy(text: purpose)
+           -> amount: decimal, purpose: string, bookedAt: datetime, score: real
+[Memory] Join (Scan categories) on purpose == purpose
+           -> amount: decimal, purpose: string, bookedAt: datetime, score: real, purpose1: string, category: string, budget: long
+[Memory] Filter category == "Wohnen"
+           -> amount: decimal, purpose: string, bookedAt: datetime, score: real, purpose1: string, category: string, budget: long
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT * FROM s0 WHERE ("amount" > 100))
+SELECT * FROM s1

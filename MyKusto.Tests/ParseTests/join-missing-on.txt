@@ -1,0 +1,8 @@
+T | join U a
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (JoinOperatorNode "join"
+      (NameReferenceNode "U") "" !"'on' expected after the table"
+      (JoinConditionListNode))) "a" !"Unexpected token" "")

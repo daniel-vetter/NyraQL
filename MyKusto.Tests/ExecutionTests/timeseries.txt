@@ -1,0 +1,5 @@
+transactions | summarize total = sum(value: amount), n = count() by month = startofmonth(bookedAt) | sort by month
+---
+month | total | n
+2026-01-01 00:00:00 | 2714.89 | 5
+2026-02-01 00:00:00 | 1275.5 | 3

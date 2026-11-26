@@ -56,6 +56,7 @@ namespace MyKusto
                 SortStage sort => EmitSort(sort, input),
                 TakeStage take => AddStage($"SELECT * FROM {input}{(_ordered ? $" ORDER BY {Quote(OrderColumn)}" : "")} LIMIT {take.Count.ToString(CultureInfo.InvariantCulture)}"),
                 SummarizeStage summarize => EmitSummarize(summarize, input),
+                JoinStage join => EmitJoin(join, input),
                 FunctionStage function => throw new NotSupportedException($"'{function.Function.Name}' cannot be translated to SQL"),
             };
         }
@@ -68,6 +69,22 @@ namespace MyKusto
             var tieBreaker = _ordered ? $", {Quote(OrderColumn)}" : "";
             _ordered = true;
             return AddStage($"SELECT {string.Join(", ", visible.Select(c => Quote(c.Name)))}, row_number() OVER (ORDER BY {string.Join(", ", keys)}{tieBreaker}) AS {Quote(OrderColumn)} FROM {input}");
+        }
+
+        private string EmitJoin(JoinStage join, string input)
+        {
+            var (inputColumns, ordered) = (_inputColumns, _ordered);
+            var right = "";
+            foreach (var stage in join.Right.Stages)
+            {
+                right = EmitStage(stage, right);
+                _inputColumns = stage.Columns;
+            }
+            (_inputColumns, _ordered) = (inputColumns, ordered);
+
+            var rightColumns = join.RightColumns.Select(c => $"r.{Quote(c.RightName)} AS {Quote(c.OutputName)}");
+            var condition = string.Join(" AND ", join.Keys.Select(k => $"l.{Quote(k.Left)} = r.{Quote(k.Right)}"));
+            return AddStage($"SELECT l.*, {string.Join(", ", rightColumns)} FROM {input} l {(join.IsLeft ? "LEFT JOIN" : "JOIN")} {right} r ON {condition}");
         }
 
         private string EmitSummarize(SummarizeStage summarize, string input)
@@ -197,6 +214,21 @@ namespace MyKusto
             [BuiltinFunctions.ToLong] = c => c.TypeOf("value") == ScalarType.String ? $"btrim({c["value"]})::bigint" : $"({c["value"]})::bigint",
             [BuiltinFunctions.ToDecimal] = c => c.TypeOf("value") == ScalarType.String ? $"btrim({c["value"]})::numeric" : $"({c["value"]})::numeric",
             [BuiltinFunctions.ToReal] = c => c.TypeOf("value") == ScalarType.String ? $"btrim({c["value"]})::double precision" : $"({c["value"]})::double precision",
+            [DateFunctions.Bin] = c => c.TypeOf("value") switch
+            {
+                ScalarType.DateTime => $"date_bin({c["size"]}, {c["value"]}, TIMESTAMP '1970-01-01')",
+                ScalarType.Long when c.TypeOf("size") == ScalarType.Long => $"(floor(({c["value"]})::numeric / {c["size"]}) * {c["size"]})::bigint",
+                ScalarType.Real or ScalarType.Long when c.TypeOf("size") == ScalarType.Real => $"(floor(({c["value"]})::double precision / {c["size"]}) * {c["size"]})",
+                ScalarType.Real => $"(floor({c["value"]} / ({c["size"]})::double precision) * ({c["size"]})::double precision)",
+                _ => $"(floor({c["value"]} / {c["size"]}) * {c["size"]})",
+            },
+            [DateFunctions.StartOfDay] = c => $"date_trunc('day', {c["value"]})",
+            [DateFunctions.StartOfWeek] = c => $"date_trunc('week', {c["value"]})",
+            [DateFunctions.StartOfMonth] = c => $"date_trunc('month', {c["value"]})",
+            [DateFunctions.StartOfYear] = c => $"date_trunc('year', {c["value"]})",
+            [DateFunctions.GetYear] = c => $"extract(year from {c["value"]})::bigint",
+            [DateFunctions.GetMonth] = c => $"extract(month from {c["value"]})::bigint",
+            [DateFunctions.DayOfMonth] = c => $"extract(day from {c["value"]})::bigint",
         };
 
         private const string UtcNow = "(now() AT TIME ZONE 'UTC')";

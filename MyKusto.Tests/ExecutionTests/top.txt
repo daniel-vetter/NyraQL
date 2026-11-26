@@ -1,0 +1,6 @@
+transactions | top 3 by amount, purpose asc | project amount, purpose
+---
+amount | purpose
+null | "Unbekannt"
+1200 | "Miete Februar"
+1200 | "Miete Januar"

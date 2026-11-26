@@ -1,0 +1,6 @@
+transactions | extend w = bin(value: bookedAt, size: 1d), n = bin(value: amount, size: 50), l = bin(value: 7, size: 2), r = bin(value: 1.5, size: toreal(0.5)), s = startofweek(bookedAt), y = getyear(bookedAt)
+---
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT "amount", "purpose", "bookedAt", date_bin(INTERVAL '86400 seconds', "bookedAt", TIMESTAMP '1970-01-01') AS "w", (floor("amount" / 50) * 50) AS "n", (floor((7)::numeric / 2) * 2)::bigint AS "l", (floor(1.5 / (0.5)::double precision) * (0.5)::double precision) AS "r", date_trunc('week', "bookedAt") AS "s", extract(year from "bookedAt")::bigint AS "y" FROM s0)
+SELECT * FROM s1

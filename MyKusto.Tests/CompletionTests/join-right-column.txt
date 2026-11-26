@@ -1,0 +1,6 @@
+transactions | join categories on purpose == $
+---
+replace ""
+column purpose -> purpose
+column category -> category
+column budget -> budget

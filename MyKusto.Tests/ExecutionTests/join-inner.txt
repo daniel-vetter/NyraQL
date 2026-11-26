@@ -1,0 +1,9 @@
+transactions | join categories on purpose | project purpose, amount, category, budget, purpose1
+---
+purpose | amount | category | budget | purpose1
+"Miete Januar" | 1200 | "Wohnen" | 1500 | "Miete Januar"
+"Supermarkt" | 54.9 | "Essen" | 400 | "Supermarkt"
+"abo" | 9.99 | "Freizeit" | 50 | "abo"
+"abo" | 9.99 | "Abos" | 20 | "abo"
+"Miete Februar" | 1200 | "Wohnen" | 1500 | "Miete Februar"
+"Miete Januar" | 1200 | "Wohnen" | 1500 | "Miete Januar"

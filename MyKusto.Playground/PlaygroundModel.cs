@@ -17,8 +17,13 @@ namespace MyKusto.Playground
             new ColumnDefinition("name", ScalarType.String),
             new ColumnDefinition("email", ScalarType.String),
         ]);
+        public static readonly TableDefinition Categories = new("categories",
+        [
+            new ColumnDefinition("purpose", ScalarType.String),
+            new ColumnDefinition("category", ScalarType.String),
+        ]);
         public static readonly LanguageModel Model = new(
-            tables: [Transactions, Users],
+            tables: [Transactions, Users, Categories],
             functions:
             [
                 new FunctionDefinition("renderBarChart",
@@ -55,6 +60,11 @@ namespace MyKusto.Playground
                 new ColumnMapping("name", "name"),
                 new ColumnMapping("email", "e_mail"),
             ]),
+            new TableMapping("categories", "kategorien",
+            [
+                new ColumnMapping("purpose", "zweck"),
+                new ColumnMapping("category", "kategorie"),
+            ]),
         ]);
         public static readonly QueryEngine Engine = new(Model, Mapping);
         public static readonly LanguageService Language = new(Model);
@@ -77,6 +87,16 @@ namespace MyKusto.Playground
             [
                 ["Anna", "anna@example.com"],
                 ["Bernd", "bernd@example.com"],
+            ]),
+            ["categories"] = new(Categories.Columns,
+            [
+                ["Miete Januar", "Wohnen"],
+                ["Miete Februar", "Wohnen"],
+                ["Miete März", "Wohnen"],
+                ["Supermarkt", "Essen"],
+                ["Streaming Abo", "Freizeit"],
+                ["Werkstatt", "Auto"],
+                ["Versicherung", "Auto"],
             ]),
         };
 
