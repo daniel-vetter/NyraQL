@@ -1,4 +1,4 @@
-T | where strlen(name) > 3
+T | where strlen(text: name) > 3
 ---
 (DocumentNode
   (PipeExpressionNode
@@ -7,6 +7,6 @@ T | where strlen(name) > 3
       (GreaterThanExpressionNode
         (FunctionCallExpressionNode "strlen" "("
           (ArgumentListNode
-            (PositionalArgumentNode
+            (ArgumentNode "text" ":"
               (NameReferenceNode "name"))) ")") ">"
         (NumberLiteralExpressionNode "3")))) "")

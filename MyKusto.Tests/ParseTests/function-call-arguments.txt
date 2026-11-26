@@ -1,16 +1,16 @@
-f(1, a + 2, x: "y", g())
+f(a: 1, b: x + 2, c: "y", d: g())
 ---
 (DocumentNode
   (FunctionCallExpressionNode "f" "("
     (ArgumentListNode
-      (PositionalArgumentNode
+      (ArgumentNode "a" ":"
         (NumberLiteralExpressionNode "1")) ","
-      (PositionalArgumentNode
+      (ArgumentNode "b" ":"
         (AddExpressionNode
-          (NameReferenceNode "a") "+"
+          (NameReferenceNode "x") "+"
           (NumberLiteralExpressionNode "2"))) ","
-      (NamedArgumentNode "x" ":"
+      (ArgumentNode "c" ":"
         (StringLiteralExpressionNode "\"y\"")) ","
-      (PositionalArgumentNode
+      (ArgumentNode "d" ":"
         (FunctionCallExpressionNode "g" "("
           (ArgumentListNode) ")"))) ")") "")

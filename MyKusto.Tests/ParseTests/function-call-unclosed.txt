@@ -6,5 +6,5 @@ T | render(title: "x"
     (FunctionCallOperatorNode
       (FunctionCallExpressionNode "render" "("
         (ArgumentListNode
-          (NamedArgumentNode "title" ":"
+          (ArgumentNode "title" ":"
             (StringLiteralExpressionNode "\"x\""))) "" !"')' expected"))) "")

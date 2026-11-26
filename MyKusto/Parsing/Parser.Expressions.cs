@@ -131,14 +131,14 @@ namespace MyKusto
             {
                 if (!TryParsePipeExpression(out var value))
                     value = ExpressionNode.CreateMissing($"Expression expected after '{name.Text}:'");
-                argument = new NamedArgumentNode(name, colon, value);
+                argument = new ArgumentNode(name, colon, value);
                 return true;
             }
 
             _reader.Position = start;
-            if (TryParsePipeExpression(out var positional))
+            if (TryParsePipeExpression(out var unnamed))
             {
-                argument = new PositionalArgumentNode(positional);
+                argument = new ArgumentNode(TokenNode.CreateMissing("Argument name expected"), TokenNode.CreateMissing(), unnamed);
                 return true;
             }
 

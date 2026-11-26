@@ -253,26 +253,9 @@ namespace MyKusto
         public static ArgumentListNode CreateMissing(string? error = null) => new([], []) { Error = error };
     }
 
-    public closed class ArgumentNode : SyntaxNode
+    public sealed class ArgumentNode : SyntaxNode
     {
-        public static ArgumentNode CreateMissing(string? error = null) => PositionalArgumentNode.CreateMissing(error);
-    }
-
-    public sealed class PositionalArgumentNode : ArgumentNode
-    {
-        public PositionalArgumentNode(ExpressionNode value)
-        {
-            Value = value;
-        }
-
-        public ExpressionNode Value { get; }
-        public override IEnumerable<SyntaxNode> GetChildren() => [Value];
-        public static new PositionalArgumentNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing()) { Error = error };
-    }
-
-    public sealed class NamedArgumentNode : ArgumentNode
-    {
-        public NamedArgumentNode(TokenNode name, TokenNode colon, ExpressionNode value)
+        public ArgumentNode(TokenNode name, TokenNode colon, ExpressionNode value)
         {
             Name = name;
             Colon = colon;
@@ -283,6 +266,6 @@ namespace MyKusto
         public TokenNode Colon { get; }
         public ExpressionNode Value { get; }
         public override IEnumerable<SyntaxNode> GetChildren() => [Name, Colon, Value];
-        public static new NamedArgumentNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+        public static ArgumentNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
     }
 }

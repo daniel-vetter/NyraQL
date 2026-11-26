@@ -11,5 +11,5 @@ table | where prop == "Hello" | renderBarChart(title: "Woob")
     (FunctionCallOperatorNode
       (FunctionCallExpressionNode "renderBarChart" "("
         (ArgumentListNode
-          (NamedArgumentNode "title" ":"
+          (ArgumentNode "title" ":"
             (StringLiteralExpressionNode "\"Woob\""))) ")"))) "")

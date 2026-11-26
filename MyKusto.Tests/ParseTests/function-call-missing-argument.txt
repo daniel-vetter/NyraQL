@@ -1,9 +1,9 @@
-f(a, )
+f(a: 1, )
 ---
 (DocumentNode
   (FunctionCallExpressionNode "f" "("
     (ArgumentListNode
-      (PositionalArgumentNode
-        (NameReferenceNode "a")) ","
-      (PositionalArgumentNode !"Argument expected"
+      (ArgumentNode "a" ":"
+        (NumberLiteralExpressionNode "1")) ","
+      (ArgumentNode !"Argument expected" "" ""
         (MissingExpressionNode))) ")") "")
