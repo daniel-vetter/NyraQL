@@ -38,6 +38,7 @@ namespace MyKusto
                 [DateFunctions.StartOfWeek] = c => $"datetime({c["value"]}, 'start of day', '-6 days', 'weekday 1')",
                 [DateFunctions.StartOfMonth] = c => $"datetime({c["value"]}, 'start of month')",
                 [DateFunctions.StartOfYear] = c => $"datetime({c["value"]}, 'start of year')",
+                [DateFunctions.FormatDateTime] = c => $"strftime({Quote(FormatPattern(c))}, {c["value"]})",
                 [DateFunctions.GetYear] = c => $"CAST(strftime('%Y', {c["value"]}) AS INTEGER)",
                 [DateFunctions.GetMonth] = c => $"CAST(strftime('%m', {c["value"]}) AS INTEGER)",
                 [DateFunctions.DayOfMonth] = c => $"CAST(strftime('%d', {c["value"]}) AS INTEGER)",
@@ -69,7 +70,7 @@ namespace MyKusto
         public override string Timestamp(DateTime value) => $"'{FormatDateTime(value)}'";
 
         public override bool CanTranslate(ExpressionNode expression) =>
-            _asciiCaseFolding || expression is not (CaseInsensitiveEqualsExpressionNode or CaseInsensitiveNotEqualsExpressionNode
+            base.CanTranslate(expression) && _asciiCaseFolding || base.CanTranslate(expression) && expression is not (CaseInsensitiveEqualsExpressionNode or CaseInsensitiveNotEqualsExpressionNode
                 or ContainsExpressionNode or StartsWithExpressionNode or EndsWithExpressionNode or NotContainsExpressionNode or NotStartsWithExpressionNode or NotEndsWithExpressionNode);
 
         public override object? ConvertValue(object? value) => value switch
@@ -109,6 +110,16 @@ namespace MyKusto
             (AndExpressionNode, _, _) => $"({left} AND {right})",
             (OrExpressionNode, _, _) => $"({left} OR {right})",
         };
+
+        private static string FormatPattern(SqlCall call) => string.Concat(DateTimeFormat.Parse(call.Constant("format")!).Parts.Select(p => !p.IsField ? p.Text.Replace("%", "%%") : p.Text switch
+        {
+            "yyyy" => "%Y",
+            "MM" => "%m",
+            "dd" => "%d",
+            "HH" => "%H",
+            "mm" => "%M",
+            _ => "%S",
+        }));
 
         private static string EndsWith(string left, string right) =>
             $"(CASE WHEN length({right}) = 0 THEN (CASE WHEN {left} IS NULL THEN NULL ELSE TRUE END) ELSE substr(lower({left}), -length({right})) = lower({right}) END)";

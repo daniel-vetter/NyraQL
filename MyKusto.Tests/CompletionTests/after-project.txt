@@ -11,6 +11,7 @@ function ago -> ago(${1})$0
 function bin -> bin(value: ${1}, size: ${2})$0
 function coalesce -> coalesce(value: ${1}, otherwise: ${2})$0
 function dayofmonth -> dayofmonth(${1})$0
+function format_datetime -> format_datetime(value: ${1}, format: ${2})$0
 function fuzzy -> fuzzy(${1})$0
 function getmonth -> getmonth(${1})$0
 function getyear -> getyear(${1})$0

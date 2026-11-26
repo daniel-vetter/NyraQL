@@ -1,0 +1,4 @@
+transactions | extend a = format_datetime(value: bookedAt, format: "yyyy-QQ"), b = format_datetime(value: bookedAt, format: "yyy"), c = format_datetime(value: bookedAt, format: "dd.MM.yyyy")
+---
+(1,68): Unknown placeholder 'QQ' in the date format; use yyyy, MM, dd, HH, mm, ss
+(1,125): Unknown placeholder 'yyy' in the date format; use yyyy, MM, dd, HH, mm, ss

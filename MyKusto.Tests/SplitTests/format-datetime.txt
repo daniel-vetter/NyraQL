@@ -1,0 +1,14 @@
+transactions | where format_datetime(value: bookedAt, format: "yyyy-MM") == "2026-01" | project label = format_datetime(value: bookedAt, format: "dd.MM. HH:mm")
+---
+[SQL]    Scan transactions
+           -> bookedAt: datetime
+[SQL]    Filter format_datetime(value: bookedAt, format: "yyyy-MM") == "2026-01"
+           -> bookedAt: datetime
+[SQL]    Project label = format_datetime(value: bookedAt, format: "dd.MM. HH:mm")
+           -> label: string
+
+WITH
+s0 AS (SELECT "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT * FROM s0 WHERE (to_char("bookedAt", 'YYYY"-"MM') = $1)),
+s2 AS (SELECT to_char("bookedAt", 'DD"."MM". "HH24":"MI') AS "label" FROM s1)
+SELECT * FROM s2

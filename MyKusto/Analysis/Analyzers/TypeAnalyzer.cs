@@ -88,6 +88,8 @@ namespace MyKusto
         {
             if (context.Model.FindFunction(call.Name.Text) is not { } function)
                 return null;
+            if (function == DateFunctions.FormatDateTime && DateFunctions.GetConstantFormat(call) is { } format && !DateTimeFormat.TryParse(format, out _, out var formatError))
+                return (FunctionArguments.Resolve(call, function).First(a => a.Name == "format").Value, formatError);
 
             var argumentTypes = new Dictionary<string, ScalarType>();
             foreach (var (name, value) in FunctionArguments.Resolve(call, function))

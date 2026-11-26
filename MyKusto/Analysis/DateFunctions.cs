@@ -32,7 +32,20 @@ namespace MyKusto
         public static readonly FunctionDefinition GetYear = Part("getyear", "Liefert das Jahr.", d => d.Year);
         public static readonly FunctionDefinition GetMonth = Part("getmonth", "Liefert den Monat (1 bis 12).", d => d.Month);
         public static readonly FunctionDefinition DayOfMonth = Part("dayofmonth", "Liefert den Tag im Monat (1 bis 31).", d => d.Day);
-        public static readonly IReadOnlyList<FunctionDefinition> All = [Bin, StartOfDay, StartOfWeek, StartOfMonth, StartOfYear, GetYear, GetMonth, DayOfMonth];
+        public static readonly FunctionDefinition FormatDateTime = new("format_datetime",
+        [
+            new ParameterDefinition("value", DataType.DateTime, Description: "Der Zeitpunkt."),
+            new ParameterDefinition("format", DataType.String, Description: "Das Format aus yyyy, MM, dd, HH, mm und ss, z. B. \"yyyy-MM\" oder \"dd.MM.yyyy HH:mm\"."),
+        ], DataType.String, Description: "Formatiert einen Zeitpunkt als Text.",
+            Implementation: FunctionImplementation.Sync(i => i.Arguments.GetValueOrDefault("value") is DateTime d && i.Get<string>("format") is { } format
+                ? DateTimeFormat.Parse(format).Format(d)
+                : null));
+        public static readonly IReadOnlyList<FunctionDefinition> All = [Bin, StartOfDay, StartOfWeek, StartOfMonth, StartOfYear, GetYear, GetMonth, DayOfMonth, FormatDateTime];
+
+        public static string? GetConstantFormat(FunctionCallExpressionNode call) =>
+            FunctionArguments.Resolve(call, FormatDateTime).FirstOrDefault(a => a.Name == "format").Value is StringLiteralExpressionNode literal
+                ? Literals.Unescape(literal.Token.Text)
+                : null;
 
         private static FunctionDefinition Truncate(string name, string description, Func<DateTime, DateTime> truncate) =>
             new(name, [new ParameterDefinition("value", DataType.DateTime, Description: "Der Zeitpunkt.")], DataType.DateTime,

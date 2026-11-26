@@ -53,6 +53,7 @@ namespace MyKusto
             [DateFunctions.StartOfWeek] = c => $"date_trunc('week', {c["value"]})",
             [DateFunctions.StartOfMonth] = c => $"date_trunc('month', {c["value"]})",
             [DateFunctions.StartOfYear] = c => $"date_trunc('year', {c["value"]})",
+            [DateFunctions.FormatDateTime] = c => $"to_char({c["value"]}, {Quote(FormatPattern(c))})",
             [DateFunctions.GetYear] = c => $"extract(year from {c["value"]})::bigint",
             [DateFunctions.GetMonth] = c => $"extract(month from {c["value"]})::bigint",
             [DateFunctions.DayOfMonth] = c => $"extract(day from {c["value"]})::bigint",
@@ -62,6 +63,16 @@ namespace MyKusto
         public override IReadOnlyDictionary<FunctionDefinition, Func<SqlCall, string>> Functions => Translations;
         public override string Collate => " COLLATE \"C\"";
         public override string ParameterReference(int number) => "$" + number.ToString(CultureInfo.InvariantCulture);
+        private static string FormatPattern(SqlCall call) => string.Concat(DateTimeFormat.Parse(call.Constant("format")!).Parts.Select(p => !p.IsField ? "\"" + p.Text.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"" : p.Text switch
+        {
+            "yyyy" => "YYYY",
+            "MM" => "MM",
+            "dd" => "DD",
+            "HH" => "HH24",
+            "mm" => "MI",
+            _ => "SS",
+        }));
+
         public override string Bool(bool value) => value ? "TRUE" : "FALSE";
         public override string NullSafeEquals(string left, string right) => $"({left} IS NOT DISTINCT FROM {right})";
         public override string NullSafeNotEquals(string left, string right) => $"({left} IS DISTINCT FROM {right})";

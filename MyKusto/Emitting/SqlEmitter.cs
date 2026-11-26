@@ -285,9 +285,10 @@ namespace MyKusto
 
             var arguments = FunctionArguments.Resolve(call, function).ToList();
             return translate(new SqlCall(
-                arguments.ToDictionary(a => a.Name, a => EmitExpression(a.Value)),
+                arguments.ToDictionary(a => a.Name, a => new Lazy<string>(() => EmitExpression(a.Value))),
                 arguments.ToDictionary(a => a.Name, a => TypeOf(a.Value)),
-                _dialect.Collate));
+                _dialect.Collate,
+                arguments.Where(a => a.Value is StringLiteralExpressionNode).ToDictionary(a => a.Name, a => Literals.Unescape(((StringLiteralExpressionNode)a.Value).Token.Text))));
         }
 
         private string AddStage(string select)

@@ -29,7 +29,7 @@ namespace MyKusto.Playground
                 new FunctionDefinition("renderBarChart",
                 [
                     new ParameterDefinition("title", DataType.String, IsRequired: false, Description: "Überschrift über dem Diagramm."),
-                ], DataType.Opaque("Chart"), HasTableInput: true, Description: "Zeigt das Ergebnis der Query als Balkendiagramm an: die erste Textspalte als Beschriftung, die erste Zahlenspalte als Balkenlänge.", Implementation: RenderBarChartAsync)
+                ], DataType.Opaque("Chart"), HasTableInput: true, Description: "Zeigt das Ergebnis der Query als Balkendiagramm an: die erste Text- oder Datumsspalte als Beschriftung, die erste Zahlenspalte als Balkenlänge.", Implementation: RenderBarChartAsync)
                 {
                     Validate = ValidateBarChart,
                 },
@@ -119,8 +119,8 @@ namespace MyKusto.Playground
         {
             if (context.InputColumns is not { } columns)
                 return null;
-            if (!columns.Any(c => c.Type is StringType))
-                return "renderBarChart needs a string column for the labels";
+            if (!columns.Any(IsLabel))
+                return "renderBarChart needs a string or datetime column for the labels";
             if (!columns.Any(c => c.Type is LongType or RealType or DecimalType))
                 return "renderBarChart needs a numeric column for the bars";
             return null;
@@ -129,14 +129,29 @@ namespace MyKusto.Playground
         private static async ValueTask<object?> RenderBarChartAsync(FunctionInvocation invocation)
         {
             var table = await invocation.Table.ToTableDataAsync(invocation.CancellationToken);
-            var label = table.Columns.ToList().FindIndex(c => c.Type == DataType.String);
+            var label = table.Columns.ToList().FindIndex(c => c.Type is StringType);
+            if (label < 0)
+                label = table.Columns.ToList().FindIndex(IsLabel);
             var value = table.Columns.ToList().FindIndex(c => c.Type is LongType or RealType or DecimalType);
+            var format = label >= 0 && table.Columns[label].Type is DateTimeType ? ChooseFormat(table.Rows.Select(r => r[label]).OfType<DateTime>()) : null;
             var bars = table.Rows
                 .Select(row => (
-                    Label: label >= 0 ? row[label]?.ToString() ?? "" : "",
+                    Label: label < 0 ? "" : row[label] is DateTime date && format != null ? format.Format(date) : row[label]?.ToString() ?? "",
                     Value: value >= 0 && row[value] != null ? Convert.ToDouble(row[value]) : 0))
                 .ToList();
             return new ChartResult(invocation.Get<string>("title") ?? "", bars);
+        }
+
+        private static bool IsLabel(ColumnDefinition column) => column.Type is StringType or DateTimeType;
+
+        private static DateTimeFormat ChooseFormat(IEnumerable<DateTime> values)
+        {
+            var dates = values.ToList();
+            if (dates.All(d => d.TimeOfDay == TimeSpan.Zero && d.Day == 1))
+                return DateTimeFormat.Parse("yyyy-MM");
+            if (dates.All(d => d.TimeOfDay == TimeSpan.Zero))
+                return DateTimeFormat.Parse("yyyy-MM-dd");
+            return DateTimeFormat.Parse("yyyy-MM-dd HH:mm");
         }
     }
 }

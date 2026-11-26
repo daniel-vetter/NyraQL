@@ -385,6 +385,20 @@ large
 | `startofday`, `startofweek`, `startofmonth`, `startofyear` | Beginn des Tages, der Woche (Montag), des Monats, des Jahres |
 | `getyear`, `getmonth`, `dayofmonth`              | Jahr, Monat (1–12), Tag im Monat (1–31) als `long`       |
 | `bin(value:, size:)`                             | abgerundet auf ein Vielfaches von `size`: Zeitpunkt mit Zeitspanne oder Zahl mit Zahl |
+| `format_datetime(value:, format:)`               | Zeitpunkt als Text, z. B. `"yyyy-MM"` → `2026-03`        |
+
+`bin` eignet sich für feste Spannen wie `1d` oder `15m`. Für Kalendereinheiten nimmt man die
+`startof…`-Funktionen: Ein Monat hat keine feste Länge, `bin(value: bookedAt, size: 30d)` liefert
+deshalb keine Kalendermonate.
+
+`format_datetime` kennt die Platzhalter `yyyy`, `MM`, `dd`, `HH`, `mm` und `ss`, alle anderen
+Buchstaben sind ein Fehler. Satz- und Leerzeichen werden übernommen, etwa bei `"dd.MM.yyyy HH:mm"`:
+
+```mykusto
+transactions
+| summarize total = sum(value: amount) by month = startofmonth(bookedAt)
+| extend label = format_datetime(value: month, format: "MM/yyyy")
+```
 
 ### Allgemein
 

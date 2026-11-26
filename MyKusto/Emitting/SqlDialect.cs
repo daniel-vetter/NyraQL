@@ -9,7 +9,11 @@ namespace MyKusto
         public abstract IReadOnlyDictionary<FunctionDefinition, Func<SqlCall, string>> Functions { get; }
         public abstract string Collate { get; }
         public bool CanTranslate(FunctionDefinition function) => Functions.ContainsKey(function);
-        public virtual bool CanTranslate(ExpressionNode expression) => true;
+        public virtual bool CanTranslate(ExpressionNode expression) =>
+            expression is not FunctionCallExpressionNode { Name.Text: "format_datetime" } call
+            || DateFunctions.GetConstantFormat(call) is { } format && DateTimeFormat.TryParse(format, out _, out _);
+
+        public static string Quote(string text) => "'" + text.Replace("'", "''") + "'";
         public abstract string ParameterReference(int number);
         public virtual string? ParameterName(int number) => null;
         public virtual object? ConvertValue(object? value) => value;

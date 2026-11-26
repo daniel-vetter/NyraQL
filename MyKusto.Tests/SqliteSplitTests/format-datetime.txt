@@ -1,0 +1,15 @@
+transactions | where format_datetime(value: bookedAt, format: "yyyy-MM") == "2026-01" | project label = format_datetime(value: bookedAt, format: "100% dd.MM.")
+---
+[SQL]    Scan transactions
+           -> bookedAt: datetime
+[SQL]    Filter format_datetime(value: bookedAt, format: "yyyy-MM") == "2026-01"
+           -> bookedAt: datetime
+[SQL]    Project label = format_datetime(value: bookedAt, format: "100% dd.MM.")
+           -> label: string
+
+WITH
+s0 AS (SELECT "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT * FROM s0 WHERE (strftime('%Y-%m', "bookedAt") = $p1)),
+s2 AS (SELECT strftime('100%% %d.%m.', "bookedAt") AS "label" FROM s1)
+SELECT * FROM s2
+-- $p1 = "2026-01"
