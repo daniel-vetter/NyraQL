@@ -408,10 +408,14 @@ transactions
 | `coalesce(value:, otherwise:)`            | `value`, falls nicht leer, sonst `otherwise`                         |
 | `iff(condition:, then:, else:)`           | `then`, wenn die Bedingung `true` ist, sonst `else`, auch bei `null` |
 | `tostring(value)`                         | Wert als Text                                                        |
-| `tolong(value)`                           | Text oder Zahl als ganze Zahl, Zahlen werden gerundet                |
+| `tolong(value)`                           | Text oder Zahl als ganze Zahl, Nachkommastellen werden abgeschnitten |
 | `todecimal(value)`, `toreal(value)`       | Text oder Zahl als Dezimal- bzw. Gleitkommazahl                      |
 
-Ein Text, der sich nicht umwandeln lässt, bricht die Abfrage mit einem Fehler ab.
+`tolong(2.7)` ist `2` und `tolong(-2.7)` ist `-2`, wie bei einem Cast in C#. Ein Text, der sich nicht
+umwandeln lässt, ergibt `null`: `tolong("abc")`, `tolong("2.7")` und `todecimal("x")` sind leer. Damit bricht
+eine einzelne kaputte Zeile nicht die ganze Abfrage ab. Wer solche Zeilen finden will, filtert mit
+`isnull(tolong(text))`. Leerzeichen am Anfang und Ende werden ignoriert, Exponenten wie `1e3` sind bei
+`todecimal` und `toreal` erlaubt.
 
 ### Aggregationen
 

@@ -38,9 +38,14 @@ namespace MyKusto
             },
             [BuiltinFunctions.Abs] = SqlTemplate.Translation("abs({value})"),
             [BuiltinFunctions.ToStringFunction] = SqlTemplate.Translation("({value})::text"),
-            [BuiltinFunctions.ToLong] = c => c.TypeOf("value") == DataType.String ? $"btrim({c["value"]})::bigint" : $"({c["value"]})::bigint",
-            [BuiltinFunctions.ToDecimal] = c => c.TypeOf("value") == DataType.String ? $"btrim({c["value"]})::numeric" : $"({c["value"]})::numeric",
-            [BuiltinFunctions.ToReal] = c => c.TypeOf("value") == DataType.String ? $"btrim({c["value"]})::double precision" : $"({c["value"]})::double precision",
+            [BuiltinFunctions.ToLong] = c => c.TypeOf("value") switch
+            {
+                StringType => $"(CASE WHEN btrim({c["value"]}) ~ {Quote(Conversions.IntegerPattern)} AND pg_input_is_valid(btrim({c["value"]}), 'bigint') THEN btrim({c["value"]}) END)::bigint",
+                LongType => c["value"],
+                _ => $"trunc({c["value"]})::bigint",
+            },
+            [BuiltinFunctions.ToDecimal] = c => c.TypeOf("value") == DataType.String ? ParseNumber(c, "numeric") : $"({c["value"]})::numeric",
+            [BuiltinFunctions.ToReal] = c => c.TypeOf("value") == DataType.String ? ParseNumber(c, "double precision") : $"({c["value"]})::double precision",
             [DateFunctions.Bin] = c => c.TypeOf("value") switch
             {
                 DateTimeType => $"date_bin({c["size"]}, {c["value"]}, TIMESTAMP '1970-01-01')",
@@ -72,6 +77,9 @@ namespace MyKusto
             "mm" => "MI",
             _ => "SS",
         }));
+
+        private static string ParseNumber(SqlCall call, string type) =>
+            $"(CASE WHEN btrim({call["value"]}) ~ {Quote(Conversions.NumberPattern)} THEN btrim({call["value"]}) END)::{type}";
 
         public override string Bool(bool value) => value ? "TRUE" : "FALSE";
         public override string NullSafeEquals(string left, string right) => $"({left} IS NOT DISTINCT FROM {right})";

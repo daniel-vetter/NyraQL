@@ -1,0 +1,4 @@
+transactions | take 1 | project a = tolong("abc"), b = tolong("2.7"), c = tolong(" -5 "), d = tolong(todecimal("-2.7")), e = todecimal("x1"), f = toreal("1e3"), g = todecimal(".5"), h = tolong("99999999999999999999"), i = toreal("abc"), j = tolong(toreal("2.9")), k = tolong("+7")
+---
+a | b | c | d | e | f | g | h | i | j | k
+null | null | -5 | -2 | null | 1000 | 0.5 | null | null | 2 | 7

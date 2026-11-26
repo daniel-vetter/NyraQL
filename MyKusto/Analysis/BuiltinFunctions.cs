@@ -221,7 +221,7 @@ namespace MyKusto
             Name = "tolong",
             Parameters = [AnyValue("Der Wert, der umgewandelt wird.")],
             ReturnType = DataType.Long,
-            Description = "Wandelt einen Text oder eine Zahl in eine ganze Zahl um. Zahlen werden gerundet.",
+            Description = "Wandelt einen Text oder eine Zahl in eine ganze Zahl um. Nachkommastellen werden abgeschnitten wie bei einem C#-Cast, ungültiger Text ergibt null.",
             Implementation = FunctionImplementation.Sync(i => Conversions.ToLong(Value(i))),
             Validate = c => ArgumentType(c) is StringType or AnyType || Types.IsNumeric(ArgumentType(c)) ? null : $"tolong does not support {Types.GetDisplayName(ArgumentType(c))}",
         };
@@ -230,7 +230,7 @@ namespace MyKusto
             Name = "todecimal",
             Parameters = [AnyValue("Der Wert, der umgewandelt wird.")],
             ReturnType = DataType.Decimal,
-            Description = "Wandelt einen Text oder eine Zahl in eine Dezimalzahl um.",
+            Description = "Wandelt einen Text oder eine Zahl in eine Dezimalzahl um. Ungültiger Text ergibt null.",
             Implementation = FunctionImplementation.Sync(i => Conversions.ToDecimal(Value(i))),
             Validate = c => ArgumentType(c) is StringType or AnyType || Types.IsNumeric(ArgumentType(c)) ? null : $"todecimal does not support {Types.GetDisplayName(ArgumentType(c))}",
         };
@@ -239,7 +239,7 @@ namespace MyKusto
             Name = "toreal",
             Parameters = [AnyValue("Der Wert, der umgewandelt wird.")],
             ReturnType = DataType.Real,
-            Description = "Wandelt einen Text oder eine Zahl in eine Gleitkommazahl um.",
+            Description = "Wandelt einen Text oder eine Zahl in eine Gleitkommazahl um. Ungültiger Text ergibt null.",
             Implementation = FunctionImplementation.Sync(i => Conversions.ToReal(Value(i))),
             Validate = c => ArgumentType(c) is StringType or AnyType || Types.IsNumeric(ArgumentType(c)) ? null : $"toreal does not support {Types.GetDisplayName(ArgumentType(c))}",
         };

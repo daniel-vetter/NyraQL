@@ -3,7 +3,7 @@ transactions | where purpose in ("a", "b") and not amount in (1) and isnull(book
 WITH
 s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
 s1 AS (SELECT * FROM s0 WHERE (((("purpose" IN ($1, $2))) AND (NOT (COALESCE("amount" IN (1), FALSE)))) AND (("bookedAt" IS NULL) = FALSE))),
-s2 AS (SELECT "amount", "purpose", "bookedAt", round("amount", 1) AS "r", btrim("purpose")::bigint AS "l", (CASE WHEN TRUE THEN ("amount")::text ELSE NULL END) AS "s" FROM s1)
+s2 AS (SELECT "amount", "purpose", "bookedAt", round("amount", 1) AS "r", (CASE WHEN btrim("purpose") ~ '^[+-]?[0-9]+$' AND pg_input_is_valid(btrim("purpose"), 'bigint') THEN btrim("purpose") END)::bigint AS "l", (CASE WHEN TRUE THEN ("amount")::text ELSE NULL END) AS "s" FROM s1)
 SELECT * FROM s2
 -- $1 = "a"
 -- $2 = "b"
