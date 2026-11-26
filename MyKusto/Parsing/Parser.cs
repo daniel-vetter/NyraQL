@@ -13,8 +13,8 @@ namespace MyKusto
 
         private DocumentNode ParseDocument()
         {
-            if (!TryParseExpression(out var expression))
-                expression = ExpressionNode.CreateMissing("Expression expected");
+            if (!TryParsePipeExpression(out var expression))
+                expression = ParsePipes(ExpressionNode.CreateMissing("Expression expected"));
 
             var skipped = new List<TokenNode>();
             TokenNode? endOfFile;

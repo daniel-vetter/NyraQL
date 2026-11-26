@@ -1,0 +1,10 @@
+a + 1 != b * 2
+---
+(DocumentNode
+  (NotEqualsExpressionNode
+    (AddExpressionNode
+      (NameReferenceNode "a") "+"
+      (NumberLiteralExpressionNode "1")) "!="
+    (MultiplyExpressionNode
+      (NameReferenceNode "b") "*"
+      (NumberLiteralExpressionNode "2"))) "")

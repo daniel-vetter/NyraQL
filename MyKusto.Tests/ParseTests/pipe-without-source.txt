@@ -1,0 +1,7 @@
+| where x
+---
+(DocumentNode
+  (PipeExpressionNode
+    (MissingExpressionNode !"Expression expected") "|"
+    (WhereOperatorNode "where"
+      (NameReferenceNode "x"))) "")

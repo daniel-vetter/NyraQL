@@ -1,0 +1,10 @@
+a < b == c >= d
+---
+(DocumentNode
+  (GreaterThanOrEqualExpressionNode
+    (EqualsExpressionNode
+      (LessThanExpressionNode
+        (NameReferenceNode "a") "<"
+        (NameReferenceNode "b")) "=="
+      (NameReferenceNode "c")) ">="
+    (NameReferenceNode "d")) "")

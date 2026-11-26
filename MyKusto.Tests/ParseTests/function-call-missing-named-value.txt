@@ -1,0 +1,10 @@
+T | render(title: )
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (FunctionCallOperatorNode
+      (FunctionCallExpressionNode "render" "("
+        (ArgumentListNode
+          (NamedArgumentNode "title" ":"
+            (MissingExpressionNode !"Expression expected after 'title:'"))) ")"))) "")

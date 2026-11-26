@@ -1,0 +1,9 @@
+f(a, )
+---
+(DocumentNode
+  (FunctionCallExpressionNode "f" "("
+    (ArgumentListNode
+      (PositionalArgumentNode
+        (NameReferenceNode "a")) ","
+      (PositionalArgumentNode !"Argument expected"
+        (MissingExpressionNode))) ")") "")

@@ -8,10 +8,16 @@ namespace MyKusto
 
         private static readonly (string Text, int Precedence, BinaryFactory Create)[] BinaryOperators =
         [
-            ("*", 2, (l, op, r) => new MultiplyExpressionNode(l, op, r)),
-            ("/", 2, (l, op, r) => new DivideExpressionNode(l, op, r)),
-            ("+", 1, (l, op, r) => new AddExpressionNode(l, op, r)),
-            ("-", 1, (l, op, r) => new SubtractExpressionNode(l, op, r)),
+            ("*", 3, (l, op, r) => new MultiplyExpressionNode(l, op, r)),
+            ("/", 3, (l, op, r) => new DivideExpressionNode(l, op, r)),
+            ("+", 2, (l, op, r) => new AddExpressionNode(l, op, r)),
+            ("-", 2, (l, op, r) => new SubtractExpressionNode(l, op, r)),
+            ("==", 1, (l, op, r) => new EqualsExpressionNode(l, op, r)),
+            ("!=", 1, (l, op, r) => new NotEqualsExpressionNode(l, op, r)),
+            ("<=", 1, (l, op, r) => new LessThanOrEqualExpressionNode(l, op, r)),
+            (">=", 1, (l, op, r) => new GreaterThanOrEqualExpressionNode(l, op, r)),
+            ("<", 1, (l, op, r) => new LessThanExpressionNode(l, op, r)),
+            (">", 1, (l, op, r) => new GreaterThanExpressionNode(l, op, r)),
         ];
 
         private bool TryParseExpression([NotNullWhen(true)] out ExpressionNode? expression, int parentPrecedence = 0)
@@ -59,6 +65,12 @@ namespace MyKusto
                 return true;
             }
 
+            if (TryParseFunctionCall(out var call))
+            {
+                expression = call;
+                return true;
+            }
+
             if (TryParseIdentifier(out var identifier))
             {
                 expression = new NameReferenceNode(identifier);
@@ -67,7 +79,7 @@ namespace MyKusto
 
             if (TryParseToken("(", out var openParen))
             {
-                if (!TryParseExpression(out var inner))
+                if (!TryParsePipeExpression(out var inner))
                     inner = ExpressionNode.CreateMissing("Expression expected");
                 var closeParen = ParseExpectedToken(")", "')' expected");
                 expression = new ParenthesizedExpressionNode(openParen, inner, closeParen);
@@ -75,6 +87,62 @@ namespace MyKusto
             }
 
             expression = null;
+            return false;
+        }
+
+        private bool TryParseFunctionCall([NotNullWhen(true)] out FunctionCallExpressionNode? call)
+        {
+            var start = _reader.Position;
+            if (!TryParseIdentifier(out var name) || !TryParseToken("(", out var openParen))
+            {
+                _reader.Position = start;
+                call = null;
+                return false;
+            }
+
+            var arguments = ParseArgumentList();
+            var closeParen = ParseExpectedToken(")", "')' expected");
+            call = new FunctionCallExpressionNode(name, openParen, arguments, closeParen);
+            return true;
+        }
+
+        private ArgumentListNode ParseArgumentList()
+        {
+            if (!TryParseArgument(out var first))
+                return new ArgumentListNode([], []);
+
+            var arguments = new List<ArgumentNode> { first };
+            var commas = new List<TokenNode>();
+            while (TryParseToken(",", out var comma))
+            {
+                commas.Add(comma);
+                if (!TryParseArgument(out var argument))
+                    argument = ArgumentNode.CreateMissing("Argument expected");
+                arguments.Add(argument);
+            }
+
+            return new ArgumentListNode(arguments, commas);
+        }
+
+        private bool TryParseArgument([NotNullWhen(true)] out ArgumentNode? argument)
+        {
+            var start = _reader.Position;
+            if (TryParseIdentifier(out var name) && TryParseToken(":", out var colon))
+            {
+                if (!TryParsePipeExpression(out var value))
+                    value = ExpressionNode.CreateMissing($"Expression expected after '{name.Text}:'");
+                argument = new NamedArgumentNode(name, colon, value);
+                return true;
+            }
+
+            _reader.Position = start;
+            if (TryParsePipeExpression(out var positional))
+            {
+                argument = new PositionalArgumentNode(positional);
+                return true;
+            }
+
+            argument = null;
             return false;
         }
     }

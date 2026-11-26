@@ -1,0 +1,12 @@
+T | where strlen(name) > 3
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (WhereOperatorNode "where"
+      (GreaterThanExpressionNode
+        (FunctionCallExpressionNode "strlen" "("
+          (ArgumentListNode
+            (PositionalArgumentNode
+              (NameReferenceNode "name"))) ")") ">"
+        (NumberLiteralExpressionNode "3")))) "")

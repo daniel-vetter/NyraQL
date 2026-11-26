@@ -1,0 +1,8 @@
+T | render()
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (FunctionCallOperatorNode
+      (FunctionCallExpressionNode "render" "("
+        (ArgumentListNode) ")"))) "")

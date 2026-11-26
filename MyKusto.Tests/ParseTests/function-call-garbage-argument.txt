@@ -1,0 +1,10 @@
+f(a b, c) | where x
+---
+(DocumentNode
+  (PipeExpressionNode
+    (FunctionCallExpressionNode "f" "("
+      (ArgumentListNode
+        (PositionalArgumentNode
+          (NameReferenceNode "a"))) "b" !"Unexpected token" "," !"Unexpected token" "c" !"Unexpected token" ")") "|"
+    (WhereOperatorNode "where"
+      (NameReferenceNode "x"))) "")

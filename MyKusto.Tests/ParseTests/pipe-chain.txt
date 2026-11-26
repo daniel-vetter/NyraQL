@@ -1,0 +1,18 @@
+T
+| where a > 1 // erst filtern
+| where b <= a + 2
+---
+(DocumentNode
+  (PipeExpressionNode
+    (PipeExpressionNode
+      (NameReferenceNode "T") "|"
+      (WhereOperatorNode "where"
+        (GreaterThanExpressionNode
+          (NameReferenceNode "a") ">"
+          (NumberLiteralExpressionNode "1")))) "|"
+    (WhereOperatorNode "where"
+      (LessThanOrEqualExpressionNode
+        (NameReferenceNode "b") "<="
+        (AddExpressionNode
+          (NameReferenceNode "a") "+"
+          (NumberLiteralExpressionNode "2"))))) "")

@@ -1,0 +1,15 @@
+table | where prop == "Hello" | renderBarChart(title: "Woob")
+---
+(DocumentNode
+  (PipeExpressionNode
+    (PipeExpressionNode
+      (NameReferenceNode "table") "|"
+      (WhereOperatorNode "where"
+        (EqualsExpressionNode
+          (NameReferenceNode "prop") "=="
+          (StringLiteralExpressionNode "\"Hello\"")))) "|"
+    (FunctionCallOperatorNode
+      (FunctionCallExpressionNode "renderBarChart" "("
+        (ArgumentListNode
+          (NamedArgumentNode "title" ":"
+            (StringLiteralExpressionNode "\"Woob\""))) ")"))) "")

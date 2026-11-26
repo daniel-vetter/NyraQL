@@ -70,28 +70,46 @@ namespace MyKusto
             return TryParseToken(() => _reader.IsAtEnd, out token);
         }
 
+        private bool TryParseKeyword(string keyword, [NotNullWhen(true)] out TokenNode? token)
+        {
+            return TryParseToken(() =>
+            {
+                var start = _reader.Position;
+                return IsIdentifierStart(_reader.Peek()) && SkipWhile(IsIdentifierPart) && _reader.Substring(start) == keyword;
+            }, out token);
+        }
+
         private TokenNode ParseExpectedToken(string text, string error)
         {
-            if (TryParseToken(text, out var token))
-                return token;
+            return TryParseTokenSkipping(text, out var token, "(", "|") ? token : TokenNode.CreateMissing(error);
+        }
+
+        private bool TryParseTokenSkipping(string text, [NotNullWhen(true)] out TokenNode? token, params string[] stopAt)
+        {
+            if (TryParseToken(text, out token))
+                return true;
 
             var start = _reader.Position;
             var skipped = new List<TokenNode>();
-            while (!IsAtSyncPoint())
+            while (!IsAtStopToken(stopAt))
             {
                 skipped.Add(ParseUnexpectedToken());
                 if (TryParseToken(text, out token))
-                    return WithSkippedBefore(token, skipped);
+                {
+                    token = WithSkippedBefore(token, skipped);
+                    return true;
+                }
             }
 
             _reader.Position = start;
-            return TokenNode.CreateMissing(error);
+            token = null;
+            return false;
         }
 
-        private bool IsAtSyncPoint()
+        private bool IsAtStopToken(string[] stopAt)
         {
             var start = _reader.Position;
-            var result = TryParseEndOfFile(out _) || TryParseToken("(", out _);
+            var result = TryParseEndOfFile(out _) || stopAt.Any(s => TryParseToken(s, out _));
             _reader.Position = start;
             return result;
         }

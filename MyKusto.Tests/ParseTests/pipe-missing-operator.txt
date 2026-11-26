@@ -1,0 +1,6 @@
+T |
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (MissingQueryOperatorNode !"Query operator expected")) "")

@@ -1,0 +1,6 @@
+T | wherever
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (MissingQueryOperatorNode !"Query operator expected")) "wherever" !"Unexpected token" "")

@@ -1,0 +1,9 @@
+T | foo bar | where x
+---
+(DocumentNode
+  (PipeExpressionNode
+    (PipeExpressionNode
+      (NameReferenceNode "T") "|"
+      (MissingQueryOperatorNode !"Query operator expected")) "foo" !"Unexpected token" "bar" !"Unexpected token" "|"
+    (WhereOperatorNode "where"
+      (NameReferenceNode "x"))) "")

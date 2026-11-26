@@ -1,0 +1,9 @@
+someTable | where someProp == "Hallo"
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "someTable") "|"
+    (WhereOperatorNode "where"
+      (EqualsExpressionNode
+        (NameReferenceNode "someProp") "=="
+        (StringLiteralExpressionNode "\"Hallo\"")))) "")

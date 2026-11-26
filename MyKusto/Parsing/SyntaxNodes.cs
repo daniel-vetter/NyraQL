@@ -129,4 +129,160 @@ namespace MyKusto
     {
         public static new DivideExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
     }
+
+    public sealed class EqualsExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
+    {
+        public static new EqualsExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class NotEqualsExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
+    {
+        public static new NotEqualsExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class LessThanExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
+    {
+        public static new LessThanExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class LessThanOrEqualExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
+    {
+        public static new LessThanOrEqualExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class GreaterThanExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
+    {
+        public static new GreaterThanExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class GreaterThanOrEqualExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
+    {
+        public static new GreaterThanOrEqualExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class PipeExpressionNode : ExpressionNode
+    {
+        public PipeExpressionNode(ExpressionNode source, TokenNode pipe, QueryOperatorNode queryOperator)
+        {
+            Source = source;
+            Pipe = pipe;
+            QueryOperator = queryOperator;
+        }
+
+        public ExpressionNode Source { get; }
+        public TokenNode Pipe { get; }
+        public QueryOperatorNode QueryOperator { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [Source, Pipe, QueryOperator];
+        public static new PipeExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), QueryOperatorNode.CreateMissing()) { Error = error };
+    }
+
+    public closed class QueryOperatorNode : SyntaxNode
+    {
+        public static QueryOperatorNode CreateMissing(string? error = null) => MissingQueryOperatorNode.CreateMissing(error);
+    }
+
+    public sealed class MissingQueryOperatorNode : QueryOperatorNode
+    {
+        public override IEnumerable<SyntaxNode> GetChildren() => [];
+        public static new MissingQueryOperatorNode CreateMissing(string? error = null) => new() { Error = error };
+    }
+
+    public sealed class WhereOperatorNode : QueryOperatorNode
+    {
+        public WhereOperatorNode(TokenNode whereKeyword, ExpressionNode condition)
+        {
+            WhereKeyword = whereKeyword;
+            Condition = condition;
+        }
+
+        public TokenNode WhereKeyword { get; }
+        public ExpressionNode Condition { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [WhereKeyword, Condition];
+        public static new WhereOperatorNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class FunctionCallOperatorNode : QueryOperatorNode
+    {
+        public FunctionCallOperatorNode(FunctionCallExpressionNode call)
+        {
+            Call = call;
+        }
+
+        public FunctionCallExpressionNode Call { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [Call];
+        public static new FunctionCallOperatorNode CreateMissing(string? error = null) => new(FunctionCallExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class FunctionCallExpressionNode : ExpressionNode
+    {
+        public FunctionCallExpressionNode(TokenNode name, TokenNode openParen, ArgumentListNode arguments, TokenNode closeParen)
+        {
+            Name = name;
+            OpenParen = openParen;
+            Arguments = arguments;
+            CloseParen = closeParen;
+        }
+
+        public TokenNode Name { get; }
+        public TokenNode OpenParen { get; }
+        public ArgumentListNode Arguments { get; }
+        public TokenNode CloseParen { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [Name, OpenParen, Arguments, CloseParen];
+        public static new FunctionCallExpressionNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), TokenNode.CreateMissing(), ArgumentListNode.CreateMissing(), TokenNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class ArgumentListNode : SyntaxNode
+    {
+        public ArgumentListNode(IReadOnlyList<ArgumentNode> arguments, IReadOnlyList<TokenNode> commas)
+        {
+            Arguments = arguments;
+            Commas = commas;
+        }
+
+        public IReadOnlyList<ArgumentNode> Arguments { get; }
+        public IReadOnlyList<TokenNode> Commas { get; }
+        public override IEnumerable<SyntaxNode> GetChildren()
+        {
+            for (var i = 0; i < Arguments.Count; i++)
+            {
+                yield return Arguments[i];
+                if (i < Commas.Count)
+                    yield return Commas[i];
+            }
+        }
+        public static ArgumentListNode CreateMissing(string? error = null) => new([], []) { Error = error };
+    }
+
+    public closed class ArgumentNode : SyntaxNode
+    {
+        public static ArgumentNode CreateMissing(string? error = null) => PositionalArgumentNode.CreateMissing(error);
+    }
+
+    public sealed class PositionalArgumentNode : ArgumentNode
+    {
+        public PositionalArgumentNode(ExpressionNode value)
+        {
+            Value = value;
+        }
+
+        public ExpressionNode Value { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [Value];
+        public static new PositionalArgumentNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class NamedArgumentNode : ArgumentNode
+    {
+        public NamedArgumentNode(TokenNode name, TokenNode colon, ExpressionNode value)
+        {
+            Name = name;
+            Colon = colon;
+            Value = value;
+        }
+
+        public TokenNode Name { get; }
+        public TokenNode Colon { get; }
+        public ExpressionNode Value { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [Name, Colon, Value];
+        public static new NamedArgumentNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
 }

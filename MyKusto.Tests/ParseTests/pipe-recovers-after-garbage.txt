@@ -1,0 +1,10 @@
+T | where # | where x
+---
+(DocumentNode
+  (PipeExpressionNode
+    (PipeExpressionNode
+      (NameReferenceNode "T") "|"
+      (WhereOperatorNode "where"
+        (MissingExpressionNode !"Expression expected after 'where'"))) "#" !"Unexpected token" "|"
+    (WhereOperatorNode "where"
+      (NameReferenceNode "x"))) "")

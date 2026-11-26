@@ -1,0 +1,11 @@
+(T | where x) | where y
+---
+(DocumentNode
+  (PipeExpressionNode
+    (ParenthesizedExpressionNode "("
+      (PipeExpressionNode
+        (NameReferenceNode "T") "|"
+        (WhereOperatorNode "where"
+          (NameReferenceNode "x"))) ")") "|"
+    (WhereOperatorNode "where"
+      (NameReferenceNode "y"))) "")
