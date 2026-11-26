@@ -21,14 +21,21 @@ namespace MyKusto.Tests
         ]);
 
         private static QueryEngineBuilder Configure(SqlDialect dialect) => QueryEngine.Create(dialect)
-            .AddTable("transactions", TestModel.Transactions.Columns, SqlTableSource.Table("tbl_buchungen",
-            [
-                new ColumnMapping("amount", "betrag"),
-                new ColumnMapping("purpose", "zweck"),
-                new ColumnMapping("bookedAt", "gebucht_am"),
-            ]))
-            .AddTable("labels", LabelColumns, new InMemoryTableSource(context =>
-                Labels.ToStream() with { Rows = Labels.Rows.Where(r => !context.Values.TryGetValue("tenant", out var tenant) || Equals(r[2], tenant)).ToAsyncEnumerable() }))
+            .AddTable("transactions", new SqlTableSource
+            {
+                Table = "tbl_buchungen",
+                Columns =
+                [
+                    new SqlColumn("amount", DataType.Decimal) { SqlName = "betrag" },
+                    new SqlColumn("purpose", DataType.String) { SqlName = "zweck" },
+                    new SqlColumn("bookedAt", DataType.DateTime) { SqlName = "gebucht_am" },
+                ],
+            })
+            .AddTable("labels", new InMemoryTableSource
+            {
+                Columns = LabelColumns,
+                Load = context => Labels.ToStream() with { Rows = Labels.Rows.Where(r => !context.Values.TryGetValue("tenant", out var tenant) || Equals(r[2], tenant)).ToAsyncEnumerable() },
+            })
             .AddParameter("minAmount", DataType.Decimal);
 
         [Fact]
@@ -130,10 +137,19 @@ namespace MyKusto.Tests
             Assert.Contains("transactions", error.Message);
 
             QueryEngine.Create(SqlDialect.Sqlite)
-                .AddTable("transactions", TestModel.Transactions.Columns, new SqlTableSource("SELECT * FROM tbl_buchungen WHERE mandant = {tenant}"))
-                .AddTable("users", TestModel.Users.Columns, SqlTableSource.Table("benutzer", isGlobal: true))
+                .AddTable("transactions", new SqlTableSource { Sql = "SELECT * FROM tbl_buchungen WHERE mandant = {tenant}", Columns = [new SqlColumn("amount", DataType.Decimal)] })
+                .AddTable("users", new SqlTableSource { Table = "benutzer", Columns = [new SqlColumn("name", DataType.String)], IsGlobal = true })
                 .RequireContext()
                 .Build();
+        }
+
+        [Fact]
+        public void TestRejectsInvalidSqlSource()
+        {
+            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite)
+                .AddTable("both", new SqlTableSource { Table = "t", Sql = "SELECT 1", Columns = [new SqlColumn("x", DataType.Long)] }));
+            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite)
+                .AddTable("neither", new SqlTableSource { Columns = [new SqlColumn("x", DataType.Long)] }));
         }
 
         [Fact]
@@ -141,7 +157,7 @@ namespace MyKusto.Tests
         {
             var builder = Configure(SqlDialect.Sqlite);
             var engine = builder.Build();
-            builder.AddTable("later", LabelColumns, new InMemoryTableSource(Labels));
+            builder.AddTable("later", InMemoryTableSource.From(Labels));
 
             Assert.Null(engine.Model.FindTable("later"));
             Assert.NotNull(builder.Build().Model.FindTable("later"));

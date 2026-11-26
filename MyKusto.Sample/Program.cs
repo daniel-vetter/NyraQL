@@ -14,13 +14,16 @@ var net = new FunctionDefinition
 };
 
 var engine = QueryEngine.Create(SqlDialect.Detect(connection))
-    .AddTable("transactions",
+    .AddTable("transactions", new SqlTableSource
+    {
+        Sql = "SELECT * FROM buchungen WHERE mandant = {tenant}",
+        Columns =
         [
-            new ColumnDefinition("amount", DataType.Decimal),
-            new ColumnDefinition("purpose", DataType.String),
-            new ColumnDefinition("bookedAt", DataType.DateTime)
+            new SqlColumn("amount", DataType.Decimal) { SqlName = "betrag" },
+            new SqlColumn("purpose", DataType.String) { SqlName = "zweck" },
+            new SqlColumn("bookedAt", DataType.DateTime) { SqlName = "gebucht_am" },
         ],
-        new SqlTableSource("SELECT betrag AS amount, zweck AS purpose, gebucht_am AS bookedAt FROM buchungen WHERE mandant = {tenant}"))
+    })
     .AddFunction(net)
     .RequireContext()
     .Build();

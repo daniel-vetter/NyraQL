@@ -2,33 +2,18 @@ namespace MyKusto
 {
     public sealed class SqlTableSource : TableSource
     {
-        private SqlTableSource(string? sqlName, string? sql, IReadOnlyList<ColumnMapping> columns, bool isGlobal)
+        public string? Table { get; init; }
+        public string? Sql { get; init; }
+        public required IReadOnlyList<SqlColumn> Columns { get; init; }
+        public bool IsGlobal { get; init; }
+        public override IReadOnlyList<ColumnDefinition> Schema => Columns.Select(c => new ColumnDefinition(c.Name, c.Type)).ToList();
+
+        internal TableMapping ToMapping(string name)
         {
-            SqlName = sqlName;
-            Sql = sql;
-            Columns = columns;
-            IsGlobal = isGlobal;
-        }
-
-        public SqlTableSource(string sql, IReadOnlyList<ColumnMapping>? columns = null, bool isGlobal = false)
-            : this(null, sql, columns ?? [], isGlobal)
-        {
-        }
-
-        public string? SqlName { get; }
-        public string? Sql { get; }
-        public IReadOnlyList<ColumnMapping> Columns { get; }
-        public bool IsGlobal { get; }
-
-        public static SqlTableSource Table(string sqlName, IReadOnlyList<ColumnMapping>? columns = null, bool isGlobal = false) =>
-            new(sqlName, null, columns ?? [], isGlobal);
-
-        internal TableMapping ToMapping(string name, IReadOnlyList<ColumnDefinition> columns)
-        {
-            if (Columns.FirstOrDefault(m => columns.All(c => c.Name != m.Name)) is { } orphan)
-                throw new ArgumentException($"Column mapping '{name}.{orphan.Name}' has no matching column");
-            var mapped = columns.Select(c => Columns.FirstOrDefault(m => m.Name == c.Name) ?? new ColumnMapping(c.Name, c.Name)).ToList();
-            return new TableMapping(name, SqlName, mapped, IsGlobal, Sql);
+            if ((Table == null) == (Sql == null))
+                throw new ArgumentException($"Table '{name}' needs either Table or Sql");
+            var columns = Columns.Select(c => new ColumnMapping(c.Name, c.SqlName ?? c.Name, c.Storage, c.TimeZone)).ToList();
+            return new TableMapping(name, Table, columns, IsGlobal, Sql);
         }
     }
 }

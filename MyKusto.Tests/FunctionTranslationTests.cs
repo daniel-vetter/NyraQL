@@ -22,12 +22,16 @@ namespace MyKusto.Tests
         };
 
         private static QueryEngineBuilder Configure() => QueryEngine.Create(SqlDialect.Sqlite)
-            .AddTable("transactions", TestModel.Transactions.Columns, SqlTableSource.Table("tbl_buchungen",
-            [
-                new ColumnMapping("amount", "betrag"),
-                new ColumnMapping("purpose", "zweck"),
-                new ColumnMapping("bookedAt", "gebucht_am"),
-            ]));
+            .AddTable("transactions", new SqlTableSource
+            {
+                Table = "tbl_buchungen",
+                Columns =
+                [
+                    new SqlColumn("amount", DataType.Decimal) { SqlName = "betrag" },
+                    new SqlColumn("purpose", DataType.String) { SqlName = "zweck" },
+                    new SqlColumn("bookedAt", DataType.DateTime) { SqlName = "gebucht_am" },
+                ],
+            });
 
         private static async Task<string> RunAsync(QueryEngine engine, string code)
         {

@@ -19,11 +19,13 @@ namespace MyKusto
             _dialect = dialect;
         }
 
-        public QueryEngineBuilder AddTable(string name, IReadOnlyList<ColumnDefinition> columns, TableSource source)
+        public QueryEngineBuilder AddTable(string name, TableSource source)
         {
             if (_tables.Any(t => t.Table.Name == name))
                 throw new ArgumentException($"Table '{name}' is already defined", nameof(name));
-            _tables.Add((new TableDefinition(name, columns.ToList()), source));
+            if (source is SqlTableSource sql)
+                sql.ToMapping(name);
+            _tables.Add((new TableDefinition(name, source.Schema.ToList()), source));
             return this;
         }
 
@@ -91,7 +93,7 @@ namespace MyKusto
             foreach (var (name, translate) in _translations)
                 functions[model.FindFunction(name)!] = translate;
             var sqlTables = _tables.Where(t => t.Source is SqlTableSource).ToList();
-            var mapping = new SqlMapping(sqlTables.Select(t => ((SqlTableSource)t.Source).ToMapping(t.Table.Name, t.Table.Columns)));
+            var mapping = new SqlMapping(sqlTables.Select(t => ((SqlTableSource)t.Source).ToMapping(t.Table.Name)));
             var problems = mapping.Validate(new LanguageModel(sqlTables.Select(t => t.Table), []), _requireContext).ToList();
             if (problems.Count > 0)
                 throw new ArgumentException(string.Join("\n", problems));

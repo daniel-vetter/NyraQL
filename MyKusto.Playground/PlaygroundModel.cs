@@ -100,18 +100,34 @@ namespace MyKusto.Playground
         private static QueryEngineBuilder Configure(SqlDialect dialect)
         {
             var builder = QueryEngine.Create(dialect)
-                .AddTable("transactions", Transactions.Columns, SqlTableSource.Table("tbl_buchungen",
-                [
-                    new ColumnMapping("amount", "betrag"),
-                    new ColumnMapping("purpose", "zweck"),
-                    new ColumnMapping("bookedAt", "gebucht_am"),
-                ]))
-                .AddTable("users", Users.Columns, SqlTableSource.Table("benutzer", [new ColumnMapping("email", "e_mail")]))
-                .AddTable("categories", Categories.Columns, SqlTableSource.Table("kategorien",
-                [
-                    new ColumnMapping("purpose", "zweck"),
-                    new ColumnMapping("category", "kategorie"),
-                ]))
+                .AddTable("transactions", new SqlTableSource
+                {
+                    Table = "tbl_buchungen",
+                    Columns =
+                    [
+                        new SqlColumn("amount", DataType.Decimal) { SqlName = "betrag" },
+                        new SqlColumn("purpose", DataType.String) { SqlName = "zweck" },
+                        new SqlColumn("bookedAt", DataType.DateTime) { SqlName = "gebucht_am" },
+                    ],
+                })
+                .AddTable("users", new SqlTableSource
+                {
+                    Table = "benutzer",
+                    Columns =
+                    [
+                        new SqlColumn("name", DataType.String),
+                        new SqlColumn("email", DataType.String) { SqlName = "e_mail" },
+                    ],
+                })
+                .AddTable("categories", new SqlTableSource
+                {
+                    Table = "kategorien",
+                    Columns =
+                    [
+                        new SqlColumn("purpose", DataType.String) { SqlName = "zweck" },
+                        new SqlColumn("category", DataType.String) { SqlName = "kategorie" },
+                    ],
+                })
                 .AddParameter("minAmount", DataType.Decimal, "Mindestbetrag, den die Anwendung vorgibt.")
                 .AddParameter("since", DataType.DateTime, "Beginn des Zeitraums, den die Anwendung vorgibt.");
             foreach (var function in Functions)

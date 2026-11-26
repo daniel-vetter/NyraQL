@@ -2,18 +2,14 @@ namespace MyKusto
 {
     public sealed class InMemoryTableSource : TableSource
     {
-        private readonly Func<TableSourceContext, TableStream> _load;
+        public required IReadOnlyList<ColumnDefinition> Columns { get; init; }
+        public required Func<TableSourceContext, TableStream> Load { get; init; }
+        public override IReadOnlyList<ColumnDefinition> Schema => Columns;
 
-        public InMemoryTableSource(Func<TableSourceContext, TableStream> load)
+        public static InMemoryTableSource From(TableData data) => new()
         {
-            _load = load;
-        }
-
-        public InMemoryTableSource(TableData data)
-            : this(_ => data.ToStream())
-        {
-        }
-
-        public TableStream Load(TableSourceContext context) => _load(context);
+            Columns = data.Columns,
+            Load = _ => data.ToStream(),
+        };
     }
 }

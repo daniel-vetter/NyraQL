@@ -10,10 +10,17 @@ sich gefahrlos zwischen Threads und Requests teilen lässt, etwa als Singleton:
 
 ```csharp
 services.AddSingleton(QueryEngine.Create(SqlDialect.Postgres)
-    .AddTable("transactions",
-        [new("amount", DataType.Decimal), new("purpose", DataType.String), new("bookedAt", DataType.DateTime)],
-        new SqlTableSource("SELECT betrag AS amount, zweck AS purpose, gebucht_am AS \"bookedAt\" FROM buchungen WHERE mandant = {tenant}"))
-    .AddTable("users", [new("name", DataType.String)], SqlTableSource.Table("benutzer", isGlobal: true))
+    .AddTable("transactions", new SqlTableSource
+    {
+        Sql = "SELECT * FROM buchungen WHERE mandant = {tenant}",
+        Columns =
+        [
+            new SqlColumn("amount", DataType.Decimal) { SqlName = "betrag" },
+            new SqlColumn("purpose", DataType.String) { SqlName = "zweck" },
+            new SqlColumn("bookedAt", DataType.DateTime) { SqlName = "gebucht_am" },
+        ],
+    })
+    .AddTable("users", new SqlTableSource { Table = "benutzer", Columns = [new SqlColumn("name", DataType.String)], IsGlobal = true })
     .AddFunction(renderBarChart)
     .AddParameter("since", DataType.DateTime, "Beginn des Zeitraums")
     .WithLimits(new ExecutionLimits(MaxResultRows: 10_000, Timeout: TimeSpan.FromSeconds(30)))
@@ -28,18 +35,20 @@ benutzt. Spätere Änderungen am Builder ändern eine bereits gebaute Engine nic
 
 ## Tabellen
 
-Jede Tabelle hat Spalten mit Typen und eine Quelle:
+`AddTable` bekommt einen Namen und eine Quelle. Die Quelle bringt ihre Spalten mit:
 
 | Quelle | Bedeutung |
 |---|---|
-| `SqlTableSource.Table("tbl", columns)` | eine Tabelle der Datenbank |
-| `new SqlTableSource("SELECT … {tenant}")` | eine SQL-Abfrage, `{name}` wird beim Ausführen aus dem Kontext gebunden |
-| `new InMemoryTableSource(ctx => …)` | Daten aus dem Speicher, `ctx.Values` enthält den Kontext |
+| `new SqlTableSource { Table = "tbl", Columns = [...] }` | eine Tabelle der Datenbank |
+| `new SqlTableSource { Sql = "SELECT … {tenant}", Columns = [...] }` | eine SQL-Abfrage, `{name}` wird beim Ausführen aus dem Kontext gebunden |
+| `new InMemoryTableSource { Columns = [...], Load = ctx => … }` | Daten aus dem Speicher, `ctx.Values` enthält den Kontext |
+| `InMemoryTableSource.From(tableData)` | feste Daten aus dem Speicher |
 
-- Spalten ohne `ColumnMapping` heißen in SQL so wie in der Sprache. Ein `ColumnMapping` legt einen
-  anderen Namen und die Speicherart von Zeitpunkten fest (UTC, mit Zeitzone oder lokale Zeit).
+- Eine `SqlColumn` hat Namen und Typ. Ohne `SqlName` heißt sie in SQL so wie in der Sprache. `Storage` und
+  `TimeZone` legen fest, wie Zeitpunkte gespeichert sind (UTC, mit Zeitzone oder lokale Zeit).
+- Eine `SqlTableSource` braucht genau eins von `Table` und `Sql`.
 - `RequireContext()` prüft beim Bauen, dass jede SQL-Tabelle einen Kontextwert wie `{tenant}` nutzt oder
-  mit `isGlobal: true` ausdrücklich für alle freigegeben ist.
+  mit `IsGlobal = true` ausdrücklich für alle freigegeben ist.
 - SQL- und Speicher-Tabellen lassen sich in einer Abfrage mischen. Was nur SQL-Tabellen betrifft, läuft in
   der Datenbank, der Rest im Speicher.
 
