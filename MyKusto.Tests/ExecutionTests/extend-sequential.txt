@@ -1,0 +1,10 @@
+transactions | where isnotnull(amount) | extend doubled = amount * 2, plus = doubled + 1, amount = amount + 1, after = amount | project doubled, plus, amount, after
+---
+doubled | plus | amount | after
+2400 | 2401 | 1201 | 1201
+109.8 | 110.8 | 55.9 | 55.9
+500 | 501 | 251 | 251
+19.98 | 20.98 | 10.99 | 10.99
+2400 | 2401 | 1201 | 1201
+151 | 152 | 76.5 | 76.5
+2400 | 2401 | 1201 | 1201

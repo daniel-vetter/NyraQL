@@ -73,6 +73,7 @@ namespace MyKusto
             return (binary, left, right) switch
             {
                 (SubtractExpressionNode, ScalarType.DateTime, ScalarType.DateTime) => ScalarType.TimeSpan,
+                (AddExpressionNode, ScalarType.String, ScalarType.String) => ScalarType.String,
                 (AddExpressionNode or SubtractExpressionNode, ScalarType.DateTime, ScalarType.TimeSpan) => ScalarType.DateTime,
                 (AddExpressionNode or SubtractExpressionNode, ScalarType.TimeSpan, ScalarType.TimeSpan) => ScalarType.TimeSpan,
                 _ when IsNumeric(left) && IsNumeric(right) => WidestNumeric(left, right),

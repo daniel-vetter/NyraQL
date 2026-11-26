@@ -89,9 +89,12 @@ namespace MyKusto
             _ => null,
         };
 
-        private static IEnumerable<ColumnDefinition> GetProjectedColumns(AnalysisContext context, ProjectionListNode projections, bool isAggregation = false)
+        private static IEnumerable<ColumnDefinition> GetProjectedColumns(AnalysisContext context, ProjectionListNode projections, bool isAggregation = false) =>
+            GetProjectedColumns(context, projections.Projections, isAggregation);
+
+        private static IEnumerable<ColumnDefinition> GetProjectedColumns(AnalysisContext context, IEnumerable<ProjectionNode> projections, bool isAggregation = false)
         {
-            foreach (var projection in projections.Projections)
+            foreach (var projection in projections)
             {
                 var name = GetProjectionName(projection, isAggregation);
                 if (name == null)
@@ -126,10 +129,19 @@ namespace MyKusto
 
         public static IReadOnlyList<ColumnDefinition>? GetColumnsInScope(AnalysisContext context, SyntaxNode node)
         {
+            ProjectionNode? projection = null;
             foreach (var ancestor in context.Index.GetAncestors(node))
             {
-                if (ancestor is QueryOperatorNode && context.Index.GetParent(ancestor) is PipeExpressionNode pipe)
-                    return GetOutputColumns(context, pipe.Source);
+                if (ancestor is ProjectionNode current)
+                    projection = current;
+                if (ancestor is not QueryOperatorNode || context.Index.GetParent(ancestor) is not PipeExpressionNode pipe)
+                    continue;
+
+                var input = GetOutputColumns(context, pipe.Source);
+                if (ancestor is not ExtendOperatorNode extend || projection == null)
+                    return input;
+                var earlier = extend.Projections.Projections.TakeWhile(p => p != projection).ToList();
+                return Extend(input, GetProjectedColumns(context, earlier));
             }
 
             return [];

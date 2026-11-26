@@ -1,0 +1,11 @@
+transactions | extend label = purpose + " (" + tostring(amount) + ")", joined = "x" + purpose | project label, joined
+---
+label | joined
+"Miete Januar (1200.00)" | "xMiete Januar"
+"Supermarkt (54.90)" | "xSupermarkt"
+"Versicherung 👍 (250.00)" | "xVersicherung 👍"
+"abo (9.99)" | "xabo"
+"Miete Februar (1200.00)" | "xMiete Februar"
+null | "xUnbekannt"
+null | null
+"Miete Januar (1200.00)" | "xMiete Januar"

@@ -40,7 +40,7 @@ namespace MyKusto
             {
                 WhereOperatorNode where => [new FilterStage(where.Condition, columns)],
                 ProjectOperatorNode project => [new ProjectStage(GetColumns(project.Projections), columns)],
-                ExtendOperatorNode extend => [new ExtendStage(GetColumns(extend.Projections), columns)],
+                ExtendOperatorNode extend => CreateExtendStages(context, GetColumns(extend.Projections), input, columns),
                 FunctionCallOperatorNode call => [new FunctionStage(
                     context.Model.FindFunction(call.Call.Name.Text) ?? throw new NotSupportedException($"Unknown function '{call.Call.Name.Text}'"),
                     call.Call,
@@ -57,6 +57,46 @@ namespace MyKusto
                 JoinOperatorNode join => [CreateJoin(context, join, input, columns)],
                 MissingQueryOperatorNode => throw new NotSupportedException("The query contains errors"),
             };
+        }
+
+        private static IEnumerable<PlanStage> CreateExtendStages(AnalysisContext context, IReadOnlyList<PlanColumn> projections, IReadOnlyList<ColumnDefinition>? input, IReadOnlyList<ColumnDefinition>? columns)
+        {
+            var groups = new List<List<PlanColumn>> { new() };
+            foreach (var projection in projections)
+            {
+                var defined = groups[^1].Select(c => c.Name).ToHashSet();
+                if (ColumnPruner.GetReferencedColumns(projection.Expression).Overlaps(defined))
+                    groups.Add([]);
+                groups[^1].Add(projection);
+            }
+
+            var current = input;
+            for (var i = 0; i < groups.Count; i++)
+            {
+                IReadOnlyList<ColumnDefinition>? output;
+                if (i == groups.Count - 1)
+                    output = columns;
+                else if (current == null)
+                    output = null;
+                else
+                    output = Extend(current, groups[i].Select(c => new ColumnDefinition(c.Name, Types.GetType(context, c.Expression))));
+                yield return new ExtendStage(groups[i], output);
+                current = output;
+            }
+        }
+
+        private static IReadOnlyList<ColumnDefinition> Extend(IReadOnlyList<ColumnDefinition> input, IEnumerable<ColumnDefinition> added)
+        {
+            var result = input.ToList();
+            foreach (var column in added)
+            {
+                var existing = result.FindIndex(c => c.Name == column.Name);
+                if (existing >= 0)
+                    result[existing] = column;
+                else
+                    result.Add(column);
+            }
+            return result;
         }
 
         private static JoinStage CreateJoin(AnalysisContext context, JoinOperatorNode join, IReadOnlyList<ColumnDefinition>? input, IReadOnlyList<ColumnDefinition>? columns)

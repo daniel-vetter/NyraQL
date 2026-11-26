@@ -1,0 +1,10 @@
+transactions | extend label = purpose + "!" | where label + "?" == "abo!?"
+---
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT "amount", "purpose", "bookedAt", ("purpose" || $1) AS "label" FROM s0),
+s2 AS (SELECT * FROM s1 WHERE (("label" || $2) = $3))
+SELECT * FROM s2
+-- $1 = "!"
+-- $2 = "?"
+-- $3 = "abo!?"

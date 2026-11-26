@@ -149,6 +149,7 @@ namespace MyKusto
 
         private static object Add(object left, object right) => (left, right) switch
         {
+            (string a, string b) => a + b,
             (DateTime a, TimeSpan b) => a + b,
             (TimeSpan a, TimeSpan b) => a + b,
             _ => Arithmetic(left, right, (a, b) => checked(a + b), (a, b) => a + b, (a, b) => a + b),

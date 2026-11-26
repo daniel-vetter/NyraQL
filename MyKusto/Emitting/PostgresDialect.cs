@@ -79,6 +79,7 @@ namespace MyKusto
 
         public override string Binary(BinaryExpressionNode binary, string left, string right, ScalarType leftType, ScalarType rightType) => binary switch
         {
+            AddExpressionNode when leftType == ScalarType.String => $"({left} || {right})",
             AddExpressionNode => $"({left} + {right})",
             SubtractExpressionNode => $"({left} - {right})",
             MultiplyExpressionNode => $"({left} * {right})",

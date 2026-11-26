@@ -1,0 +1,4 @@
+transactions | extend a = amount * 2, b = a + 1, c = nope, d = e, e = 1 | where b > 0
+---
+(1,54): Unknown column 'nope'
+(1,64): Unknown column 'e'

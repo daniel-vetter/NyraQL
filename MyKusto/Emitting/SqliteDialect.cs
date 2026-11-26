@@ -82,6 +82,7 @@ namespace MyKusto
             (AddExpressionNode, ScalarType.DateTime, _) => $"datetime({left}, printf('%+.3f seconds', {right}))",
             (SubtractExpressionNode, ScalarType.DateTime, ScalarType.DateTime) => $"(unixepoch({left}) - unixepoch({right}))",
             (SubtractExpressionNode, ScalarType.DateTime, _) => $"datetime({left}, printf('%+.3f seconds', -({right})))",
+            (AddExpressionNode, ScalarType.String, _) => $"({left} || {right})",
             (AddExpressionNode, _, _) => $"({left} + {right})",
             (SubtractExpressionNode, _, _) => $"({left} - {right})",
             (MultiplyExpressionNode, _, _) => $"({left} * {right})",

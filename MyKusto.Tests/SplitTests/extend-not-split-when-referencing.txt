@@ -2,9 +2,12 @@ transactions | extend purpose = substring(text: purpose, start: 0, length: 3), s
 ---
 [SQL]    Scan transactions
            -> amount: decimal, purpose: string, bookedAt: datetime
-[Memory] Extend purpose = substring(text: purpose, start: 0, length: 3), score = fuzzy(text: purpose)
+[SQL]    Extend purpose = substring(text: purpose, start: 0, length: 3)
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[Memory] Extend score = fuzzy(text: purpose)
            -> amount: decimal, purpose: string, bookedAt: datetime, score: real
 
 WITH
-s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen")
-SELECT * FROM s0
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT "amount", substr("purpose", (0) + 1, 3) AS "purpose", "bookedAt" FROM s0)
+SELECT * FROM s1

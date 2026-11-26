@@ -1,0 +1,10 @@
+transactions | extend a = amount * 2, b = a + 1, c = strlen(text: purpose), d = c * 2
+---
+Scan transactions
+  -> amount: decimal, purpose: string, bookedAt: datetime
+Extend a = amount * 2
+  -> amount: decimal, purpose: string, bookedAt: datetime, a: decimal
+Extend b = a + 1, c = strlen(text: purpose)
+  -> amount: decimal, purpose: string, bookedAt: datetime, a: decimal, b: decimal, c: long
+Extend d = c * 2
+  -> amount: decimal, purpose: string, bookedAt: datetime, a: decimal, b: decimal, c: long, d: long
