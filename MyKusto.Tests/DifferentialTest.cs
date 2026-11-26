@@ -4,10 +4,11 @@ namespace MyKusto.Tests
 {
     internal static class DifferentialTest
     {
-        public static async Task AssertSameAsync(QueryEngine engine, PreparedQuery query, DbConnection connection, Func<TableDefinition, TableStream>? tables = null)
+        public static async Task AssertSameAsync(QueryEngine engine, PreparedQuery query, DbConnection connection, Func<TableDefinition, TableStream>? tables = null, IReadOnlyDictionary<string, object?>? parameters = null)
         {
-            var inMemory = await TableStream.MaterializeAsync(await engine.ExecuteInMemoryAsync(query, tables ?? TestModel.GetData, TestModel.ParameterValues));
-            var viaSql = await TableStream.MaterializeAsync(await engine.ExecuteAsync(query, connection, TestModel.ParameterValues));
+            parameters ??= TestModel.ParameterValues;
+            var inMemory = await TableStream.MaterializeAsync(await engine.ExecuteInMemoryAsync(query, tables ?? TestModel.GetData, parameters));
+            var viaSql = await TableStream.MaterializeAsync(await engine.ExecuteAsync(query, connection, parameters));
             var ordered = query.Plan!.Plan.Stages.LastOrDefault(s => s is SortStage or SummarizeStage or FunctionStage) is SortStage;
             Assert.Equal(Normalize(inMemory, ordered), Normalize(viaSql, ordered));
         }

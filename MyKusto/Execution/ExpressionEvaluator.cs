@@ -58,25 +58,18 @@ namespace MyKusto
         private async ValueTask<object?> EvaluateInAsync(InExpressionNode @in, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyList<object?>? row, CancellationToken cancellationToken)
         {
             var left = await EvaluateAsync(@in.Left, columns, row, cancellationToken);
-            if (left == null)
-                return null;
-
             if (QueryPlanner.GetSubquery(@in) is { } subquery)
             {
                 var values = subqueries != null && subqueries.TryGetValue(subquery, out var loaded) ? loaded : throw new InvalidOperationException("The subquery was not loaded");
-                return values.Contains(left) ? !@in.IsNegated : values.SawNull ? null : @in.IsNegated;
+                return (left == null ? values.SawNull : values.Contains(left)) != @in.IsNegated;
             }
 
-            var sawNull = false;
             foreach (var expression in @in.Values.Expressions)
             {
-                var value = await EvaluateAsync(expression, columns, row, cancellationToken);
-                if (value == null)
-                    sawNull = true;
-                else if (Compare(left, value) == 0)
+                if (AreEqual(left, await EvaluateAsync(expression, columns, row, cancellationToken), caseInsensitive: false))
                     return !@in.IsNegated;
             }
-            return sawNull ? null : @in.IsNegated;
+            return @in.IsNegated;
         }
 
         private async ValueTask<object?> EvaluateAndAsync(AndExpressionNode and, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyList<object?>? row, CancellationToken cancellationToken)
@@ -112,6 +105,18 @@ namespace MyKusto
 
         private static object? EvaluateBinary(BinaryExpressionNode binary, object? left, object? right)
         {
+            switch (binary)
+            {
+                case EqualsExpressionNode:
+                    return AreEqual(left, right, caseInsensitive: false);
+                case NotEqualsExpressionNode:
+                    return !AreEqual(left, right, caseInsensitive: false);
+                case CaseInsensitiveEqualsExpressionNode:
+                    return AreEqual(left, right, caseInsensitive: true);
+                case CaseInsensitiveNotEqualsExpressionNode:
+                    return !AreEqual(left, right, caseInsensitive: true);
+            }
+
             if (left == null || right == null)
                 return null;
 
@@ -138,14 +143,10 @@ namespace MyKusto
                 MultiplyExpressionNode => Arithmetic(left, right, (a, b) => checked(a * b), (a, b) => a * b, (a, b) => a * b),
                 DivideExpressionNode => Arithmetic(left, right, (a, b) => a / NonZero(b), (a, b) => a / NonZero(b), (a, b) => a / NonZero(b)),
                 ModuloExpressionNode => Arithmetic(left, right, (a, b) => a % NonZero(b), (a, b) => a % NonZero(b), (a, b) => a % NonZero(b)),
-                EqualsExpressionNode => Compare(left, right) == 0,
-                NotEqualsExpressionNode => Compare(left, right) != 0,
                 LessThanExpressionNode => Compare(left, right) < 0,
                 LessThanOrEqualExpressionNode => Compare(left, right) <= 0,
                 GreaterThanExpressionNode => Compare(left, right) > 0,
                 GreaterThanOrEqualExpressionNode => Compare(left, right) >= 0,
-                CaseInsensitiveEqualsExpressionNode => Lower(left) == Lower(right),
-                CaseInsensitiveNotEqualsExpressionNode => Lower(left) != Lower(right),
                 ContainsExpressionNode => Lower(left).Contains(Lower(right), StringComparison.Ordinal),
                 StartsWithExpressionNode => Lower(left).StartsWith(Lower(right), StringComparison.Ordinal),
                 EndsWithExpressionNode => Lower(left).EndsWith(Lower(right), StringComparison.Ordinal),
@@ -153,8 +154,18 @@ namespace MyKusto
                 NotStartsWithExpressionNode => !Lower(left).StartsWith(Lower(right), StringComparison.Ordinal),
                 NotEndsWithExpressionNode => !Lower(left).EndsWith(Lower(right), StringComparison.Ordinal),
                 AndExpressionNode or OrExpressionNode => throw new InvalidOperationException("Logical operators are evaluated separately"),
+                EqualsExpressionNode or NotEqualsExpressionNode or CaseInsensitiveEqualsExpressionNode or CaseInsensitiveNotEqualsExpressionNode
+                    => throw new InvalidOperationException("Equality is evaluated separately"),
             };
         }
+
+        private static bool AreEqual(object? left, object? right, bool caseInsensitive) => (left, right) switch
+        {
+            (null, null) => true,
+            (null, _) or (_, null) => false,
+            _ when caseInsensitive => Lower(left) == Lower(right),
+            _ => Compare(left, right) == 0,
+        };
 
         private static object Add(object left, object right) => (left, right) switch
         {

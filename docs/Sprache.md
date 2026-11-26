@@ -125,7 +125,12 @@ transactions
 | `!contains`, `!startswith`, `!endswith` | das Gegenteil, ebenfalls ohne Beachtung der Groß-/Kleinschreibung |
 
 Ein vorangestelltes `!` verneint den Operator: `!=`, `!~`, `!contains`, `!startswith`, `!endswith` und
-`!in`. Bei leeren Werten bleibt das Ergebnis leer: `null !contains "a"` ist `null`, nicht `true`.
+`!in`.
+
+`==`, `!=`, `=~`, `!~`, `in` und `!in` behandeln `null` wie einen gewöhnlichen Wert und liefern immer
+`true` oder `false`: `purpose == null` prüft auf leer, `purpose != "abo"` trifft auch Zeilen ohne Zweck.
+Die übrigen Vergleiche liefern bei leeren Werten `null`, etwa `null !contains "a"`. Mit dem Literal
+`null` sind sie deshalb ein Fehler. Mehr dazu unter [Leere Werte](#leere-werte-null).
 
 Zahlen verschiedener Typen lassen sich vergleichen: `amount > 100` mit `amount: decimal` ist in Ordnung.
 Andere Typen müssen zueinander passen. `purpose > 5` ist ein Fehler.
@@ -162,14 +167,22 @@ fehlen: `strlen(purpose)`, `ago(90d)`.
 
 ## Leere Werte (null)
 
-`null` steht für „kein Wert“. Es breitet sich aus und verhält sich wie in SQL:
+`null` steht für „kein Wert“.
 
-- Rechnen mit `null` ergibt `null`: `amount + null` ist `null`, ebenso `"a" + null`.
-- Vergleiche mit `null` ergeben `null`, auch `null == null`. Ob etwas leer ist, prüft man mit `isnull(...)`.
-- `and`/`or` folgen der dreiwertigen Logik: `false and null` ist `false`, `true or null` ist `true`,
-  sonst `null`. `not null` ist `null`.
-- `x in (...)` ist `true` bei einem Treffer. Ohne Treffer ist das Ergebnis `null`, wenn `x` leer ist
-  oder die Liste bzw. Teilabfrage ein `null` enthält, sonst `false`.
+- **Gleichheit kennt `null`.** `==` und `!=` (ebenso `=~` und `!~`) behandeln `null` wie einen Wert:
+  `null == null` ist `true`, `5 == null` ist `false`. Das Ergebnis ist nie `null`.
+  - `purpose == null` und `purpose != null` prüfen auf leer bzw. nicht leer, gleichwertig zu
+    `isnull(purpose)` und `isnotnull(purpose)`.
+  - `purpose != "abo"` trifft auch Zeilen ohne Zweck.
+  - Ein Parameter mit dem Wert `null` passt genau auf die leeren Werte.
+- **`in` verhält sich wie mehrere `==`.** `x in (a, b)` entspricht `x == a or x == b`, also
+  `null in (1, null)` ist `true` und `null !in (1, 2)` ist `true`. Das gilt auch für Teilabfragen.
+- **Alles andere breitet `null` aus:**
+  - Rechnen: `amount + null` ist `null`, ebenso `"a" + null`.
+  - Ordnung und Textvergleiche: `<`, `<=`, `>`, `>=`, `contains`, `startswith`, `endswith` und ihre
+    `!`-Varianten liefern `null`, wenn eine Seite leer ist. Mit dem Literal `null` sind sie ein Fehler.
+  - `and`/`or` folgen der dreiwertigen Logik: `false and null` ist `false`, `true or null` ist `true`,
+    sonst `null`. `not null` ist `null`.
 - `where` behält nur Zeilen, deren Bedingung `true` ist. `null` fällt also heraus.
 - Beim Sortieren stehen leere Werte aufsteigend am Ende und absteigend am Anfang.
 - Aggregationen wie `sum`, `avg`, `min`, `max` und `dcount` überspringen leere Werte. `count()` zählt Zeilen.
@@ -178,7 +191,7 @@ fehlen: `strlen(purpose)`, `ago(90d)`.
 ```mykusto
 transactions
 | extend known = coalesce(value: purpose, otherwise: "(ohne Zweck)")
-| where isnotnull(amount)
+| where amount != null and purpose != "abo"
 ```
 
 ## Abfrageoperatoren
@@ -440,6 +453,8 @@ Wer KQL kennt, sollte vor allem diese Unterschiede beachten:
   `substring(text: s, start: 1)` statt `substring(s, 1)`.
 - Die Varianten `!in`, `!contains`, `!startswith` und `!endswith` gibt es wie in KQL. `!has` und die
   übrigen Varianten fehlen, weil es die Operatoren selbst nicht gibt.
+- **`==`, `!=` und `in` sind nullsicher**, anders als in SQL: `x == null` prüft auf leer, und
+  `x != "a"` trifft auch leere Werte.
 - **`sort` sortiert standardmäßig aufsteigend.** `top` sortiert weiterhin absteigend.
 - `contains`, `startswith` und `endswith` ignorieren die Groß-/Kleinschreibung. Varianten mit `_cs` gibt es nicht.
 - `let` kennt nur Werte und Abfragen, keine selbst definierten Funktionen.

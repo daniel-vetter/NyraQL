@@ -26,6 +26,12 @@ namespace MyKusto
 
         private static (SyntaxNode Node, string Message)? CheckBinary(AnalysisContext context, BinaryExpressionNode binary)
         {
+            if (binary is LessThanExpressionNode or LessThanOrEqualExpressionNode or GreaterThanExpressionNode or GreaterThanOrEqualExpressionNode
+                    or ContainsExpressionNode or StartsWithExpressionNode or EndsWithExpressionNode
+                    or NotContainsExpressionNode or NotStartsWithExpressionNode or NotEndsWithExpressionNode
+                && (binary.Left is NullLiteralExpressionNode || binary.Right is NullLiteralExpressionNode))
+                return (binary.OperatorToken, $"'{binary.OperatorToken.Text}' with null is always null; use == null or != null");
+
             var left = Types.GetType(context, binary.Left);
             var right = Types.GetType(context, binary.Right);
             if (left == ScalarType.Unknown || right == ScalarType.Unknown)

@@ -63,6 +63,8 @@ namespace MyKusto
         public override string Collate => " COLLATE \"C\"";
         public override string ParameterReference(int number) => "$" + number.ToString(CultureInfo.InvariantCulture);
         public override string Bool(bool value) => value ? "TRUE" : "FALSE";
+        public override string NullSafeEquals(string left, string right) => $"({left} IS NOT DISTINCT FROM {right})";
+        public override string NullSafeNotEquals(string left, string right) => $"({left} IS DISTINCT FROM {right})";
 
         public override string TypedNull(ScalarType type) => type switch
         {

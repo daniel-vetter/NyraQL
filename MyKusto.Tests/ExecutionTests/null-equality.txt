@@ -1,0 +1,11 @@
+transactions | extend a = purpose == null, b = purpose != null, c = purpose == "abo", d = purpose != "abo", e = purpose !~ "ABO", f = null == null, g = amount == todecimal(null) | project purpose, amount, a, b, c, d, e, f, g
+---
+purpose | amount | a | b | c | d | e | f | g
+"Miete Januar" | 1200 | false | true | false | true | true | true | false
+"Supermarkt" | 54.9 | false | true | false | true | true | true | false
+"Versicherung 👍" | 250 | false | true | false | true | true | true | false
+"abo" | 9.99 | false | true | true | false | false | true | false
+"Miete Februar" | 1200 | false | true | false | true | true | true | false
+"Unbekannt" | null | false | true | false | true | true | true | true
+null | 75.5 | true | false | false | true | true | true | false
+"Miete Januar" | 1200 | false | true | false | true | true | true | false

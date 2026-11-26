@@ -13,7 +13,7 @@ transactions | where amount > @minAmount and bookedAt > ago(90d) and purpose in 
 
 WITH
 s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
-s1 AS (SELECT * FROM s0 WHERE ((("amount" > $p1) AND ("bookedAt" > datetime('now', printf('%+.3f seconds', -(7776000))))) AND ("purpose" IN ($p2, $p3)))),
+s1 AS (SELECT * FROM s0 WHERE ((("amount" > $p1) AND ("bookedAt" > datetime('now', printf('%+.3f seconds', -(7776000))))) AND (("purpose" IN ($p2, $p3))))),
 s2 AS (SELECT "amount", "purpose", "bookedAt", datetime("bookedAt", printf('%+.3f seconds', 2592000)) AS "due", (unixepoch('2026-03-01 00:00:00') - unixepoch("bookedAt")) AS "age" FROM s1),
 s3 AS (SELECT "amount", "purpose", "bookedAt", "due", "age", row_number() OVER (ORDER BY "amount" DESC NULLS FIRST) AS "__mykusto_order" FROM s2),
 s4 AS (SELECT * FROM s3 ORDER BY "__mykusto_order" LIMIT 3)

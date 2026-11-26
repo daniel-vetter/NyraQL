@@ -14,7 +14,7 @@ namespace MyKusto
         private readonly List<object?> _parameters = [];
         private readonly List<string> _parameterNames = [];
         private readonly IReadOnlyDictionary<PipeExpressionNode, QueryPlan>? _subqueries;
-        private readonly Dictionary<PipeExpressionNode, string> _emittedSubqueries = new(ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<PipeExpressionNode, (string Source, string Column)> _emittedSubqueries = new(ReferenceEqualityComparer.Instance);
         private IReadOnlyList<ColumnDefinition>? _inputColumns;
         private bool _ordered;
 
@@ -53,7 +53,7 @@ namespace MyKusto
             return stage switch
             {
                 ScanStage scan => EmitScan(scan),
-                FilterStage filter => AddStage($"SELECT * FROM {input} WHERE {EmitExpression(filter.Condition)}"),
+                FilterStage filter => AddStage($"SELECT * FROM {input} WHERE {EmitExpression(filter.Condition, positive: true)}"),
                 ProjectStage project => AddStage($"SELECT {string.Join(", ", project.Projections.Select(c => $"{EmitExpression(c.Expression)} AS {Quote(c.Name)}"))}{OrderSuffix} FROM {input}"),
                 ExtendStage extend => EmitExtend(extend, input),
                 SortStage sort => EmitSort(sort, input),
@@ -147,7 +147,9 @@ namespace MyKusto
 
         private ScalarType TypeOf(ExpressionNode expression) => Types.Infer(_model, Types.ColumnsOf(_inputColumns), expression);
 
-        private string EmitExpression(ExpressionNode expression)
+        private string EmitExpression(ExpressionNode expression) => EmitExpression(expression, positive: false);
+
+        private string EmitExpression(ExpressionNode expression, bool positive)
         {
             if (!_dialect.CanTranslate(expression))
                 throw new NotSupportedException($"This expression cannot be translated to {_dialect.Name}");
@@ -159,22 +161,83 @@ namespace MyKusto
                 BoolLiteralExpressionNode flag => _dialect.Bool(flag.Value),
                 NullLiteralExpressionNode => "NULL",
                 ParameterReferenceNode parameter => AddParameter(new QueryParameterPlaceholder(parameter.Name)),
-                InExpressionNode @in when QueryPlanner.GetSubquery(@in) is { } subquery => $"({EmitExpression(@in.Left)} {(@in.IsNegated ? "NOT IN" : "IN")} ({EmitSubquery(subquery)}))",
-                InExpressionNode @in => $"({EmitExpression(@in.Left)} {(@in.IsNegated ? "NOT IN" : "IN")} ({string.Join(", ", @in.Values.Expressions.Select(EmitExpression))}))",
+                InExpressionNode @in => EmitIn(@in, positive),
                 TimeSpanLiteralExpressionNode timeSpan => _dialect.Interval(Literals.ParseTimeSpan(timeSpan.Token.Text)),
                 DateTimeLiteralExpressionNode dateTime => _dialect.Timestamp(Literals.ParseDateTime(dateTime.Value.Text) ?? throw new NotSupportedException("Invalid date")),
                 NegateExpressionNode negate => $"(-{EmitExpression(negate.Operand)})",
                 NameReferenceNode column => Quote(column.Identifier.Text),
-                ParenthesizedExpressionNode parenthesized => $"({EmitExpression(parenthesized.Expression)})",
+                ParenthesizedExpressionNode parenthesized => $"({EmitExpression(parenthesized.Expression, positive)})",
                 NotExpressionNode not => $"(NOT {EmitExpression(not.Operand)})",
                 FunctionCallExpressionNode call => EmitFunctionCall(call),
-                BinaryExpressionNode binary => EmitBinary(binary),
+                BinaryExpressionNode binary => EmitBinary(binary, positive),
                 PipeExpressionNode => throw new NotSupportedException("Subqueries are only allowed in 'in'"),
                 MissingExpressionNode => throw new NotSupportedException("The query contains errors"),
             };
         }
 
-        private string EmitSubquery(PipeExpressionNode pipe)
+        private string EmitIn(InExpressionNode @in, bool positive)
+        {
+            var left = EmitExpression(@in.Left);
+            string? matches;
+            string? nullCheck;
+            if (QueryPlanner.GetSubquery(@in) is { } subquery)
+            {
+                var (source, column) = EmitSubquery(subquery);
+                matches = $"{left} IN (SELECT {column} FROM {source})";
+                nullCheck = $"EXISTS (SELECT 1 FROM {source} WHERE {column} IS NULL)";
+            }
+            else
+            {
+                var values = @in.Values.Expressions.Where(v => v is not NullLiteralExpressionNode).Select(v => (Node: v, Sql: EmitExpression(v))).ToList();
+                matches = values.Count == 0 ? null : $"{left} IN ({string.Join(", ", values.Select(v => v.Sql))})";
+                var mayBeNull = values.Where(v => !IsNeverNull(v.Node)).Select(v => $"{v.Sql} IS NULL").ToList();
+                nullCheck = @in.Values.Expressions.Any(v => v is NullLiteralExpressionNode) ? _dialect.Bool(true)
+                    : mayBeNull.Count == 0 ? null
+                    : string.Join(" OR ", mayBeNull);
+            }
+
+            var direct = positive && !@in.IsNegated;
+            var parts = new List<string>();
+            if (matches != null)
+                parts.Add(direct ? $"({matches})" : $"COALESCE({matches}, {_dialect.Bool(false)})");
+            if (nullCheck != null)
+                parts.Add(nullCheck == _dialect.Bool(true) ? $"({left} IS NULL)" : $"({left} IS NULL AND ({nullCheck}))");
+            var result = parts.Count == 0 ? _dialect.Bool(false) : $"({string.Join(" OR ", parts)})";
+            return @in.IsNegated ? $"(NOT {result})" : result;
+        }
+
+        private string EmitEquality(BinaryExpressionNode binary, bool positive)
+        {
+            var negated = binary is NotEqualsExpressionNode or CaseInsensitiveNotEqualsExpressionNode;
+            var caseInsensitive = binary is CaseInsensitiveEqualsExpressionNode or CaseInsensitiveNotEqualsExpressionNode;
+            var (leftNull, rightNull) = (binary.Left is NullLiteralExpressionNode, binary.Right is NullLiteralExpressionNode);
+            if (leftNull && rightNull)
+                return _dialect.Bool(!negated);
+            if (leftNull || rightNull)
+                return $"({EmitExpression(leftNull ? binary.Right : binary.Left)} IS {(negated ? "NOT " : "")}NULL)";
+
+            var left = EmitExpression(binary.Left);
+            var right = EmitExpression(binary.Right);
+            if (caseInsensitive)
+                (left, right) = ($"lower({left})", $"lower({right})");
+            if (negated)
+                return _dialect.NullSafeNotEquals(left, right);
+            if (!positive)
+                return _dialect.NullSafeEquals(left, right);
+            return IsNeverNull(binary.Left) || IsNeverNull(binary.Right)
+                ? $"({left} = {right})"
+                : $"(({left} = {right}) OR ({left} IS NULL AND {right} IS NULL))";
+        }
+
+        private static bool IsNeverNull(ExpressionNode expression) => expression switch
+        {
+            NumberLiteralExpressionNode or StringLiteralExpressionNode or BoolLiteralExpressionNode or TimeSpanLiteralExpressionNode or DateTimeLiteralExpressionNode => true,
+            ParenthesizedExpressionNode parenthesized => IsNeverNull(parenthesized.Expression),
+            NegateExpressionNode negate => IsNeverNull(negate.Operand),
+            _ => false,
+        };
+
+        private (string Source, string Column) EmitSubquery(PipeExpressionNode pipe)
         {
             if (_emittedSubqueries.TryGetValue(pipe, out var emitted))
                 return emitted;
@@ -190,13 +253,17 @@ namespace MyKusto
             }
             var column = _inputColumns is [var single] ? single : throw new NotSupportedException("A subquery in 'in' must return exactly one column");
             (_inputColumns, _ordered) = (inputColumns, ordered);
-            return _emittedSubqueries[pipe] = $"SELECT {Quote(column.Name)} FROM {source}";
+            return _emittedSubqueries[pipe] = (source, Quote(column.Name));
         }
 
-        private string EmitBinary(BinaryExpressionNode binary)
+        private string EmitBinary(BinaryExpressionNode binary, bool positive)
         {
-            var left = EmitExpression(binary.Left);
-            var right = EmitExpression(binary.Right);
+            if (binary is EqualsExpressionNode or NotEqualsExpressionNode or CaseInsensitiveEqualsExpressionNode or CaseInsensitiveNotEqualsExpressionNode)
+                return EmitEquality(binary, positive);
+
+            var logical = positive && binary is AndExpressionNode or OrExpressionNode;
+            var left = EmitExpression(binary.Left, logical);
+            var right = EmitExpression(binary.Right, logical);
             var leftType = TypeOf(binary.Left);
             var rightType = TypeOf(binary.Right);
             if (_dialect.Collate.Length > 0 && binary is LessThanExpressionNode or LessThanOrEqualExpressionNode or GreaterThanExpressionNode or GreaterThanOrEqualExpressionNode)

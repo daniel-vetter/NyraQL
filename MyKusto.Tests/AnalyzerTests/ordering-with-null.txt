@@ -1,0 +1,5 @@
+transactions | where amount < null or purpose contains null or purpose !startswith null or amount == null
+---
+(1,29): '<' with null is always null; use == null or != null
+(1,47): 'contains' with null is always null; use == null or != null
+(1,72): '!startswith' with null is always null; use == null or != null

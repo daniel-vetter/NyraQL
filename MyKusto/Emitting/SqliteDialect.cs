@@ -55,6 +55,8 @@ namespace MyKusto
         public override string ParameterReference(int number) => "$p" + number.ToString(CultureInfo.InvariantCulture);
         public override string? ParameterName(int number) => ParameterReference(number);
         public override string Bool(bool value) => value ? "TRUE" : "FALSE";
+        public override string NullSafeEquals(string left, string right) => $"({left} IS {right})";
+        public override string NullSafeNotEquals(string left, string right) => $"({left} IS NOT {right})";
 
         public override string ScanColumn(string column, ColumnMapping mapping) => mapping.Storage switch
         {

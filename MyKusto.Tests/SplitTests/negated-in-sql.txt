@@ -11,6 +11,6 @@ WITH
 s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose" FROM "tbl_buchungen"),
 s1 AS (SELECT "zweck" AS "purpose", "kategorie" AS "category", "budget" AS "budget" FROM "kategorien"),
 s2 AS (SELECT "purpose" AS "purpose" FROM s1),
-s3 AS (SELECT * FROM s0 WHERE ((strpos(lower("purpose"), lower($1)) = 0) AND ("purpose" NOT IN (SELECT "purpose" FROM s2)))),
+s3 AS (SELECT * FROM s0 WHERE ((strpos(lower("purpose"), lower($1)) = 0) AND (NOT (COALESCE("purpose" IN (SELECT "purpose" FROM s2), FALSE) OR ("purpose" IS NULL AND (EXISTS (SELECT 1 FROM s2 WHERE "purpose" IS NULL))))))),
 s4 AS (SELECT "amount" AS "amount" FROM s3)
 SELECT * FROM s4

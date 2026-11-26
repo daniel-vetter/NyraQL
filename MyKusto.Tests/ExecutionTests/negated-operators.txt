@@ -2,10 +2,10 @@ transactions | extend c = purpose !contains "MIETE", s = purpose !startswith "su
 ---
 purpose | amount | c | s | e | i | n | q
 "Miete Januar" | 1200 | false | true | false | true | false | false
-"Supermarkt" | 54.9 | true | false | false | true | null | false
-"Versicherung 👍" | 250 | true | true | false | true | null | true
-"abo" | 9.99 | true | true | false | false | null | true
+"Supermarkt" | 54.9 | true | false | false | true | true | false
+"Versicherung 👍" | 250 | true | true | false | true | true | true
+"abo" | 9.99 | true | true | false | false | true | true
 "Miete Februar" | 1200 | false | true | false | true | false | false
-"Unbekannt" | null | true | true | false | true | null | true
-null | 75.5 | null | null | null | null | null | null
+"Unbekannt" | null | true | true | false | true | false | true
+null | 75.5 | null | null | null | true | true | true
 "Miete Januar" | 1200 | false | true | false | true | false | false

@@ -1,11 +1,11 @@
 transactions | extend a = purpose in ("abo", "Supermarkt"), b = not purpose in ("abo"), c = amount in (9.99, null), d = not amount in (1200, null) | project purpose, amount, a, b, c, d
 ---
 purpose | amount | a | b | c | d
-"Miete Januar" | 1200 | false | true | null | false
-"Supermarkt" | 54.9 | true | true | null | null
-"Versicherung 👍" | 250 | false | true | null | null
-"abo" | 9.99 | true | false | true | null
-"Miete Februar" | 1200 | false | true | null | false
-"Unbekannt" | null | false | true | null | null
-null | 75.5 | null | null | null | null
-"Miete Januar" | 1200 | false | true | null | false
+"Miete Januar" | 1200 | false | true | false | false
+"Supermarkt" | 54.9 | true | true | false | true
+"Versicherung 👍" | 250 | false | true | false | true
+"abo" | 9.99 | true | false | true | true
+"Miete Februar" | 1200 | false | true | false | false
+"Unbekannt" | null | false | true | true | false
+null | 75.5 | false | true | false | true
+"Miete Januar" | 1200 | false | true | false | false

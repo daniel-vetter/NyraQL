@@ -1,0 +1,17 @@
+transactions | where amount == 1200 and purpose == @pattern and purpose != "abo" and bookedAt != null | extend same = purpose == @pattern | project amount, same
+---
+[SQL]    Scan transactions
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[SQL]    Filter amount == 1200 and purpose == @pattern and purpose != "abo" and bookedAt != null
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[SQL]    Extend same = purpose == @pattern
+           -> amount: decimal, purpose: string, bookedAt: datetime, same: bool
+[SQL]    Project amount = amount, same = same
+           -> amount: decimal, same: bool
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT * FROM s0 WHERE (((("amount" = 1200) AND (("purpose" = $1) OR ("purpose" IS NULL AND $1 IS NULL))) AND ("purpose" IS DISTINCT FROM $2)) AND ("bookedAt" IS NOT NULL))),
+s2 AS (SELECT "amount", "purpose", "bookedAt", ("purpose" IS NOT DISTINCT FROM $3) AS "same" FROM s1),
+s3 AS (SELECT "amount" AS "amount", "same" AS "same" FROM s2)
+SELECT * FROM s3

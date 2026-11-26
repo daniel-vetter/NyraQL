@@ -11,5 +11,5 @@ transactions | where purpose !startswith "a" and amount !in (1200) | project pur
 
 WITH
 s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose" FROM "tbl_buchungen"),
-s1 AS (SELECT * FROM s0 WHERE ("amount" NOT IN (1200)))
+s1 AS (SELECT * FROM s0 WHERE (NOT (COALESCE("amount" IN (1200), FALSE))))
 SELECT * FROM s1

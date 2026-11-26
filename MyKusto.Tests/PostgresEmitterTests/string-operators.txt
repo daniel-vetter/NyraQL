@@ -4,7 +4,7 @@ users
 ---
 WITH
 s0 AS (SELECT "name" AS "name" FROM "benutzer"),
-s1 AS (SELECT * FROM s0 WHERE ((lower("name") = lower($1)) OR (lower("name") <> lower($2)))),
+s1 AS (SELECT * FROM s0 WHERE ((lower("name") = lower($1)) OR (lower("name") IS DISTINCT FROM lower($2)))),
 s2 AS (SELECT * FROM s1 WHERE (starts_with(lower("name"), lower($3)) AND (NOT (right(lower("name"), length($4)) = lower($4)))))
 SELECT * FROM s2
 -- $1 = "max"

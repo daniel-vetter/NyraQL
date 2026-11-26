@@ -1,0 +1,9 @@
+transactions | where not (purpose == "abo" or amount == null) | project purpose, amount
+---
+purpose | amount
+"Miete Januar" | 1200
+"Supermarkt" | 54.9
+"Versicherung 👍" | 250
+"Miete Februar" | 1200
+null | 75.5
+"Miete Januar" | 1200

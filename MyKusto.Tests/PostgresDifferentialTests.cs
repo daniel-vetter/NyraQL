@@ -32,7 +32,7 @@ namespace MyKusto.Tests
             await DifferentialTest.AssertSameAsync(engine, query, connection);
         }
 
-        private static async Task CreateTablesAsync(NpgsqlConnection connection)
+        internal static async Task CreateTablesAsync(NpgsqlConnection connection)
         {
             await using (var create = new NpgsqlCommand(
                 "CREATE TEMP TABLE tbl_buchungen (betrag numeric, zweck text, gebucht_am timestamp);" +
