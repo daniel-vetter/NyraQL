@@ -1,5 +1,6 @@
 using MyKusto;
 using MyKusto.Sample;
+using Spectre.Console;
 
 await using var connection = await SampleDatabase.CreateAsync();
 
@@ -24,12 +25,27 @@ var code = args.Length > 0 ? string.Join(' ', args) : """
     | sort by total desc
     """;
 
-Console.WriteLine(code);
-Console.WriteLine();
-Console.WriteLine(engine.Prepare(code).Sql?.Sql ?? "(kein SQL)");
-Console.WriteLine();
+AnsiConsole.Write(new Panel(Markup.Escape(code)).Header("Skript"));
+AnsiConsole.Write(new Panel(Markup.Escape(engine.Prepare(code).Sql?.Sql ?? "(kein SQL)")).Header("SQL"));
 
 var result = await engine.RunAsync(code, connection, context: new Dictionary<string, object?> { ["tenant"] = 1L });
-Console.WriteLine(result.IsSuccess
-    ? ResultWriter.Write(result.Value)
-    : string.Join("\n", result.Diagnostics.Select(d => $"Zeichen {d.Start}: {d.Message}").Append(result.Error)));
+if (!result.IsSuccess)
+{
+    foreach (var diagnostic in result.Diagnostics)
+        AnsiConsole.MarkupLine($"[red]Zeichen {diagnostic.Start}: {Markup.Escape(diagnostic.Message)}[/]");
+    if (result.Diagnostics.Count == 0)
+        AnsiConsole.MarkupLine($"[red]{Markup.Escape(result.Error ?? "")}[/]");
+}
+else if (result.Value is TableData data)
+{
+    var table = new Table();
+    foreach (var column in data.Columns)
+        table.AddColumn(new TableColumn(column.Name) { Alignment = column.Type is LongType or DecimalType or RealType ? Justify.Right : Justify.Left });
+    foreach (var row in data.Rows)
+        table.AddRow(row.Select(value => Markup.Escape(value as string ?? ResultWriter.FormatValue(value))).ToArray());
+    AnsiConsole.Write(table);
+}
+else
+{
+    AnsiConsole.WriteLine(ResultWriter.FormatValue(result.Value));
+}
