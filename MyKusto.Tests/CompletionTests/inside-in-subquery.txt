@@ -1,0 +1,41 @@
+transactions | where purpose in (categories | where $
+---
+replace ""
+parameter @minAmount -> @minAmount
+parameter @pattern -> @pattern
+parameter @since -> @since
+parameter @window -> @window
+column purpose -> purpose
+column category -> category
+column budget -> budget
+function abs -> abs(${1})$0
+function ago -> ago(${1})$0
+function bin -> bin(value: ${1}, size: ${2})$0
+function coalesce -> coalesce(value: ${1}, otherwise: ${2})$0
+function dayofmonth -> dayofmonth(${1})$0
+function fuzzy -> fuzzy(${1})$0
+function getmonth -> getmonth(${1})$0
+function getyear -> getyear(${1})$0
+function iff -> iff(condition: ${1}, then: ${2}, else: ${3})$0
+function isempty -> isempty(${1})$0
+function isnotempty -> isnotempty(${1})$0
+function isnotnull -> isnotnull(${1})$0
+function isnull -> isnull(${1})$0
+function lookupUpper -> lookupUpper(${1})$0
+function now -> now()$0
+function replace -> replace(text: ${1}, find: ${2}, with: ${3})$0
+function round -> round(value: ${1})$0
+function startofday -> startofday(${1})$0
+function startofmonth -> startofmonth(${1})$0
+function startofweek -> startofweek(${1})$0
+function startofyear -> startofyear(${1})$0
+function strlen -> strlen(${1})$0
+function substring -> substring(text: ${1}, start: ${2})$0
+function todecimal -> todecimal(${1})$0
+function tolong -> tolong(${1})$0
+function tolower -> tolower(${1})$0
+function toreal -> toreal(${1})$0
+function tostring -> tostring(${1})$0
+function toupper -> toupper(${1})$0
+function trim -> trim(${1})$0
+keyword not -> not 

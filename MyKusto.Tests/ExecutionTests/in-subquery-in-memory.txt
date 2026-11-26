@@ -1,0 +1,4 @@
+transactions | dedupe() | where purpose in (categories | dedupe() | where budget < 100 | project purpose) | project purpose, amount
+---
+purpose | amount
+"abo" | 9.99

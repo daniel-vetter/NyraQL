@@ -14,16 +14,16 @@ namespace MyKusto.Tests
                 Assert.Empty(query.Diagnostics);
                 Assert.NotNull(query.Plan);
 
-                var original = await ExecuteAsync(QueryPlanner.Build(query.Context).Stages);
-                var split = await ExecuteAsync(query.Plan.Plan.Stages);
+                var original = await ExecuteAsync(QueryPlanner.Build(query.Context));
+                var split = await ExecuteAsync(query.Plan.Plan);
                 Assert.Equal(original, split);
                 return split;
             });
         }
 
-        private static async Task<string> ExecuteAsync(IReadOnlyList<PlanStage> stages)
+        private static async Task<string> ExecuteAsync(QueryPlan plan)
         {
-            var result = await InMemoryExecutor.ExecuteAsync(TestModel.Model, stages, null, TestModel.GetData, parameters: QueryParameters.Normalize(TestModel.Model, TestModel.ParameterValues));
+            var result = await InMemoryExecutor.ExecuteAsync(TestModel.Model, plan.Stages, null, TestModel.GetData, parameters: QueryParameters.Normalize(TestModel.Model, TestModel.ParameterValues), subqueries: plan.Subqueries);
             return ResultWriter.Write(await TableStream.MaterializeAsync(result));
         }
     }

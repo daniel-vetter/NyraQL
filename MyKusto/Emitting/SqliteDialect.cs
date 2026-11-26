@@ -61,6 +61,7 @@ namespace MyKusto
             DateTimeStorage.Utc => column,
             DateTimeStorage.WithTimeZone => $"datetime({column})",
             DateTimeStorage.LocalTime => throw new NotSupportedException($"SQLite does not know time zones; store '{mapping.Name}' as UTC or with an offset"),
+            _ => throw new ArgumentOutOfRangeException(nameof(mapping), mapping.Storage, "Unknown date storage"),
         };
         public override string Interval(TimeSpan value) => Seconds(value);
         public override string Timestamp(DateTime value) => $"'{FormatDateTime(value)}'";

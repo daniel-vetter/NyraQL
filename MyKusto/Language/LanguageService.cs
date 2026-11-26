@@ -303,6 +303,7 @@ namespace MyKusto
                 ("join", JoinOperatorNode) => [Keyword("left"), Keyword("inner"), .. Tables()],
                 ("inner" or "left", JoinOperatorNode) => Tables(),
                 ("union", UnionOperatorNode) => Tables(),
+                ("(", InExpressionNode) => [.. ExpressionItems(context, previous, inAggregation), .. Tables()],
                 ("on" or ",", JoinOperatorNode or JoinConditionListNode) => JoinColumns(context, previous, left: true),
                 ("==", JoinConditionNode) => JoinColumns(context, previous, left: false),
                 (_, JoinConditionNode) => [],

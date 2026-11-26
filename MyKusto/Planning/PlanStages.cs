@@ -1,6 +1,6 @@
 namespace MyKusto
 {
-    public sealed record QueryPlan(LanguageModel Model, IReadOnlyList<PlanStage> Stages);
+    public sealed record QueryPlan(LanguageModel Model, IReadOnlyList<PlanStage> Stages, IReadOnlyDictionary<PipeExpressionNode, QueryPlan>? Subqueries = null);
 
     public closed class PlanStage(IReadOnlyList<ColumnDefinition>? columns)
     {

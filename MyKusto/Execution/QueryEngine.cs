@@ -67,7 +67,7 @@ namespace MyKusto
 
             var values = QueryParameters.Normalize(_model, parameters);
             var timeout = StartTimeout(cancellationToken);
-            return await GuardAsync(() => InMemoryExecutor.ExecuteAsync(_model, query.Plan.Plan.Stages, null, tables, timeout.Token, values), timeout, cancellationToken);
+            return await GuardAsync(() => InMemoryExecutor.ExecuteAsync(_model, query.Plan.Plan.Stages, null, tables, timeout.Token, values, subqueries: query.Plan.Plan.Subqueries), timeout, cancellationToken);
         }
 
         private QueryPlan LimitResult(QueryPlan plan)
@@ -133,7 +133,8 @@ namespace MyKusto
                 {
                     var split = QuerySplitter.Split(subplan, _dialect);
                     return RunAsync(split, _dialect.Emit(split.SqlPlan, _mapping), connection, values, context, token);
-                });
+                },
+                subqueries: plan.Plan.Subqueries);
         }
     }
 }

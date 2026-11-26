@@ -13,19 +13,22 @@ namespace MyKusto
         private readonly List<string> _stages = [];
         private readonly List<object?> _parameters = [];
         private readonly List<string> _parameterNames = [];
+        private readonly IReadOnlyDictionary<PipeExpressionNode, QueryPlan>? _subqueries;
+        private readonly Dictionary<PipeExpressionNode, string> _emittedSubqueries = new(ReferenceEqualityComparer.Instance);
         private IReadOnlyList<ColumnDefinition>? _inputColumns;
         private bool _ordered;
 
-        private SqlEmitter(SqlDialect dialect, LanguageModel model, SqlMapping mapping)
+        private SqlEmitter(SqlDialect dialect, QueryPlan plan, SqlMapping mapping)
         {
             _dialect = dialect;
-            _model = model;
+            _model = plan.Model;
             _mapping = mapping;
+            _subqueries = plan.Subqueries;
         }
 
         public static SqlQuery Emit(SqlDialect dialect, QueryPlan plan, SqlMapping mapping)
         {
-            var emitter = new SqlEmitter(dialect, plan.Model, mapping);
+            var emitter = new SqlEmitter(dialect, plan, mapping);
             var result = "";
             foreach (var stage in plan.Stages)
             {
@@ -156,6 +159,7 @@ namespace MyKusto
                 BoolLiteralExpressionNode flag => _dialect.Bool(flag.Value),
                 NullLiteralExpressionNode => "NULL",
                 ParameterReferenceNode parameter => AddParameter(new QueryParameterPlaceholder(parameter.Name)),
+                InExpressionNode @in when QueryPlanner.GetSubquery(@in) is { } subquery => $"({EmitExpression(@in.Left)} IN ({EmitSubquery(subquery)}))",
                 InExpressionNode @in => $"({EmitExpression(@in.Left)} IN ({string.Join(", ", @in.Values.Expressions.Select(EmitExpression))}))",
                 TimeSpanLiteralExpressionNode timeSpan => _dialect.Interval(Literals.ParseTimeSpan(timeSpan.Token.Text)),
                 DateTimeLiteralExpressionNode dateTime => _dialect.Timestamp(Literals.ParseDateTime(dateTime.Value.Text) ?? throw new NotSupportedException("Invalid date")),
@@ -165,9 +169,28 @@ namespace MyKusto
                 NotExpressionNode not => $"(NOT {EmitExpression(not.Operand)})",
                 FunctionCallExpressionNode call => EmitFunctionCall(call),
                 BinaryExpressionNode binary => EmitBinary(binary),
-                PipeExpressionNode => throw new NotSupportedException("Subqueries cannot be translated to SQL yet"),
+                PipeExpressionNode => throw new NotSupportedException("Subqueries are only allowed in 'in'"),
                 MissingExpressionNode => throw new NotSupportedException("The query contains errors"),
             };
+        }
+
+        private string EmitSubquery(PipeExpressionNode pipe)
+        {
+            if (_emittedSubqueries.TryGetValue(pipe, out var emitted))
+                return emitted;
+            if (_subqueries == null || !_subqueries.TryGetValue(pipe, out var plan))
+                throw new NotSupportedException("The subquery has no plan");
+
+            var (inputColumns, ordered) = (_inputColumns, _ordered);
+            var source = "";
+            foreach (var stage in plan.Stages)
+            {
+                source = EmitStage(stage, source);
+                _inputColumns = stage.Columns;
+            }
+            var column = _inputColumns is [var single] ? single : throw new NotSupportedException("A subquery in 'in' must return exactly one column");
+            (_inputColumns, _ordered) = (inputColumns, ordered);
+            return _emittedSubqueries[pipe] = $"SELECT {Quote(column.Name)} FROM {source}";
         }
 
         private string EmitBinary(BinaryExpressionNode binary)

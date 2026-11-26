@@ -99,7 +99,7 @@ namespace MyKusto
         }
 
         private ExpressionNode ParseInValue() =>
-            TryParseExpression(out var value) ? value : ExpressionNode.CreateMissing("Value expected");
+            TryParsePipeExpression(out var value) ? value : ExpressionNode.CreateMissing("Value expected");
 
         private bool TryParseBinaryOperator(int parentPrecedence, out (string Text, int Precedence, BinaryFactory Create) op, [NotNullWhen(true)] out TokenNode? token)
         {

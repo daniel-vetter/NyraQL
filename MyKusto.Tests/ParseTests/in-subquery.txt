@@ -1,0 +1,25 @@
+T | where a in (U | where b > 1 | project a) and c in (V)
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (WhereOperatorNode "where"
+      (AndExpressionNode
+        (InExpressionNode
+          (NameReferenceNode "a") "in" "("
+          (ExpressionListNode
+            (PipeExpressionNode
+              (PipeExpressionNode
+                (NameReferenceNode "U") "|"
+                (WhereOperatorNode "where"
+                  (GreaterThanExpressionNode
+                    (NameReferenceNode "b") ">"
+                    (NumberLiteralExpressionNode "1")))) "|"
+              (ProjectOperatorNode "project"
+                (ProjectionListNode
+                  (ExpressionProjectionNode
+                    (NameReferenceNode "a")))))) ")") "and"
+        (InExpressionNode
+          (NameReferenceNode "c") "in" "("
+          (ExpressionListNode
+            (NameReferenceNode "V")) ")")))) "")

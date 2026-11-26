@@ -59,6 +59,18 @@ namespace MyKusto
             var left = Types.GetType(context, @in.Left);
             foreach (var value in @in.Values.Expressions)
             {
+                if (value is PipeExpressionNode pipe)
+                {
+                    if (@in.Values.Expressions.Count > 1)
+                        return (value, "A subquery must be the only value in 'in'");
+                    if (Scopes.GetOutputColumns(context, pipe) is not { } columns)
+                        continue;
+                    if (columns.Count != 1)
+                        return (value, $"A subquery in 'in' must return exactly one column, got {columns.Count}");
+                    if (Types.Unify(left, columns[0].Type) == null)
+                        return (value, $"Expected {Types.GetDisplayName(left)}, got {Types.GetDisplayName(columns[0].Type)}");
+                    continue;
+                }
                 var type = Types.GetType(context, value);
                 if (Types.Unify(left, type) == null)
                     return (value, $"Expected {Types.GetDisplayName(left)}, got {Types.GetDisplayName(type)}");

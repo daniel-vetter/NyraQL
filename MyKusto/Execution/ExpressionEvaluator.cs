@@ -1,6 +1,6 @@
 namespace MyKusto
 {
-    public sealed class ExpressionEvaluator(LanguageModel model, IReadOnlyDictionary<string, object?>? parameters = null)
+    public sealed class ExpressionEvaluator(LanguageModel model, IReadOnlyDictionary<string, object?>? parameters = null, IReadOnlyDictionary<PipeExpressionNode, SubqueryValues>? subqueries = null)
     {
         public LanguageModel Model => model;
         public IReadOnlyDictionary<string, object?> Parameters { get; } = parameters ?? new Dictionary<string, object?>();
@@ -29,7 +29,7 @@ namespace MyKusto
                 BinaryExpressionNode binary => EvaluateBinary(binary,
                     await EvaluateAsync(binary.Left, columns, row, cancellationToken),
                     await EvaluateAsync(binary.Right, columns, row, cancellationToken)),
-                PipeExpressionNode => throw new NotSupportedException("Subqueries are not supported yet"),
+                PipeExpressionNode => throw new NotSupportedException("Subqueries are only allowed in 'in'"),
                 MissingExpressionNode => throw new InvalidOperationException("The query contains errors"),
             };
         }
@@ -60,6 +60,12 @@ namespace MyKusto
             var left = await EvaluateAsync(@in.Left, columns, row, cancellationToken);
             if (left == null)
                 return null;
+
+            if (QueryPlanner.GetSubquery(@in) is { } subquery)
+            {
+                var values = subqueries != null && subqueries.TryGetValue(subquery, out var loaded) ? loaded : throw new InvalidOperationException("The subquery was not loaded");
+                return values.Contains(left) ? true : values.SawNull ? null : false;
+            }
 
             var sawNull = false;
             foreach (var expression in @in.Values.Expressions)

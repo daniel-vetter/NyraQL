@@ -33,6 +33,8 @@ namespace MyKusto
             {
                 if (current is NameReferenceNode reference)
                     result.Add(reference.Identifier.Text);
+                if (current is PipeExpressionNode)
+                    return;
                 foreach (var child in current.GetChildren())
                     Collect(child);
             }

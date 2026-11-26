@@ -1,0 +1,4 @@
+transactions | where purpose in (categories | where budget>100 | project purpose) and amount>1
+---
+transactions
+| where purpose in (categories | where budget > 100 | project purpose) and amount > 1

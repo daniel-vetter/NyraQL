@@ -1,0 +1,6 @@
+transactions | where purpose in (categories | where category in (categories | where budget > 100 | project category) | project purpose) | summarize n = count() by purpose
+---
+purpose | n
+"Miete Januar" | 2
+"Supermarkt" | 1
+"Miete Februar" | 1

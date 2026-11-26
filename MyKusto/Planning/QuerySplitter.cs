@@ -5,10 +5,12 @@ namespace MyKusto
         private readonly LanguageModel _model;
         private readonly Func<FunctionDefinition, bool> _canTranslate;
         private readonly Func<ExpressionNode, bool> _canTranslateExpression;
+        private readonly IReadOnlyDictionary<PipeExpressionNode, QueryPlan>? _subqueries;
 
-        private QuerySplitter(LanguageModel model, Func<FunctionDefinition, bool> canTranslate, Func<ExpressionNode, bool>? canTranslateExpression)
+        private QuerySplitter(QueryPlan plan, Func<FunctionDefinition, bool> canTranslate, Func<ExpressionNode, bool>? canTranslateExpression)
         {
-            _model = model;
+            _model = plan.Model;
+            _subqueries = plan.Subqueries;
             _canTranslate = canTranslate;
             _canTranslateExpression = canTranslateExpression ?? (_ => true);
         }
@@ -17,7 +19,7 @@ namespace MyKusto
 
         public static SplitPlan Split(QueryPlan plan, Func<FunctionDefinition, bool> canTranslate, Func<ExpressionNode, bool>? canTranslateExpression = null)
         {
-            var splitter = new QuerySplitter(plan.Model, canTranslate, canTranslateExpression);
+            var splitter = new QuerySplitter(plan, canTranslate, canTranslateExpression);
             var stages = new List<PlanStage>();
             foreach (var stage in plan.Stages)
                 stages.AddRange(splitter.Decompose(stage, stages.LastOrDefault()?.Columns, !stages.All(splitter.IsTranslatable)));
@@ -65,7 +67,7 @@ namespace MyKusto
 
         private bool IsTranslatable(SyntaxNode node) => node switch
         {
-            PipeExpressionNode => false,
+            PipeExpressionNode pipe => _subqueries != null && _subqueries.TryGetValue(pipe, out var subquery) && subquery.Stages.All(IsTranslatable),
             ExpressionNode expression when !_canTranslateExpression(expression) => false,
             FunctionCallExpressionNode call when _model.FindFunction(call.Name.Text) is not { } function || !_canTranslate(function) => false,
             _ => node.GetChildren().All(IsTranslatable),
@@ -99,7 +101,7 @@ namespace MyKusto
                 return [extend];
 
             var definedFirst = translatable.Select(c => c.Name).ToHashSet();
-            if (remaining.Any(c => GetReferencedColumns(c.Expression).Overlaps(definedFirst)))
+            if (remaining.Any(c => ColumnPruner.GetReferencedColumns(c.Expression).Overlaps(definedFirst)))
                 return [extend];
 
             var middle = Extend(input, translatable.Select(c => extend.Columns.First(o => o.Name == c.Name)));
@@ -149,7 +151,7 @@ namespace MyKusto
         private bool TryMoveBefore(ExpressionNode condition, PlanStage before, out ExpressionNode moved)
         {
             moved = condition;
-            var referenced = GetReferencedColumns(condition);
+            var referenced = ColumnPruner.GetReferencedColumns(condition);
             IReadOnlyList<PlanColumn> definitions;
             switch (before)
             {
@@ -182,21 +184,6 @@ namespace MyKusto
                 .ToDictionary(c => c.Name, c => c.Expression);
             moved = replacements.Count == 0 ? condition : ExpressionRewriter.ReplaceColumns(condition, replacements);
             return true;
-        }
-
-        private static HashSet<string> GetReferencedColumns(SyntaxNode node)
-        {
-            var result = new HashSet<string>();
-            Collect(node);
-            return result;
-
-            void Collect(SyntaxNode current)
-            {
-                if (current is NameReferenceNode reference)
-                    result.Add(reference.Identifier.Text);
-                foreach (var child in current.GetChildren())
-                    Collect(child);
-            }
         }
     }
 }

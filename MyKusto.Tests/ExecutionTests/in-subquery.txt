@@ -1,0 +1,11 @@
+transactions | extend a = purpose in (categories | where budget >= 50 | project purpose), b = not purpose in (categories | project purpose), c = amount in (categories | where category == "Wohnen" | project x = budget - 300) | project purpose, a, b, c
+---
+purpose | a | b | c
+"Miete Januar" | true | false | true
+"Supermarkt" | true | false | false
+"Versicherung 👍" | false | null | false
+"abo" | true | false | false
+"Miete Februar" | true | false | true
+"Unbekannt" | false | null | null
+null | null | null | false
+"Miete Januar" | true | false | true

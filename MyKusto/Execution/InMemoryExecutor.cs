@@ -4,14 +4,60 @@ namespace MyKusto
 {
     public static class InMemoryExecutor
     {
-        public static async ValueTask<object?> ExecuteAsync(LanguageModel model, IReadOnlyList<PlanStage> stages, object? input, Func<TableDefinition, TableStream>? tables = null, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, object?>? parameters = null, Func<QueryPlan, CancellationToken, ValueTask<object?>>? subquery = null)
+        public static async ValueTask<object?> ExecuteAsync(LanguageModel model, IReadOnlyList<PlanStage> stages, object? input, Func<TableDefinition, TableStream>? tables = null, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, object?>? parameters = null, Func<QueryPlan, CancellationToken, ValueTask<object?>>? subquery = null, IReadOnlyDictionary<PipeExpressionNode, QueryPlan>? subqueries = null)
         {
-            var evaluator = new ExpressionEvaluator(model, parameters);
-            subquery ??= (plan, token) => ExecuteAsync(model, plan.Stages, null, tables, token, parameters);
+            subquery ??= (plan, token) => ExecuteAsync(model, plan.Stages, null, tables, token, parameters, subqueries: plan.Subqueries);
+            var values = await LoadSubqueriesAsync(stages, subqueries, subquery, cancellationToken);
+            var evaluator = new ExpressionEvaluator(model, parameters, values);
             var current = input;
             foreach (var stage in stages)
                 current = await ExecuteStageAsync(evaluator, stage, current, tables, subquery, cancellationToken);
             return current;
+        }
+
+        private static async ValueTask<IReadOnlyDictionary<PipeExpressionNode, SubqueryValues>?> LoadSubqueriesAsync(IReadOnlyList<PlanStage> stages, IReadOnlyDictionary<PipeExpressionNode, QueryPlan>? subqueries, Func<QueryPlan, CancellationToken, ValueTask<object?>> subquery, CancellationToken cancellationToken)
+        {
+            if (subqueries == null || subqueries.Count == 0)
+                return null;
+
+            var result = new Dictionary<PipeExpressionNode, SubqueryValues>(ReferenceEqualityComparer.Instance);
+            foreach (var pipe in stages.SelectMany(GetExpressions).SelectMany(GetSubqueries))
+            {
+                if (result.ContainsKey(pipe) || !subqueries.TryGetValue(pipe, out var plan))
+                    continue;
+                var table = await subquery(plan, cancellationToken) as TableStream ?? throw new InvalidOperationException("The subquery must return a table");
+                if (table.Columns.Count != 1)
+                    throw new InvalidOperationException("A subquery in 'in' must return exactly one column");
+                var values = new SubqueryValues();
+                await foreach (var row in table.Rows.WithCancellation(cancellationToken))
+                    values.Add(row[0]);
+                result[pipe] = values;
+            }
+            return result;
+        }
+
+        private static IEnumerable<SyntaxNode> GetExpressions(PlanStage stage) => stage switch
+        {
+            FilterStage filter => [filter.Condition],
+            ProjectStage project => project.Projections.Select(c => c.Expression),
+            ExtendStage extend => extend.Projections.Select(c => c.Expression),
+            SortStage sort => sort.Keys.Select(k => k.Expression),
+            SummarizeStage summarize => summarize.Groups.Concat(summarize.Aggregations).Select(c => c.Expression),
+            FunctionStage function => [function.Call],
+            ScanStage or TakeStage or JoinStage or UnionStage => [],
+        };
+
+        private static IEnumerable<PipeExpressionNode> GetSubqueries(SyntaxNode node)
+        {
+            if (node is InExpressionNode @in && QueryPlanner.GetSubquery(@in) is { } subquery)
+                yield return subquery;
+            if (node is PipeExpressionNode)
+                yield break;
+            foreach (var child in node.GetChildren())
+            {
+                foreach (var nested in GetSubqueries(child))
+                    yield return nested;
+            }
         }
 
         private static async ValueTask<object?> ExecuteStageAsync(ExpressionEvaluator evaluator, PlanStage stage, object? input, Func<TableDefinition, TableStream>? tables, Func<QueryPlan, CancellationToken, ValueTask<object?>> subquery, CancellationToken cancellationToken)

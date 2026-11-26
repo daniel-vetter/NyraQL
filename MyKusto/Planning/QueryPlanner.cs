@@ -4,16 +4,29 @@ namespace MyKusto
 {
     public static class QueryPlanner
     {
-        public static QueryPlan Build(AnalysisContext context) => Build(context, context.Document.Expression);
-
-        private static QueryPlan Build(AnalysisContext context, ExpressionNode expression)
+        public static QueryPlan Build(AnalysisContext context)
         {
-            var stages = new List<PlanStage>();
-            AddStages(context, expression, stages);
-            return new QueryPlan(context.Model, stages);
+            var subqueries = new Dictionary<PipeExpressionNode, QueryPlan>(ReferenceEqualityComparer.Instance);
+            var plan = Build(context, context.Document.Expression, subqueries);
+            foreach (var @in in context.Index.GetAll<InExpressionNode>())
+            {
+                if (GetSubquery(@in) is { } subquery)
+                    subqueries[subquery] = Build(context, subquery, subqueries);
+            }
+            return plan;
         }
 
-        private static void AddStages(AnalysisContext context, ExpressionNode expression, List<PlanStage> stages)
+        public static PipeExpressionNode? GetSubquery(InExpressionNode @in) =>
+            @in.Values.Expressions is [PipeExpressionNode pipe] ? pipe : null;
+
+        private static QueryPlan Build(AnalysisContext context, ExpressionNode expression, IReadOnlyDictionary<PipeExpressionNode, QueryPlan> subqueries)
+        {
+            var stages = new List<PlanStage>();
+            AddStages(context, expression, stages, subqueries);
+            return new QueryPlan(context.Model, stages, subqueries);
+        }
+
+        private static void AddStages(AnalysisContext context, ExpressionNode expression, List<PlanStage> stages, IReadOnlyDictionary<PipeExpressionNode, QueryPlan> subqueries)
         {
             switch (expression)
             {
@@ -22,18 +35,18 @@ namespace MyKusto
                     stages.Add(new ScanStage(table));
                     break;
                 case ParenthesizedExpressionNode parenthesized:
-                    AddStages(context, parenthesized.Expression, stages);
+                    AddStages(context, parenthesized.Expression, stages, subqueries);
                     break;
                 case PipeExpressionNode pipe:
-                    AddStages(context, pipe.Source, stages);
-                    stages.AddRange(CreateStages(context, pipe, stages[^1].Columns));
+                    AddStages(context, pipe.Source, stages, subqueries);
+                    stages.AddRange(CreateStages(context, pipe, stages[^1].Columns, subqueries));
                     break;
                 default:
                     throw new NotSupportedException("A query must start with a table");
             }
         }
 
-        private static IEnumerable<PlanStage> CreateStages(AnalysisContext context, PipeExpressionNode pipe, IReadOnlyList<ColumnDefinition>? input)
+        private static IEnumerable<PlanStage> CreateStages(AnalysisContext context, PipeExpressionNode pipe, IReadOnlyList<ColumnDefinition>? input, IReadOnlyDictionary<PipeExpressionNode, QueryPlan> subqueries)
         {
             var columns = Scopes.GetOutputColumns(context, pipe);
             return pipe.QueryOperator switch
@@ -54,9 +67,9 @@ namespace MyKusto
                     columns)],
                 DistinctOperatorNode distinct => [new SummarizeStage(GetColumns(distinct.Columns), [], columns)],
                 CountOperatorNode => [new SummarizeStage([], [new PlanColumn("count", CountCall())], columns)],
-                JoinOperatorNode join => [CreateJoin(context, join, input, columns)],
+                JoinOperatorNode join => [CreateJoin(context, join, input, columns, subqueries)],
                 ProjectAwayOperatorNode or ProjectRenameOperatorNode => [new ProjectStage(CreateRenaming(pipe.QueryOperator, input, columns), columns)],
-                UnionOperatorNode union => [new UnionStage(Build(context, union.Right), input ?? throw new NotSupportedException("The columns before 'union' are unknown"), columns)],
+                UnionOperatorNode union => [new UnionStage(Build(context, union.Right, subqueries), input ?? throw new NotSupportedException("The columns before 'union' are unknown"), columns)],
                 MissingQueryOperatorNode => throw new NotSupportedException("The query contains errors"),
             };
         }
@@ -113,9 +126,9 @@ namespace MyKusto
 
         private static NameReferenceNode ColumnReference(string name) => new(new TokenNode("", name));
 
-        private static JoinStage CreateJoin(AnalysisContext context, JoinOperatorNode join, IReadOnlyList<ColumnDefinition>? input, IReadOnlyList<ColumnDefinition>? columns)
+        private static JoinStage CreateJoin(AnalysisContext context, JoinOperatorNode join, IReadOnlyList<ColumnDefinition>? input, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyDictionary<PipeExpressionNode, QueryPlan> subqueries)
         {
-            var right = Build(context, join.Right);
+            var right = Build(context, join.Right, subqueries);
             var rightColumns = right.Stages[^1].Columns ?? throw new NotSupportedException("The columns of the joined table are unknown");
             var left = input ?? throw new NotSupportedException("The columns before 'join' are unknown");
             var keys = join.Conditions.Conditions.Select(c => (c.Left.Text, c.RightColumn.Text)).ToList();

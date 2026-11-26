@@ -81,6 +81,7 @@ namespace MyKusto
             DateTimeStorage.Utc => column,
             DateTimeStorage.WithTimeZone => $"({column} AT TIME ZONE 'UTC')",
             DateTimeStorage.LocalTime => $"(({column} AT TIME ZONE '{mapping.TimeZone!.Replace("'", "''")}') AT TIME ZONE 'UTC')",
+            _ => throw new ArgumentOutOfRangeException(nameof(mapping), mapping.Storage, "Unknown date storage"),
         };
 
         public override string Interval(TimeSpan value) =>

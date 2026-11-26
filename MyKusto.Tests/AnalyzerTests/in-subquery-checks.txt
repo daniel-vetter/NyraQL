@@ -1,0 +1,6 @@
+transactions | where purpose in (categories | project purpose, budget) or purpose in ("x", categories | project purpose) or amount in (categories | project category) or purpose in (categories | project nope)
+---
+(1,203): Unknown column 'nope'
+(1,34): A subquery in 'in' must return exactly one column, got 2
+(1,92): A subquery must be the only value in 'in'
+(1,136): Expected decimal, got string
