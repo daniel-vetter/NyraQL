@@ -16,7 +16,7 @@ namespace MyKusto
                     return new NameReferenceNode(new TokenNode("", $"__aggregate{calls.Count - 1}"));
                 }))
                 .ToList();
-            var aggregateColumns = calls.Select((_, i) => new ColumnDefinition($"__aggregate{i}", ScalarType.Unknown)).ToList();
+            var aggregateColumns = calls.Select((_, i) => new ColumnDefinition($"__aggregate{i}", DataType.Any)).ToList();
 
             var groups = new List<(object?[] Key, List<IReadOnlyList<object?>> Rows)>();
             var index = new Dictionary<object?[], int>(KeyComparer.Instance);

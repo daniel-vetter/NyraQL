@@ -1,0 +1,7 @@
+let a = trend(data: (transactions | project day = bookedAt), title: "x");
+let b = trend(data: (transactions | project day = bookedAt, total = purpose), title: "x");
+let c = trend(data: (transactions | summarize total = count() by day = bookedAt, extra = purpose), title: "x");
+trend(data: (transactions | project total = amount, day = bookedAt), title: "x")
+---
+(1,21): Parameter 'data' of 'trend' needs a column 'total' of type decimal
+(2,21): Parameter 'data' of 'trend' needs column 'total' as decimal, got string

@@ -45,14 +45,14 @@ namespace MyKusto
 
             return type switch
             {
-                ScalarType.Long => Convert.ToInt64(value, CultureInfo.InvariantCulture),
-                ScalarType.Real => Convert.ToDouble(value, CultureInfo.InvariantCulture),
-                ScalarType.Decimal when value is double number => decimal.Parse(number.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture),
-                ScalarType.Decimal => Convert.ToDecimal(value, CultureInfo.InvariantCulture),
-                ScalarType.Bool => Convert.ToBoolean(value, CultureInfo.InvariantCulture),
-                ScalarType.String => Convert.ToString(value, CultureInfo.InvariantCulture),
-                ScalarType.DateTime => Convert.ToDateTime(value, CultureInfo.InvariantCulture),
-                ScalarType.TimeSpan when value is not TimeSpan => TimeSpan.FromSeconds(Convert.ToDouble(value, CultureInfo.InvariantCulture)),
+                LongType => Convert.ToInt64(value, CultureInfo.InvariantCulture),
+                RealType => Convert.ToDouble(value, CultureInfo.InvariantCulture),
+                DecimalType when value is double number => decimal.Parse(number.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture),
+                DecimalType => Convert.ToDecimal(value, CultureInfo.InvariantCulture),
+                BoolType => Convert.ToBoolean(value, CultureInfo.InvariantCulture),
+                StringType => Convert.ToString(value, CultureInfo.InvariantCulture),
+                DateTimeType => Convert.ToDateTime(value, CultureInfo.InvariantCulture),
+                TimeSpanType when value is not TimeSpan => TimeSpan.FromSeconds(Convert.ToDouble(value, CultureInfo.InvariantCulture)),
                 _ => value,
             };
         }

@@ -43,7 +43,7 @@ namespace MyKusto
             var arguments = new Dictionary<string, object?>();
             foreach (var (name, value) in FunctionArguments.Resolve(call, function))
             {
-                arguments[name] = function.Parameters.FirstOrDefault(p => p.Name == name) is { IsTable: true }
+                arguments[name] = function.Parameters.FirstOrDefault(p => p.Name == name) is { Type: TableType }
                     ? GetTable(value)
                     : await EvaluateAsync(value, columns, row, cancellationToken);
             }

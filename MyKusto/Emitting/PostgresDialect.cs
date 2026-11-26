@@ -32,21 +32,21 @@ namespace MyKusto
             [BuiltinFunctions.Replace] = c => $"replace({c["text"]}, {c["find"]}, {c["with"]})",
             [BuiltinFunctions.Round] = c => c.TypeOf("value") switch
             {
-                ScalarType.Long => $"round(({c["value"]})::numeric, {c.Or("digits", "0")})::bigint",
-                ScalarType.Real => $"round(({c["value"]})::numeric, {c.Or("digits", "0")})::double precision",
+                LongType => $"round(({c["value"]})::numeric, {c.Or("digits", "0")})::bigint",
+                RealType => $"round(({c["value"]})::numeric, {c.Or("digits", "0")})::double precision",
                 _ => $"round({c["value"]}, {c.Or("digits", "0")})",
             },
             [BuiltinFunctions.Abs] = c => $"abs({c["value"]})",
             [BuiltinFunctions.ToStringFunction] = c => $"({c["value"]})::text",
-            [BuiltinFunctions.ToLong] = c => c.TypeOf("value") == ScalarType.String ? $"btrim({c["value"]})::bigint" : $"({c["value"]})::bigint",
-            [BuiltinFunctions.ToDecimal] = c => c.TypeOf("value") == ScalarType.String ? $"btrim({c["value"]})::numeric" : $"({c["value"]})::numeric",
-            [BuiltinFunctions.ToReal] = c => c.TypeOf("value") == ScalarType.String ? $"btrim({c["value"]})::double precision" : $"({c["value"]})::double precision",
+            [BuiltinFunctions.ToLong] = c => c.TypeOf("value") == DataType.String ? $"btrim({c["value"]})::bigint" : $"({c["value"]})::bigint",
+            [BuiltinFunctions.ToDecimal] = c => c.TypeOf("value") == DataType.String ? $"btrim({c["value"]})::numeric" : $"({c["value"]})::numeric",
+            [BuiltinFunctions.ToReal] = c => c.TypeOf("value") == DataType.String ? $"btrim({c["value"]})::double precision" : $"({c["value"]})::double precision",
             [DateFunctions.Bin] = c => c.TypeOf("value") switch
             {
-                ScalarType.DateTime => $"date_bin({c["size"]}, {c["value"]}, TIMESTAMP '1970-01-01')",
-                ScalarType.Long when c.TypeOf("size") == ScalarType.Long => $"(floor(({c["value"]})::numeric / {c["size"]}) * {c["size"]})::bigint",
-                ScalarType.Real or ScalarType.Long when c.TypeOf("size") == ScalarType.Real => $"(floor(({c["value"]})::double precision / {c["size"]}) * {c["size"]})",
-                ScalarType.Real => $"(floor({c["value"]} / ({c["size"]})::double precision) * ({c["size"]})::double precision)",
+                DateTimeType => $"date_bin({c["size"]}, {c["value"]}, TIMESTAMP '1970-01-01')",
+                LongType when c.TypeOf("size") == DataType.Long => $"(floor(({c["value"]})::numeric / {c["size"]}) * {c["size"]})::bigint",
+                RealType or LongType when c.TypeOf("size") == DataType.Real => $"(floor(({c["value"]})::double precision / {c["size"]}) * {c["size"]})",
+                RealType => $"(floor({c["value"]} / ({c["size"]})::double precision) * ({c["size"]})::double precision)",
                 _ => $"(floor({c["value"]} / {c["size"]}) * {c["size"]})",
             },
             [DateFunctions.StartOfDay] = c => $"date_trunc('day', {c["value"]})",
@@ -68,13 +68,13 @@ namespace MyKusto
 
         public override string TypedNull(ScalarType type) => type switch
         {
-            ScalarType.String => "CAST(NULL AS text)",
-            ScalarType.Long => "CAST(NULL AS bigint)",
-            ScalarType.Decimal => "CAST(NULL AS numeric)",
-            ScalarType.Real => "CAST(NULL AS double precision)",
-            ScalarType.Bool => "CAST(NULL AS boolean)",
-            ScalarType.DateTime => "CAST(NULL AS timestamp)",
-            ScalarType.TimeSpan => "CAST(NULL AS interval)",
+            StringType => "CAST(NULL AS text)",
+            LongType => "CAST(NULL AS bigint)",
+            DecimalType => "CAST(NULL AS numeric)",
+            RealType => "CAST(NULL AS double precision)",
+            BoolType => "CAST(NULL AS boolean)",
+            DateTimeType => "CAST(NULL AS timestamp)",
+            TimeSpanType => "CAST(NULL AS interval)",
             _ => "NULL",
         };
 
@@ -94,7 +94,7 @@ namespace MyKusto
 
         public override string Binary(BinaryExpressionNode binary, string left, string right, ScalarType leftType, ScalarType rightType) => binary switch
         {
-            AddExpressionNode when leftType == ScalarType.String => $"({left} || {right})",
+            AddExpressionNode when leftType == DataType.String => $"({left} || {right})",
             AddExpressionNode => $"({left} + {right})",
             SubtractExpressionNode => $"({left} - {right})",
             MultiplyExpressionNode => $"({left} * {right})",

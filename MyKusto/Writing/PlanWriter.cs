@@ -31,7 +31,7 @@ namespace MyKusto
         private static string WriteOutput(PlanStage stage)
         {
             if (stage.Columns != null)
-                return string.Join(", ", stage.Columns.Select(c => $"{c.Name}: {c.Type.ToString().ToLowerInvariant()}"));
+                return string.Join(", ", stage.Columns.Select(c => $"{c.Name}: {c.Type.Name}"));
             if (stage is FunctionStage { OutputType: { } type })
                 return Types.GetDisplayName(type);
             return "(unknown)";

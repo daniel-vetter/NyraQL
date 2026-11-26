@@ -27,7 +27,7 @@ namespace MyKusto
         public IReadOnlyList<PlanColumn> Projections { get; } = projections;
     }
 
-    public sealed class FunctionStage(FunctionDefinition function, FunctionCallExpressionNode call, DataType? outputType) : PlanStage((outputType as TableDataType)?.Columns)
+    public sealed class FunctionStage(FunctionDefinition function, FunctionCallExpressionNode call, DataType? outputType) : PlanStage((outputType as TableType)?.Columns)
     {
         public FunctionDefinition Function { get; } = function;
         public FunctionCallExpressionNode Call { get; } = call;

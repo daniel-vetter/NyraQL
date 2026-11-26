@@ -1,0 +1,4 @@
+trend($
+---
+trend(data: table(day: datetime, total: decimal), title: string) → Chart
+active: data: table(day: datetime, total: decimal)

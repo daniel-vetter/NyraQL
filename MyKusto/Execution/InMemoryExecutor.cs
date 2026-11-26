@@ -99,11 +99,12 @@ namespace MyKusto
                     var result = await evaluator.CallAsync(function.Call, function.Function.HasTableInput ? AsTable(input) : null, null, null, cancellationToken);
                     if (result is TableData data)
                         result = data.ToStream();
-                    if (function.OutputType is TableDataType expected)
+                    if (function.OutputType is TableType expected)
                     {
                         if (result is not TableStream stream)
                             throw new InvalidOperationException($"Function '{function.Function.Name}' must return a table");
-                        CheckSchema(stream.Columns, expected.Columns, $"function '{function.Function.Name}'");
+                        if (expected.Columns != null)
+                            CheckSchema(stream.Columns, expected.Columns, $"function '{function.Function.Name}'");
                     }
                     return result;
                 }

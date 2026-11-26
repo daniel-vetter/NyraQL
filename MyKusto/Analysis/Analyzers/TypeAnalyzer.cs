@@ -12,10 +12,10 @@ namespace MyKusto
                 var message = node switch
                 {
                     BinaryExpressionNode binary => CheckBinary(context, binary),
-                    NotExpressionNode not => Expect(context, not.Operand, ScalarType.Bool, "'not'"),
+                    NotExpressionNode not => Expect(context, not.Operand, DataType.Bool, "'not'"),
                     NegateExpressionNode negate => CheckNegate(context, negate),
                     InExpressionNode @in => CheckIn(context, @in),
-                    WhereOperatorNode where => Expect(context, where.Condition, ScalarType.Bool, "'where'"),
+                    WhereOperatorNode where => Expect(context, where.Condition, DataType.Bool, "'where'"),
                     FunctionCallExpressionNode call => CheckCall(context, call),
                     _ => null,
                 };
@@ -34,18 +34,18 @@ namespace MyKusto
 
             var left = Types.GetType(context, binary.Left);
             var right = Types.GetType(context, binary.Right);
-            if (left == ScalarType.Unknown || right == ScalarType.Unknown)
+            if (left == DataType.Any || right == DataType.Any)
                 return null;
 
             var valid = binary switch
             {
-                AndExpressionNode or OrExpressionNode => left == ScalarType.Bool && right == ScalarType.Bool,
+                AndExpressionNode or OrExpressionNode => left == DataType.Bool && right == DataType.Bool,
                 CaseInsensitiveEqualsExpressionNode or CaseInsensitiveNotEqualsExpressionNode or ContainsExpressionNode or StartsWithExpressionNode or EndsWithExpressionNode or NotContainsExpressionNode or NotStartsWithExpressionNode or NotEndsWithExpressionNode
-                    => left == ScalarType.String && right == ScalarType.String,
+                    => left == DataType.String && right == DataType.String,
                 EqualsExpressionNode or NotEqualsExpressionNode or LessThanExpressionNode or LessThanOrEqualExpressionNode or GreaterThanExpressionNode or GreaterThanOrEqualExpressionNode
                     => Types.Unify(left, right) != null,
                 AddExpressionNode or SubtractExpressionNode or MultiplyExpressionNode or DivideExpressionNode or ModuloExpressionNode
-                    => Types.GetType(context, binary) != ScalarType.Unknown,
+                    => Types.GetType(context, binary) != DataType.Any,
             };
             return valid
                 ? null
@@ -55,7 +55,7 @@ namespace MyKusto
         private static (SyntaxNode Node, string Message)? CheckNegate(AnalysisContext context, NegateExpressionNode negate)
         {
             var type = Types.GetType(context, negate.Operand);
-            return type == ScalarType.Unknown || Types.IsNumeric(type) || type == ScalarType.TimeSpan
+            return type == DataType.Any || Types.IsNumeric(type) || type == DataType.TimeSpan
                 ? null
                 : (negate.MinusToken, $"Operator '-' cannot be applied to {Types.GetDisplayName(type)}");
         }
@@ -93,31 +93,45 @@ namespace MyKusto
             foreach (var (name, value) in FunctionArguments.Resolve(call, function))
             {
                 var parameter = function.Parameters.FirstOrDefault(p => p.Name == name);
-                if (parameter is { IsTable: true })
+                if (parameter is { Type: TableType table })
                 {
                     if (Unwrap(value) is not NameReferenceNode && !Scopes.IsTabular(context, value))
                         return (value, $"Parameter '{name}' of '{function.Name}' expects a table");
+                    if (table.Columns != null && Scopes.GetOutputColumns(context, value) is { } actual && CheckSchema(table.Columns, actual) is { } problem)
+                        return (value, $"Parameter '{name}' of '{function.Name}' {problem}");
                     continue;
                 }
                 var dataType = Types.GetDataType(context, value);
-                if (parameter is { ResultType: { } expected })
+                if (parameter is { Type: OpaqueType expected })
                 {
-                    if (dataType is not OpaqueDataType actual || actual.Name != expected.Name)
+                    if (dataType is not OpaqueType actual || actual.Name != expected.Name)
                         return (value, $"Parameter '{name}' of '{function.Name}' expects {expected.Name}, got {DescribeArgument(context, value, dataType)}");
                     continue;
                 }
-                if (Unwrap(value) is PipeExpressionNode && dataType is not OpaqueDataType)
+                if (Unwrap(value) is PipeExpressionNode && dataType is not OpaqueType)
                     return (value, $"Parameter '{name}' of '{function.Name}' expects a value, not a table");
-                if (dataType is OpaqueDataType opaque)
-                    return (value, $"Parameter '{name}' of '{function.Name}' expects {ExpectedName(parameter?.Type ?? ScalarType.Unknown)}, got {opaque.Name}");
+                if (dataType is OpaqueType opaque)
+                    return (value, $"Parameter '{name}' of '{function.Name}' expects {(parameter?.Type is ScalarType scalar ? ExpectedName(scalar) : "a value")}, got {opaque.Name}");
 
                 var type = Types.GetType(context, value);
                 argumentTypes.TryAdd(name, type);
-                if (parameter != null && !Types.Accepts(parameter.Type, type))
-                    return (value, $"Parameter '{name}' of '{function.Name}' expects {ExpectedName(parameter.Type)}, got {Types.GetDisplayName(type)}");
+                if (parameter is { Type: ScalarType expectedType } && !Types.Accepts(expectedType, type))
+                    return (value, $"Parameter '{name}' of '{function.Name}' expects {ExpectedName(expectedType)}, got {Types.GetDisplayName(type)}");
             }
 
             return function.Validate?.Invoke(new ReturnTypeContext(null, argumentTypes, Types.GetTableArguments(context, call))) is { } message ? (call.Name, message) : null;
+        }
+
+        private static string? CheckSchema(IReadOnlyList<ColumnDefinition> required, IReadOnlyList<ColumnDefinition> actual)
+        {
+            foreach (var column in required)
+            {
+                if (actual.FirstOrDefault(c => c.Name == column.Name) is not { } found)
+                    return $"needs a column '{column.Name}' of type {Types.GetDisplayName(column.Type)}";
+                if (Types.Unify(column.Type, found.Type) == null)
+                    return $"needs column '{column.Name}' as {Types.GetDisplayName(column.Type)}, got {Types.GetDisplayName(found.Type)}";
+            }
+            return null;
         }
 
         private static string DescribeArgument(AnalysisContext context, ExpressionNode value, DataType type) =>
@@ -129,14 +143,14 @@ namespace MyKusto
             _ => expression,
         };
 
-        private static string ExpectedName(ScalarType type) => type is ScalarType.Decimal or ScalarType.Real ? "a number" : Types.GetDisplayName(type);
+        private static string ExpectedName(ScalarType type) => type is DecimalType or RealType ? "a number" : Types.GetDisplayName(type);
 
         private static (SyntaxNode Node, string Message)? Expect(AnalysisContext context, ExpressionNode expression, ScalarType expected, string where)
         {
             if (expression.Error != null)
                 return null;
             var type = Types.GetType(context, expression);
-            return type == ScalarType.Unknown || type == expected
+            return type == DataType.Any || type == expected
                 ? null
                 : (expression, $"{where} expects {Types.GetDisplayName(expected)}, got {Types.GetDisplayName(type)}");
         }

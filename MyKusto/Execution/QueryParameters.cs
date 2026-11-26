@@ -17,7 +17,7 @@ namespace MyKusto
                 {
                     throw new ArgumentException($"Value for parameter '@{key}' must be a {Types.GetDisplayName(definition.Type)}", nameof(values), e);
                 }
-                if (definition.Type == ScalarType.TimeSpan && result[key] is not (null or TimeSpan))
+                if (definition.Type == DataType.TimeSpan && result[key] is not (null or TimeSpan))
                     throw new ArgumentException($"Value for parameter '@{key}' must be a timespan", nameof(values));
             }
             return result;

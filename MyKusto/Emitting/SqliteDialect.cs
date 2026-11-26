@@ -82,15 +82,15 @@ namespace MyKusto
 
         public override string Binary(BinaryExpressionNode binary, string left, string right, ScalarType leftType, ScalarType rightType) => (binary, leftType, rightType) switch
         {
-            (AddExpressionNode, ScalarType.DateTime, _) => $"datetime({left}, printf('%+.3f seconds', {right}))",
-            (SubtractExpressionNode, ScalarType.DateTime, ScalarType.DateTime) => $"(unixepoch({left}) - unixepoch({right}))",
-            (SubtractExpressionNode, ScalarType.DateTime, _) => $"datetime({left}, printf('%+.3f seconds', -({right})))",
-            (AddExpressionNode, ScalarType.String, _) => $"({left} || {right})",
+            (AddExpressionNode, DateTimeType, _) => $"datetime({left}, printf('%+.3f seconds', {right}))",
+            (SubtractExpressionNode, DateTimeType, DateTimeType) => $"(unixepoch({left}) - unixepoch({right}))",
+            (SubtractExpressionNode, DateTimeType, _) => $"datetime({left}, printf('%+.3f seconds', -({right})))",
+            (AddExpressionNode, StringType, _) => $"({left} || {right})",
             (AddExpressionNode, _, _) => $"({left} + {right})",
             (SubtractExpressionNode, _, _) => $"({left} - {right})",
             (MultiplyExpressionNode, _, _) => $"({left} * {right})",
             (DivideExpressionNode, _, _) => $"(CASE WHEN {right} = 0 THEN {RaiseError} ELSE {left} / {right} END)",
-            (ModuloExpressionNode, ScalarType.Long, ScalarType.Long) => $"(CASE WHEN {right} = 0 THEN {RaiseError} ELSE {left} % {right} END)",
+            (ModuloExpressionNode, LongType, LongType) => $"(CASE WHEN {right} = 0 THEN {RaiseError} ELSE {left} % {right} END)",
             (ModuloExpressionNode, _, _) => $"(CASE WHEN {right} = 0 THEN {RaiseError} ELSE {left} - {right} * CAST({left} / {right} AS INTEGER) END)",
             (EqualsExpressionNode, _, _) => $"({left} = {right})",
             (NotEqualsExpressionNode, _, _) => $"({left} <> {right})",
@@ -127,8 +127,8 @@ namespace MyKusto
             var (value, size) = (call["value"], call["size"]);
             return (call.TypeOf("value"), call.TypeOf("size")) switch
             {
-                (ScalarType.DateTime, _) => $"datetime({Floor($"unixepoch({value}) * 1.0 / ({size})")} * ({size}), 'unixepoch')",
-                (ScalarType.Long, ScalarType.Long) => $"CAST({Floor($"CAST({value} AS REAL) / ({size})")} * ({size}) AS INTEGER)",
+                (DateTimeType, _) => $"datetime({Floor($"unixepoch({value}) * 1.0 / ({size})")} * ({size}), 'unixepoch')",
+                (LongType, LongType) => $"CAST({Floor($"CAST({value} AS REAL) / ({size})")} * ({size}) AS INTEGER)",
                 _ => $"({Floor($"({value}) * 1.0 / ({size})")} * ({size}))",
             };
         }

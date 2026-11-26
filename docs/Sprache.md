@@ -441,8 +441,19 @@ Ergebnis eigener Art liefern, etwa ein Diagramm. Dann muss sie am Ende stehen.
 
 Parameter einer Funktion können auch **Tabellen** erwarten. Als Argument steht dann ein `let`-Name, eine
 Tabelle oder eine Abfrage in Klammern. Jede dieser Abfragen läuft so weit wie möglich als SQL, die
-Funktion bekommt die fertigen Tabellen. Welche Tabellen sie annimmt, etwa genau eine Spalte, prüft sie
-schon beim Schreiben. Fehler erscheinen dann direkt im Editor.
+Funktion bekommt die fertigen Tabellen.
+
+Ein Parameter kann Spalten vorgeben. `trend` im Testmodell erwartet etwa
+`table(day: datetime, total: decimal)`, die Signaturhilfe zeigt das an. Fehlt eine dieser Spalten oder
+passt ihr Typ nicht, ist das ein Fehler. Weitere Spalten und eine andere Reihenfolge sind erlaubt:
+
+```mykusto
+let daily = transactions | summarize total = sum(value: amount) by day = startofday(bookedAt);
+trend(data: daily, title: "Umsatz")
+```
+
+Darüber hinaus kann eine Funktion eigene Regeln prüfen, etwa „genau eine Spalte“. Auch diese Fehler
+erscheinen schon beim Schreiben im Editor.
 
 ### Ergebnisse als Argumente
 

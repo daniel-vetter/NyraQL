@@ -8,3 +8,4 @@ table categories -> categories
 function kpi -> kpi(value: ${1}, title: ${2})$0
 function kpis -> kpis(first: ${1})$0
 function sequence -> sequence(${1})$0
+function trend -> trend(data: ${1}, title: ${2})$0

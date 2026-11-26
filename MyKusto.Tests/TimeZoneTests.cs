@@ -10,9 +10,9 @@ namespace MyKusto.Tests
             [
                 new TableDefinition("events",
                 [
-                    new ColumnDefinition("name", ScalarType.String),
-                    new ColumnDefinition("at", ScalarType.DateTime),
-                    new ColumnDefinition("local", ScalarType.DateTime),
+                    new ColumnDefinition("name", DataType.String),
+                    new ColumnDefinition("at", DataType.DateTime),
+                    new ColumnDefinition("local", DataType.DateTime),
                 ]),
             ],
             functions: []);

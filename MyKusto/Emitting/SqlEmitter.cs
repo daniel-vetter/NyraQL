@@ -96,7 +96,7 @@ namespace MyKusto
         {
             var visible = sort.Columns ?? throw new NotSupportedException("Columns before 'sort' are unknown");
             var keys = sort.Keys.Select(k =>
-                $"{EmitExpression(k.Expression)}{(k.Type == ScalarType.String ? _dialect.Collate : "")} {(k.Descending ? "DESC NULLS FIRST" : "ASC NULLS LAST")}");
+                $"{EmitExpression(k.Expression)}{(k.Type == DataType.String ? _dialect.Collate : "")} {(k.Descending ? "DESC NULLS FIRST" : "ASC NULLS LAST")}");
             var tieBreaker = _ordered ? $", {Quote(OrderColumn)}" : "";
             _ordered = true;
             return AddStage($"SELECT {string.Join(", ", visible.Select(c => Quote(c.Name)))}, row_number() OVER (ORDER BY {string.Join(", ", keys)}{tieBreaker}) AS {Quote(OrderColumn)} FROM {input}");
@@ -269,9 +269,9 @@ namespace MyKusto
             var rightType = TypeOf(binary.Right);
             if (_dialect.Collate.Length > 0 && binary is LessThanExpressionNode or LessThanOrEqualExpressionNode or GreaterThanExpressionNode or GreaterThanOrEqualExpressionNode)
             {
-                if (binary.Left is not StringLiteralExpressionNode && leftType == ScalarType.String)
+                if (binary.Left is not StringLiteralExpressionNode && leftType == DataType.String)
                     left += _dialect.Collate;
-                else if (binary.Right is not StringLiteralExpressionNode && rightType == ScalarType.String)
+                else if (binary.Right is not StringLiteralExpressionNode && rightType == DataType.String)
                     right += _dialect.Collate;
             }
             return _dialect.Binary(binary, left, right, leftType, rightType);

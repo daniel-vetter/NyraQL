@@ -5,7 +5,7 @@ namespace MyKusto
         public string this[string name] => Arguments[name];
         public bool Has(string name) => Arguments.ContainsKey(name);
         public string Or(string name, string fallback) => Arguments.GetValueOrDefault(name, fallback);
-        public ScalarType TypeOf(string name) => Types.GetValueOrDefault(name, ScalarType.Unknown);
-        public string Collated(string name) => TypeOf(name) == ScalarType.String ? this[name] + Collate : this[name];
+        public ScalarType TypeOf(string name) => Types.GetValueOrDefault(name, DataType.Any);
+        public string Collated(string name) => TypeOf(name) == DataType.String ? this[name] + Collate : this[name];
     }
 }

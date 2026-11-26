@@ -6,21 +6,21 @@ namespace MyKusto
 
         public static readonly FunctionDefinition Bin = new("bin",
         [
-            new ParameterDefinition("value", ScalarType.Unknown, Description: "Der Zeitpunkt oder die Zahl, die abgerundet wird."),
-            new ParameterDefinition("size", ScalarType.Unknown, Description: "Die Klassenbreite, z. B. 1d für Tage oder 100 für Hunderter."),
-        ], c => (c.ArgumentTypes.GetValueOrDefault("value", ScalarType.Unknown), c.ArgumentTypes.GetValueOrDefault("size", ScalarType.Unknown)) switch
+            new ParameterDefinition("value", DataType.Any, Description: "Der Zeitpunkt oder die Zahl, die abgerundet wird."),
+            new ParameterDefinition("size", DataType.Any, Description: "Die Klassenbreite, z. B. 1d für Tage oder 100 für Hunderter."),
+        ], c => (c.ArgumentTypes.GetValueOrDefault("value", DataType.Any), c.ArgumentTypes.GetValueOrDefault("size", DataType.Any)) switch
         {
-            (ScalarType.DateTime, _) => DataType.DateTime,
-            var (value, size) when Types.IsNumeric(value) && Types.IsNumeric(size) => new ScalarDataType(Types.Unify(value, size)!.Value),
+            (DateTimeType, _) => DataType.DateTime,
+            var (value, size) when Types.IsNumeric(value) && Types.IsNumeric(size) => Types.Unify(value, size)!,
             _ => null,
         },
             Description: "Rundet auf ein Vielfaches der Klassenbreite ab, z. B. für Zeitreihen: bin(value: bookedAt, size: 1d).",
             Implementation: FunctionImplementation.Sync(BinImplementation))
         {
-            Validate = c => (c.ArgumentTypes.GetValueOrDefault("value", ScalarType.Unknown), c.ArgumentTypes.GetValueOrDefault("size", ScalarType.Unknown)) switch
+            Validate = c => (c.ArgumentTypes.GetValueOrDefault("value", DataType.Any), c.ArgumentTypes.GetValueOrDefault("size", DataType.Any)) switch
             {
-                (ScalarType.Unknown, _) or (_, ScalarType.Unknown) => null,
-                (ScalarType.DateTime, ScalarType.TimeSpan) => null,
+                (AnyType, _) or (_, AnyType) => null,
+                (DateTimeType, TimeSpanType) => null,
                 var (value, size) when Types.IsNumeric(value) && Types.IsNumeric(size) => null,
                 var (value, size) => $"bin expects a datetime with a timespan or a number with a number, got {Types.GetDisplayName(value)} and {Types.GetDisplayName(size)}",
             },
@@ -35,11 +35,11 @@ namespace MyKusto
         public static readonly IReadOnlyList<FunctionDefinition> All = [Bin, StartOfDay, StartOfWeek, StartOfMonth, StartOfYear, GetYear, GetMonth, DayOfMonth];
 
         private static FunctionDefinition Truncate(string name, string description, Func<DateTime, DateTime> truncate) =>
-            new(name, [new ParameterDefinition("value", ScalarType.DateTime, Description: "Der Zeitpunkt.")], DataType.DateTime,
+            new(name, [new ParameterDefinition("value", DataType.DateTime, Description: "Der Zeitpunkt.")], DataType.DateTime,
                 Description: description, Implementation: FunctionImplementation.Sync(i => i.Arguments.GetValueOrDefault("value") is DateTime d ? truncate(d) : null));
 
         private static FunctionDefinition Part(string name, string description, Func<DateTime, int> part) =>
-            new(name, [new ParameterDefinition("value", ScalarType.DateTime, Description: "Der Zeitpunkt.")], DataType.Long,
+            new(name, [new ParameterDefinition("value", DataType.DateTime, Description: "Der Zeitpunkt.")], DataType.Long,
                 Description: description, Implementation: FunctionImplementation.Sync(i => i.Arguments.GetValueOrDefault("value") is DateTime d ? (long)part(d) : null));
 
         private static object? BinImplementation(FunctionInvocation invocation)

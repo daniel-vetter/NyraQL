@@ -8,19 +8,19 @@ namespace MyKusto.Playground
     {
         public static readonly TableDefinition Transactions = new("transactions",
         [
-            new ColumnDefinition("amount", ScalarType.Decimal),
-            new ColumnDefinition("purpose", ScalarType.String),
-            new ColumnDefinition("bookedAt", ScalarType.DateTime),
+            new ColumnDefinition("amount", DataType.Decimal),
+            new ColumnDefinition("purpose", DataType.String),
+            new ColumnDefinition("bookedAt", DataType.DateTime),
         ]);
         public static readonly TableDefinition Users = new("users",
         [
-            new ColumnDefinition("name", ScalarType.String),
-            new ColumnDefinition("email", ScalarType.String),
+            new ColumnDefinition("name", DataType.String),
+            new ColumnDefinition("email", DataType.String),
         ]);
         public static readonly TableDefinition Categories = new("categories",
         [
-            new ColumnDefinition("purpose", ScalarType.String),
-            new ColumnDefinition("category", ScalarType.String),
+            new ColumnDefinition("purpose", DataType.String),
+            new ColumnDefinition("category", DataType.String),
         ]);
         public static readonly LanguageModel Model = new(
             tables: [Transactions, Users, Categories],
@@ -28,19 +28,19 @@ namespace MyKusto.Playground
             [
                 new FunctionDefinition("renderBarChart",
                 [
-                    new ParameterDefinition("title", ScalarType.String, IsRequired: false, Description: "Überschrift über dem Diagramm."),
+                    new ParameterDefinition("title", DataType.String, IsRequired: false, Description: "Überschrift über dem Diagramm."),
                 ], DataType.Opaque("Chart"), HasTableInput: true, Description: "Zeigt das Ergebnis der Query als Balkendiagramm an.", Implementation: RenderBarChartAsync),
                 new FunctionDefinition("isSuspicious",
                 [
-                    new ParameterDefinition("text", ScalarType.String, Description: "Der Verwendungszweck, der geprüft wird."),
+                    new ParameterDefinition("text", DataType.String, Description: "Der Verwendungszweck, der geprüft wird."),
                 ], DataType.Bool, Description: "Prüft asynchron (simulierter Dienstaufruf), ob ein Verwendungszweck verdächtig aussieht.", Implementation: IsSuspiciousAsync),
                 new FunctionDefinition("dedupe", [], c => c.InputType, HasTableInput: true, Description: "Entfernt doppelte Zeilen.",
                     Implementation: FunctionImplementation.Sync(i => i.Table with { Rows = i.Table.Rows.DistinctBy(r => string.Join("\u0001", r)) })),
             ],
             parameters:
             [
-                new QueryParameterDefinition("minAmount", ScalarType.Decimal, "Mindestbetrag, den die Anwendung vorgibt."),
-                new QueryParameterDefinition("since", ScalarType.DateTime, "Beginn des Zeitraums, den die Anwendung vorgibt."),
+                new QueryParameterDefinition("minAmount", DataType.Decimal, "Mindestbetrag, den die Anwendung vorgibt."),
+                new QueryParameterDefinition("since", DataType.DateTime, "Beginn des Zeitraums, den die Anwendung vorgibt."),
             ]);
         public static readonly IReadOnlyDictionary<string, object?> ParameterValues = new Dictionary<string, object?>
         {
@@ -115,8 +115,8 @@ namespace MyKusto.Playground
         private static async ValueTask<object?> RenderBarChartAsync(FunctionInvocation invocation)
         {
             var table = await invocation.Table.ToTableDataAsync(invocation.CancellationToken);
-            var label = table.Columns.ToList().FindIndex(c => c.Type == ScalarType.String);
-            var value = table.Columns.ToList().FindIndex(c => c.Type is ScalarType.Long or ScalarType.Real or ScalarType.Decimal);
+            var label = table.Columns.ToList().FindIndex(c => c.Type == DataType.String);
+            var value = table.Columns.ToList().FindIndex(c => c.Type is LongType or RealType or DecimalType);
             var bars = table.Rows
                 .Select(row => (
                     Label: label >= 0 ? row[label]?.ToString() ?? "" : "",

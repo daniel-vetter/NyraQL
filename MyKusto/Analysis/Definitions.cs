@@ -19,14 +19,7 @@ namespace MyKusto
 
     public sealed record QueryParameterDefinition(string Name, ScalarType Type, string? Description = null);
 
-    public sealed record ParameterDefinition(string Name, ScalarType Type, bool IsRequired = true, string? Description = null, bool IsTable = false, OpaqueDataType? ResultType = null)
-    {
-        public static ParameterDefinition Table(string name, bool isRequired = true, string? description = null) =>
-            new(name, ScalarType.Unknown, isRequired, description, IsTable: true);
-
-        public static ParameterDefinition Of(string name, OpaqueDataType type, bool isRequired = true, string? description = null) =>
-            new(name, ScalarType.Unknown, isRequired, description, ResultType: type);
-    }
+    public sealed record ParameterDefinition(string Name, DataType Type, bool IsRequired = true, string? Description = null);
 
     public sealed record ReturnTypeContext(
         IReadOnlyList<ColumnDefinition>? InputColumns,
@@ -34,6 +27,6 @@ namespace MyKusto
         IReadOnlyDictionary<string, IReadOnlyList<ColumnDefinition>>? TableArguments = null)
     {
         public IReadOnlyList<ColumnDefinition>? GetTableColumns(string name) => TableArguments?.GetValueOrDefault(name);
-        public TableDataType? InputType => InputColumns == null ? null : DataType.Table(InputColumns);
+        public TableType? InputType => InputColumns == null ? null : DataType.Table(InputColumns);
     }
 }

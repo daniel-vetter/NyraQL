@@ -18,7 +18,7 @@ namespace MyKusto
         }
 
         public static bool IsTableArgument(AnalysisContext context, ArgumentNode argument) =>
-            GetParameter(context, argument)?.IsTable ?? false;
+            GetParameter(context, argument)?.Type is TableType;
 
         public static ParameterDefinition? GetParameter(AnalysisContext context, ArgumentNode argument)
         {
@@ -44,7 +44,7 @@ namespace MyKusto
             PipeExpressionNode => true,
             ParenthesizedExpressionNode parenthesized => IsTabular(context, parenthesized.Expression),
             NameReferenceNode name => FindLet(context, name) is { } let ? IsTabular(context, let.Expression) : context.Model.FindTable(name.Identifier.Text) != null,
-            FunctionCallExpressionNode call => context.Model.FindFunction(call.Name.Text) is { HasTableInput: false } && Types.GetReturnType(context, call, null) is TableDataType,
+            FunctionCallExpressionNode call => context.Model.FindFunction(call.Name.Text) is { HasTableInput: false } && Types.GetReturnType(context, call, null) is TableType,
             _ => false,
         };
 
@@ -94,7 +94,7 @@ namespace MyKusto
         }
 
         public static IReadOnlyList<ColumnDefinition>? GetOutputColumns(AnalysisContext context, ExpressionNode tabular) =>
-            (GetOutputType(context, tabular) as TableDataType)?.Columns;
+            (GetOutputType(context, tabular) as TableType)?.Columns;
 
         public static DataType? GetOutputType(AnalysisContext context, ExpressionNode tabular)
         {
@@ -121,7 +121,7 @@ namespace MyKusto
                 SortOperatorNode or TakeOperatorNode or TopOperatorNode => input == null ? null : DataType.Table(input),
                 SummarizeOperatorNode summarize => DataType.Table(GetSummarizeColumns(context, summarize).ToList()),
                 DistinctOperatorNode distinct => DataType.Table(GetProjectedColumns(context, distinct.Columns).ToList()),
-                CountOperatorNode => DataType.Table([new ColumnDefinition("count", ScalarType.Long)]),
+                CountOperatorNode => DataType.Table([new ColumnDefinition("count", DataType.Long)]),
                 JoinOperatorNode join => input != null && GetOutputColumns(context, join.Right) is { } right ? DataType.Table(JoinColumns(input, right).Columns) : null,
                 ProjectAwayOperatorNode away => input == null ? null : DataType.Table(input.Where(c => !RemovedColumns(away).Contains(c.Name)).ToList()),
                 ProjectRenameOperatorNode rename => input == null ? null : DataType.Table(Rename(input, Renames(rename))),

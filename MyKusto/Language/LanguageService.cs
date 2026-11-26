@@ -313,7 +313,7 @@ namespace MyKusto
                 ("|", PipeExpressionNode) => QueryOperators(),
                 ("(", FunctionCallExpressionNode call) => Parameters(context, call),
                 (":", ArgumentNode argument) when Scopes.IsTableArgument(context, argument) => Tables(context, previous),
-                (":", ArgumentNode argument) when Scopes.GetParameter(context, argument) is { ResultType: { } resultType } => Results(context, previous, resultType),
+                (":", ArgumentNode argument) when Scopes.GetParameter(context, argument) is { Type: OpaqueType resultType } => Results(context, previous, resultType),
                 (",", ArgumentListNode list) when context.Index.GetParent(list) is FunctionCallExpressionNode call => Parameters(context, call),
                 ("(", ParenthesizedExpressionNode parenthesized) when Scopes.IsTablePosition(context, parenthesized) => Tables(context, previous),
                 ("sort", SortOperatorNode) => [Keyword("by")],
@@ -395,16 +395,16 @@ namespace MyKusto
                 yield return Item(table.Name, CompletionKind.Table, $"Tabelle, {table.Columns.Count} Spalten", DescribeColumns(table.Columns));
             foreach (var function in _model.Functions.Where(f => !f.HasTableInput && !f.IsAggregate).OrderBy(f => f.Name))
             {
-                if (StaticReturnType(function) is TableDataType || includeResults && StaticReturnType(function) is OpaqueDataType)
+                if (StaticReturnType(function) is TableType || includeResults && StaticReturnType(function) is OpaqueType)
                     yield return FunctionItem(function);
             }
         }
 
-        private IEnumerable<CompletionItem> Results(AnalysisContext context, TokenNode previous, OpaqueDataType type)
+        private IEnumerable<CompletionItem> Results(AnalysisContext context, TokenNode previous, OpaqueType type)
         {
-            foreach (var let in Scopes.GetVisibleLets(context, previous).Where(l => Types.GetDataType(context, l.Expression) is OpaqueDataType o && o.Name == type.Name).DistinctBy(l => l.Name.Text))
+            foreach (var let in Scopes.GetVisibleLets(context, previous).Where(l => Types.GetDataType(context, l.Expression) is OpaqueType o && o.Name == type.Name).DistinctBy(l => l.Name.Text))
                 yield return Item(let.Name.Text, CompletionKind.Parameter, $"{type.Name} (let)", null);
-            foreach (var function in _model.Functions.Where(f => !f.HasTableInput && StaticReturnType(f) is OpaqueDataType o && o.Name == type.Name).OrderBy(f => f.Name))
+            foreach (var function in _model.Functions.Where(f => !f.HasTableInput && StaticReturnType(f) is OpaqueType o && o.Name == type.Name).OrderBy(f => f.Name))
                 yield return FunctionItem(function);
         }
 
@@ -419,7 +419,7 @@ namespace MyKusto
                 ? $"**{let.Name.Text}** (let, Tabelle)\n\n{DescribeColumns(Scopes.GetOutputColumns(context, let.Expression) ?? [])}"
                 : $"**{let.Name.Text}**: {FormatDataType(Types.GetDataType(context, let.Expression))} (let)";
 
-        private static string FormatDataType(DataType type) => type is ScalarDataType scalar ? FormatType(scalar.Type) : Types.GetDisplayName(type);
+        private static string FormatDataType(DataType type) => type is ScalarType scalar ? FormatType(scalar) : Types.GetDisplayName(type);
 
         private IEnumerable<CompletionItem> QueryOperators()
         {
@@ -448,9 +448,9 @@ namespace MyKusto
                 yield return Item("@" + parameter.Name, CompletionKind.Parameter, FormatType(parameter.Type), parameter.Description);
             foreach (var column in Scopes.GetColumnsInScope(context, previous) ?? [])
                 yield return Item(column.Name, CompletionKind.Column, FormatType(column.Type), null);
-            foreach (var let in Scopes.GetVisibleLets(context, previous).Where(l => !Scopes.IsTabular(context, l.Expression) && Types.GetDataType(context, l.Expression) is ScalarDataType).DistinctBy(l => l.Name.Text))
+            foreach (var let in Scopes.GetVisibleLets(context, previous).Where(l => !Scopes.IsTabular(context, l.Expression) && Types.GetDataType(context, l.Expression) is ScalarType).DistinctBy(l => l.Name.Text))
                 yield return Item(let.Name.Text, CompletionKind.Parameter, FormatType(Types.GetType(context, let.Expression)) + " (let)", null);
-            foreach (var function in _model.Functions.Where(f => !f.HasTableInput && !f.IsAggregate && StaticReturnType(f) is not (TableDataType or OpaqueDataType)).OrderBy(f => f.Name))
+            foreach (var function in _model.Functions.Where(f => !f.HasTableInput && !f.IsAggregate && StaticReturnType(f) is not (TableType or OpaqueType)).OrderBy(f => f.Name))
                 yield return FunctionItem(function);
             yield return Item("not", CompletionKind.Keyword, "Operator", OperatorDocs["not"], "not ");
         }
@@ -507,12 +507,15 @@ namespace MyKusto
         private static string FormatParameter(ParameterDefinition parameter) =>
             $"{parameter.Name}{(parameter.IsRequired ? "" : "?")}: {FormatParameterType(parameter)}";
 
-        private static string FormatParameterType(ParameterDefinition parameter) =>
-            parameter.ResultType?.Name ?? (parameter.IsTable ? "table" : FormatType(parameter.Type));
+        private static string FormatParameterType(ParameterDefinition parameter) => parameter.Type switch
+        {
+            TableType { Columns: { } columns } => $"table({string.Join(", ", columns.Select(c => $"{c.Name}: {c.Type.Name}"))})",
+            var type => Types.GetDisplayName(type),
+        };
 
         private static CompletionItem Item(string label, CompletionKind kind, string? detail, string? documentation, string? insertText = null) =>
             new(label, kind, detail, documentation, insertText ?? label, false, 0, 0);
 
-        private static string FormatType(ScalarType type) => type == ScalarType.Unknown ? "any" : type.ToString().ToLowerInvariant();
+        private static string FormatType(ScalarType type) => type.Name;
     }
 }
