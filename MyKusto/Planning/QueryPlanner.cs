@@ -55,6 +55,8 @@ namespace MyKusto
                 DistinctOperatorNode distinct => [new SummarizeStage(GetColumns(distinct.Columns), [], columns)],
                 CountOperatorNode => [new SummarizeStage([], [new PlanColumn("count", CountCall())], columns)],
                 JoinOperatorNode join => [CreateJoin(context, join, input, columns)],
+                ProjectAwayOperatorNode or ProjectRenameOperatorNode => [new ProjectStage(CreateRenaming(pipe.QueryOperator, input, columns), columns)],
+                UnionOperatorNode union => [new UnionStage(Build(context, union.Right), input ?? throw new NotSupportedException("The columns before 'union' are unknown"), columns)],
                 MissingQueryOperatorNode => throw new NotSupportedException("The query contains errors"),
             };
         }
@@ -98,6 +100,18 @@ namespace MyKusto
             }
             return result;
         }
+
+        private static IReadOnlyList<PlanColumn> CreateRenaming(QueryOperatorNode queryOperator, IReadOnlyList<ColumnDefinition>? input, IReadOnlyList<ColumnDefinition>? columns)
+        {
+            if (input == null || columns == null)
+                throw new NotSupportedException("The columns before 'project-away' or 'project-rename' are unknown");
+            var renames = queryOperator is ProjectRenameOperatorNode rename ? Scopes.Renames(rename) : [];
+            return columns
+                .Select(c => new PlanColumn(c.Name, ColumnReference(renames.FirstOrDefault(r => r.NewName == c.Name) is { OldName: { } old } ? old : c.Name)))
+                .ToList();
+        }
+
+        private static NameReferenceNode ColumnReference(string name) => new(new TokenNode("", name));
 
         private static JoinStage CreateJoin(AnalysisContext context, JoinOperatorNode join, IReadOnlyList<ColumnDefinition>? input, IReadOnlyList<ColumnDefinition>? columns)
         {

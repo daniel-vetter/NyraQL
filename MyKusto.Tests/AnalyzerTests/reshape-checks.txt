@@ -1,0 +1,6 @@
+transactions | project-away nope | project-rename purpose = amount, n = nope, m = 1 + 1 | union users
+---
+(1,29): Unknown column 'nope'
+(1,73): Unknown column 'nope'
+(1,51): Column 'purpose' already exists
+(1,79): project-rename expects new = old

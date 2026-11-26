@@ -10,9 +10,26 @@ namespace MyKusto
                 PipeExpressionNode pipe => pipe.Source == expression,
                 ParenthesizedExpressionNode parenthesized => IsTablePosition(context, parenthesized),
                 JoinOperatorNode join => join.Right == expression,
+                UnionOperatorNode union => union.Right == expression,
                 _ => false,
             };
         }
+
+        public static HashSet<string> RemovedColumns(ProjectAwayOperatorNode away) =>
+            away.Columns.Expressions.OfType<NameReferenceNode>().Select(n => n.Identifier.Text).ToHashSet();
+
+        public static IReadOnlyList<(string NewName, string OldName)> Renames(ProjectRenameOperatorNode rename) =>
+            rename.Renames.Projections
+                .OfType<NamedProjectionNode>()
+                .Where(p => p.Name.Error == null && p.Expression is NameReferenceNode)
+                .Select(p => (p.Name.Text, ((NameReferenceNode)p.Expression).Identifier.Text))
+                .ToList();
+
+        public static IReadOnlyList<ColumnDefinition> Rename(IReadOnlyList<ColumnDefinition> input, IReadOnlyList<(string NewName, string OldName)> renames) =>
+            input.Select(c => renames.FirstOrDefault(r => r.OldName == c.Name) is { NewName: { } newName } ? c with { Name = newName } : c).ToList();
+
+        public static IReadOnlyList<ColumnDefinition> UnionColumns(IReadOnlyList<ColumnDefinition> left, IReadOnlyList<ColumnDefinition> right) =>
+            [.. left, .. right.Where(r => left.All(l => l.Name != r.Name))];
 
         public static (IReadOnlyList<ColumnDefinition> Columns, IReadOnlyList<(string RightName, string OutputName)> RightNames) JoinColumns(
             IReadOnlyList<ColumnDefinition> left, IReadOnlyList<ColumnDefinition> right)
@@ -58,6 +75,9 @@ namespace MyKusto
                 DistinctOperatorNode distinct => DataType.Table(GetProjectedColumns(context, distinct.Columns).ToList()),
                 CountOperatorNode => DataType.Table([new ColumnDefinition("count", ScalarType.Long)]),
                 JoinOperatorNode join => input != null && GetOutputColumns(context, join.Right) is { } right ? DataType.Table(JoinColumns(input, right).Columns) : null,
+                ProjectAwayOperatorNode away => input == null ? null : DataType.Table(input.Where(c => !RemovedColumns(away).Contains(c.Name)).ToList()),
+                ProjectRenameOperatorNode rename => input == null ? null : DataType.Table(Rename(input, Renames(rename))),
+                UnionOperatorNode union => input != null && GetOutputColumns(context, union.Right) is { } unioned ? DataType.Table(UnionColumns(input, unioned)) : null,
                 MissingQueryOperatorNode => null,
             };
         }

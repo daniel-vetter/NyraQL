@@ -22,6 +22,7 @@ namespace MyKusto
                 TakeStage take => $"Take {take.Count}",
                 SummarizeStage summarize => $"Summarize {WriteColumns(summarize.Aggregations)}" + (summarize.Groups.Count == 0 ? "" : $" by {WriteColumns(summarize.Groups)}"),
                 JoinStage join => $"Join {(join.IsLeft ? "left " : "")}({string.Join(" | ", join.Right.Stages.Select(WriteStageText))}) on {string.Join(", ", join.Keys.Select(k => $"{k.Left} == {k.Right}"))}",
+                UnionStage union => $"Union ({string.Join(" | ", union.Right.Stages.Select(WriteStageText))})",
             };
             return $"{text}\n  -> {WriteOutput(stage)}";
         }

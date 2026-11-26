@@ -1,0 +1,3 @@
+transactions | project-away bookedAt | project-rename what = purpose | where what == "x" and amount > 1 and bookedAt > now()
+---
+(1,109): Unknown column 'bookedAt'

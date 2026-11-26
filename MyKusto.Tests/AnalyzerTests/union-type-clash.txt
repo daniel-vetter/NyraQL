@@ -1,0 +1,3 @@
+transactions | union (users | project amount = name)
+---
+(1,22): Column 'amount' is decimal on the left but string in the union

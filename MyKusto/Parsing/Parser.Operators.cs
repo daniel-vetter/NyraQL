@@ -35,6 +35,33 @@ namespace MyKusto
                 return true;
             }
 
+            if (TryParseCompoundKeyword("project-away", out var awayKeyword))
+            {
+                var columns = new List<ExpressionNode> { ParseColumnReference() };
+                var commas = new List<TokenNode>();
+                while (TryParseToken(",", out var comma))
+                {
+                    commas.Add(comma);
+                    columns.Add(ParseColumnReference());
+                }
+                queryOperator = new ProjectAwayOperatorNode(awayKeyword, new ExpressionListNode(columns, commas));
+                return true;
+            }
+
+            if (TryParseCompoundKeyword("project-rename", out var renameKeyword))
+            {
+                queryOperator = new ProjectRenameOperatorNode(renameKeyword, ParseProjectionList());
+                return true;
+            }
+
+            if (TryParseKeyword("union", out var unionKeyword))
+            {
+                if (!TryParsePrimaryExpression(out var right))
+                    right = ExpressionNode.CreateMissing("Table expected after 'union'");
+                queryOperator = new UnionOperatorNode(unionKeyword, right);
+                return true;
+            }
+
             if (TryParseKeyword("project", out var projectKeyword))
             {
                 queryOperator = new ProjectOperatorNode(projectKeyword, ParseProjectionList());
@@ -125,6 +152,25 @@ namespace MyKusto
 
             queryOperator = null;
             return false;
+        }
+
+        private ExpressionNode ParseColumnReference() =>
+            TryParseIdentifier(out var column) ? new NameReferenceNode(column) : ExpressionNode.CreateMissing("Column expected");
+
+        private bool TryParseCompoundKeyword(string keyword, [NotNullWhen(true)] out TokenNode? token)
+        {
+            return TryParseToken(() =>
+            {
+                for (var i = 0; i < keyword.Length; i++)
+                {
+                    if (_reader.Peek(i) != keyword[i])
+                        return false;
+                }
+                if (IsIdentifierPart(_reader.Peek(keyword.Length)))
+                    return false;
+                _reader.Position += keyword.Length;
+                return true;
+            }, out token);
         }
 
         private JoinOperatorNode ParseJoin(TokenNode joinKeyword)

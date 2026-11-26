@@ -1,0 +1,11 @@
+transactions | project purpose | union (categories | project purpose) | summarize n = count() by purpose | sort by n desc, purpose
+---
+purpose | n
+"Miete Januar" | 3
+"abo" | 3
+"Miete Februar" | 2
+"Supermarkt" | 2
+null | 2
+"Kino" | 1
+"Unbekannt" | 1
+"Versicherung 👍" | 1

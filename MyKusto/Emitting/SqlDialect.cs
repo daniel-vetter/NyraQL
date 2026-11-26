@@ -17,6 +17,7 @@ namespace MyKusto
         public abstract string Interval(TimeSpan value);
         public abstract string Timestamp(DateTime value);
         public abstract string ScanColumn(string column, ColumnMapping mapping);
+        public virtual string TypedNull(ScalarType type) => "NULL";
         public abstract string Binary(BinaryExpressionNode binary, string left, string right, ScalarType leftType, ScalarType rightType);
         public SqlQuery Emit(QueryPlan plan, SqlMapping mapping) => SqlEmitter.Emit(this, plan, mapping);
         public SqlQuery Emit(AnalysisContext context, SqlMapping mapping) => Emit(QueryPlanner.Build(context), mapping);

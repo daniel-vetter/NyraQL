@@ -57,6 +57,7 @@ namespace MyKusto
                 TakeStage take => AddStage($"SELECT * FROM {input}{(_ordered ? $" ORDER BY {Quote(OrderColumn)}" : "")} LIMIT {take.Count.ToString(CultureInfo.InvariantCulture)}"),
                 SummarizeStage summarize => EmitSummarize(summarize, input),
                 JoinStage join => EmitJoin(join, input),
+                UnionStage union => EmitUnion(union, input),
                 FunctionStage function => throw new NotSupportedException($"'{function.Function.Name}' cannot be translated to SQL"),
             };
         }
@@ -112,6 +113,25 @@ namespace MyKusto
             var condition = string.Join(" AND ", join.Keys.Select(k => $"l.{Quote(k.Left)} = r.{Quote(k.Right)}"));
             var selected = string.Join(", ", ["l.*", .. rightColumns]);
             return AddStage($"SELECT {selected} FROM {input} l {(join.IsLeft ? "LEFT JOIN" : "JOIN")} {right} r ON {condition}");
+        }
+
+        private string EmitUnion(UnionStage union, string input)
+        {
+            var inputColumns = _inputColumns;
+            var right = "";
+            foreach (var stage in union.Right.Stages)
+            {
+                right = EmitStage(stage, right);
+                _inputColumns = stage.Columns;
+            }
+            var rightColumns = _inputColumns ?? throw new NotSupportedException("The columns of the unioned table are unknown");
+            _inputColumns = inputColumns;
+
+            var output = union.Columns ?? throw new NotSupportedException("The columns of 'union' are unknown");
+            string Select(IReadOnlyList<ColumnDefinition> available) => string.Join(", ", output.Select(c =>
+                available.Any(a => a.Name == c.Name) ? Quote(c.Name) : $"{_dialect.TypedNull(c.Type)} AS {Quote(c.Name)}"));
+            _ordered = false;
+            return AddStage($"SELECT {Select(union.LeftColumns)} FROM {input} UNION ALL SELECT {Select(rightColumns)} FROM {right}");
         }
 
         private string EmitSummarize(SummarizeStage summarize, string input)

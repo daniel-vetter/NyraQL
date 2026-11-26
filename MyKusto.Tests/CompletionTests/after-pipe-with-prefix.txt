@@ -11,5 +11,8 @@ keyword top -> top
 keyword distinct -> distinct 
 keyword count -> count
 keyword join -> join 
+keyword project-away -> project-away 
+keyword project-rename -> project-rename 
+keyword union -> union 
 function dedupe -> dedupe()$0
 function render -> render(${1})$0

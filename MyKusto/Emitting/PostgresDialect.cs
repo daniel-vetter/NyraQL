@@ -64,6 +64,18 @@ namespace MyKusto
         public override string ParameterReference(int number) => "$" + number.ToString(CultureInfo.InvariantCulture);
         public override string Bool(bool value) => value ? "TRUE" : "FALSE";
 
+        public override string TypedNull(ScalarType type) => type switch
+        {
+            ScalarType.String => "CAST(NULL AS text)",
+            ScalarType.Long => "CAST(NULL AS bigint)",
+            ScalarType.Decimal => "CAST(NULL AS numeric)",
+            ScalarType.Real => "CAST(NULL AS double precision)",
+            ScalarType.Bool => "CAST(NULL AS boolean)",
+            ScalarType.DateTime => "CAST(NULL AS timestamp)",
+            ScalarType.TimeSpan => "CAST(NULL AS interval)",
+            _ => "NULL",
+        };
+
         public override string ScanColumn(string column, ColumnMapping mapping) => mapping.Storage switch
         {
             DateTimeStorage.Utc => column,

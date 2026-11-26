@@ -65,6 +65,12 @@ namespace MyKusto
         public IReadOnlyList<ColumnDefinition> LeftColumns { get; } = leftColumns;
     }
 
+    public sealed class UnionStage(QueryPlan right, IReadOnlyList<ColumnDefinition> leftColumns, IReadOnlyList<ColumnDefinition>? columns) : PlanStage(columns)
+    {
+        public QueryPlan Right { get; } = right;
+        public IReadOnlyList<ColumnDefinition> LeftColumns { get; } = leftColumns;
+    }
+
     public sealed record PlanColumn(string Name, ExpressionNode Expression);
 
     public sealed record SortKey(ExpressionNode Expression, bool Descending, ScalarType Type);

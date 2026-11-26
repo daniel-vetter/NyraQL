@@ -16,6 +16,9 @@ namespace MyKusto
             ["distinct"] = "Liefert die verschiedenen Kombinationen der Spalten, z. B. `distinct purpose`.",
             ["count"] = "Liefert die Anzahl der Zeilen als Spalte `count`.",
             ["join"] = "Verknüpft mit einer zweiten Tabelle, z. B. `join categories on purpose` oder `join left categories on purpose == label`.",
+            ["project-away"] = "Entfernt Spalten, z. B. `project-away bookedAt`.",
+            ["project-rename"] = "Benennt Spalten um, z. B. `project-rename betrag = amount`. Die Reihenfolge bleibt.",
+            ["union"] = "Hängt die Zeilen einer zweiten Tabelle an, z. B. `union (archive | where amount > 0)`. Fehlende Spalten werden leer.",
         };
         private static readonly Dictionary<string, string> QueryOperatorInserts = new()
         {
@@ -160,7 +163,7 @@ namespace MyKusto
                 ArgumentNode argument when argument.Name == token => SemanticTokenKind.Parameter,
                 NamedProjectionNode projection when projection.Name == token => SemanticTokenKind.Column,
                 WhereOperatorNode or ProjectOperatorNode or ExtendOperatorNode or NotExpressionNode => SemanticTokenKind.Keyword,
-                SortOperatorNode or TakeOperatorNode or SummarizeOperatorNode or SortKeyNode or TopOperatorNode or DistinctOperatorNode or CountOperatorNode or JoinOperatorNode => SemanticTokenKind.Keyword,
+                SortOperatorNode or TakeOperatorNode or SummarizeOperatorNode or SortKeyNode or TopOperatorNode or DistinctOperatorNode or CountOperatorNode or JoinOperatorNode or ProjectAwayOperatorNode or ProjectRenameOperatorNode or UnionOperatorNode => SemanticTokenKind.Keyword,
                 JoinConditionNode condition when condition.EqualsToken == token => SemanticTokenKind.Operator,
                 JoinConditionNode => SemanticTokenKind.Column,
                 BinaryExpressionNode binary when binary.OperatorToken == token => char.IsLetter(token.Text[0]) ? SemanticTokenKind.Keyword : SemanticTokenKind.Operator,
@@ -220,7 +223,7 @@ namespace MyKusto
                     return $"**@{definition.Name}**: {FormatType(definition.Type)} (Parameter der Anwendung)" + (definition.Description == null ? "" : $"\n\n{definition.Description}");
                 case NamedProjectionNode projection when projection.Name == token:
                     return $"**{token.Text}**: {FormatType(Types.GetType(context, projection.Expression))} (berechnete Spalte)";
-                case WhereOperatorNode or ProjectOperatorNode or ExtendOperatorNode or SortOperatorNode or TakeOperatorNode or SummarizeOperatorNode or SortKeyNode or DateTimeLiteralExpressionNode or TopOperatorNode or DistinctOperatorNode or CountOperatorNode or JoinOperatorNode
+                case WhereOperatorNode or ProjectOperatorNode or ExtendOperatorNode or SortOperatorNode or TakeOperatorNode or SummarizeOperatorNode or SortKeyNode or DateTimeLiteralExpressionNode or TopOperatorNode or DistinctOperatorNode or CountOperatorNode or JoinOperatorNode or ProjectAwayOperatorNode or ProjectRenameOperatorNode or UnionOperatorNode
                     when QueryOperatorDocs.TryGetValue(token.Text, out var queryDoc) || KeywordDocs.TryGetValue(token.Text, out queryDoc):
                     return $"**{token.Text}**\n\n{queryDoc}";
                 case TimeSpanLiteralExpressionNode when Literals.TryParseTimeSpan(token.Text, out var span):
@@ -299,6 +302,7 @@ namespace MyKusto
                 ("sort", SortOperatorNode) => [Keyword("by")],
                 ("join", JoinOperatorNode) => [Keyword("left"), Keyword("inner"), .. Tables()],
                 ("inner" or "left", JoinOperatorNode) => Tables(),
+                ("union", UnionOperatorNode) => Tables(),
                 ("on" or ",", JoinOperatorNode or JoinConditionListNode) => JoinColumns(context, previous, left: true),
                 ("==", JoinConditionNode) => JoinColumns(context, previous, left: false),
                 (_, JoinConditionNode) => [],

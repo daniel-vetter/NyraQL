@@ -1,0 +1,11 @@
+transactions | where amount > 1000 | project purpose, amount | union (categories | where budget < 100 | project purpose, budget) | union users
+---
+purpose | amount | budget | name
+"Miete Januar" | 1200 | null | null
+"Miete Februar" | 1200 | null | null
+"Miete Januar" | 1200 | null | null
+"abo" | null | 50 | null
+"abo" | null | 20 | null
+"Kino" | null | 30 | null
+null | null | null | "Anna"
+null | null | null | "Bernd"

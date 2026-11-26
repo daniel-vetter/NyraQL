@@ -59,6 +59,7 @@ namespace MyKusto
             TakeStage => true,
             SummarizeStage summarize => summarize.Groups.Concat(summarize.Aggregations).All(c => IsTranslatable(c.Expression)),
             JoinStage join => join.Right.Stages.All(IsTranslatable),
+            UnionStage union => union.Right.Stages.All(IsTranslatable),
             FunctionStage => false,
         };
 

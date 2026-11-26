@@ -1,0 +1,19 @@
+transactions | project-rename what = purpose | union (categories | project what = category) | where isnotnull(what)
+---
+[SQL]    Scan transactions
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[SQL]    Project amount = amount, what = purpose, bookedAt = bookedAt
+           -> amount: decimal, what: string, bookedAt: datetime
+[SQL]    Union (Scan categories | Project what = category)
+           -> amount: decimal, what: string, bookedAt: datetime
+[SQL]    Filter isnotnull(what)
+           -> amount: decimal, what: string, bookedAt: datetime
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT "amount" AS "amount", "purpose" AS "what", "bookedAt" AS "bookedAt" FROM s0),
+s2 AS (SELECT "zweck" AS "purpose", "kategorie" AS "category", "budget" AS "budget" FROM "kategorien"),
+s3 AS (SELECT "category" AS "what" FROM s2),
+s4 AS (SELECT "amount", "what", "bookedAt" FROM s1 UNION ALL SELECT CAST(NULL AS numeric) AS "amount", "what", CAST(NULL AS timestamp) AS "bookedAt" FROM s3),
+s5 AS (SELECT * FROM s4 WHERE ("what" IS NOT NULL))
+SELECT * FROM s5

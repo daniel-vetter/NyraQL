@@ -1,0 +1,9 @@
+transactions | project purpose, amount | union (categories | project purpose, budget)
+---
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT "purpose" AS "purpose", "amount" AS "amount" FROM s0),
+s2 AS (SELECT "zweck" AS "purpose", "kategorie" AS "category", "budget" AS "budget" FROM "kategorien"),
+s3 AS (SELECT "purpose" AS "purpose", "budget" AS "budget" FROM s2),
+s4 AS (SELECT "purpose", "amount", CAST(NULL AS bigint) AS "budget" FROM s1 UNION ALL SELECT "purpose", CAST(NULL AS numeric) AS "amount", "budget" FROM s3)
+SELECT * FROM s4

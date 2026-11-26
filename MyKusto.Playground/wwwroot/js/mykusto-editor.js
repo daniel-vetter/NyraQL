@@ -49,7 +49,7 @@ function register(monaco) {
         autoClosingPairs: [{ open: "(", close: ")" }, { open: "\"", close: "\"" }, { open: "'", close: "'" }],
     });
     monaco.languages.setMonarchTokensProvider("mykusto", {
-        keywords: ["where", "project", "extend", "summarize", "sort", "by", "asc", "desc", "take", "top", "distinct", "count", "join", "on", "inner", "left", "datetime", "and", "or", "not", "in", "contains", "startswith", "endswith", "true", "false", "null"],
+        keywords: ["where", "project", "extend", "summarize", "sort", "by", "asc", "desc", "take", "top", "distinct", "count", "join", "union", "on", "inner", "left", "datetime", "and", "or", "not", "in", "contains", "startswith", "endswith", "true", "false", "null"],
         tokenizer: {
             root: [
                 [/\/\/.*$/, "comment"],
@@ -57,6 +57,7 @@ function register(monaco) {
                 [/'([^'\\]|\\.)*('|$)/, "string"],
                 [/\d+(\.\d+)?(ms|d|h|m|s)\b/, "number"],
                 [/\d+(\.\d+)?/, "number"],
+                [/project-(away|rename)\b/, "keyword"],
                 [/[A-Za-z_]\w*/, { cases: { "@keywords": "keyword", "@default": "identifier" } }],
                 [/[|=<>!~+\-*\/%]+/, "operator"],
             ],

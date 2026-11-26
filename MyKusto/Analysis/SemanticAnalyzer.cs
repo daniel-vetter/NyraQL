@@ -14,6 +14,7 @@ namespace MyKusto
             TakeAnalyzer.Analyze,
             TypeAnalyzer.Analyze,
             JoinAnalyzer.Analyze,
+            ReshapeAnalyzer.Analyze,
         ];
 
         public static IReadOnlyList<Diagnostic> Analyze(AnalysisContext context, IEnumerable<Func<AnalysisContext, IEnumerable<Diagnostic>>>? additionalAnalyzers = null)

@@ -77,6 +77,11 @@ namespace MyKusto
                     var table = AsTable(input);
                     return new TableStream(RequireColumns(stage), Aggregation.SummarizeAsync(evaluator, summarize, table, cancellationToken));
                 }
+                case UnionStage union:
+                {
+                    var table = AsTable(input);
+                    return new TableStream(RequireColumns(stage), UnionAsync(table, token => subquery(union.Right, token), RequireColumns(stage), cancellationToken));
+                }
                 case JoinStage join:
                 {
                     var table = AsTable(input);
@@ -84,6 +89,25 @@ namespace MyKusto
                 }
             }
             throw new InvalidOperationException($"Unknown stage '{stage.GetType().Name}'");
+        }
+
+        private static async IAsyncEnumerable<IReadOnlyList<object?>> UnionAsync(TableStream left, Func<CancellationToken, ValueTask<object?>> loadRight, IReadOnlyList<ColumnDefinition> columns, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            await foreach (var row in Arrange(left, columns, cancellationToken))
+                yield return row;
+            var right = await loadRight(cancellationToken) as TableStream ?? throw new InvalidOperationException("The unioned query must return a table");
+            await foreach (var row in Arrange(right, columns, cancellationToken))
+                yield return row;
+        }
+
+        private static async IAsyncEnumerable<IReadOnlyList<object?>> Arrange(TableStream input, IReadOnlyList<ColumnDefinition> columns, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            var ordinals = columns.Select(c => input.Columns.ToList().FindIndex(i => i.Name == c.Name)).ToArray();
+            await foreach (var row in input.Rows.WithCancellation(cancellationToken))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                yield return ordinals.Select(i => i < 0 ? null : row[i]).ToArray();
+            }
         }
 
         private static async IAsyncEnumerable<IReadOnlyList<object?>> JoinAsync(JoinStage join, TableStream left, Func<CancellationToken, ValueTask<object?>> loadRight, [EnumeratorCancellation] CancellationToken cancellationToken = default)

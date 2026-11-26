@@ -1,0 +1,25 @@
+T | project-away a, b | project-rename x = y | union (U | where z > 1) | projectaway
+---
+(DocumentNode
+  (PipeExpressionNode
+    (PipeExpressionNode
+      (PipeExpressionNode
+        (PipeExpressionNode
+          (NameReferenceNode "T") "|"
+          (ProjectAwayOperatorNode "project-away"
+            (ExpressionListNode
+              (NameReferenceNode "a") ","
+              (NameReferenceNode "b")))) "|"
+        (ProjectRenameOperatorNode "project-rename"
+          (ProjectionListNode
+            (NamedProjectionNode "x" "="
+              (NameReferenceNode "y"))))) "|"
+      (UnionOperatorNode "union"
+        (ParenthesizedExpressionNode "("
+          (PipeExpressionNode
+            (NameReferenceNode "U") "|"
+            (WhereOperatorNode "where"
+              (GreaterThanExpressionNode
+                (NameReferenceNode "z") ">"
+                (NumberLiteralExpressionNode "1")))) ")"))) "|"
+    (MissingQueryOperatorNode !"Query operator expected")) "projectaway" !"Unexpected token" "")

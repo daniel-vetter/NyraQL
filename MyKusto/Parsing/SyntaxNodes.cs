@@ -453,6 +453,48 @@ namespace MyKusto
         public static new TakeOperatorNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
     }
 
+    public sealed class ProjectAwayOperatorNode : QueryOperatorNode
+    {
+        public ProjectAwayOperatorNode(TokenNode keyword, ExpressionListNode columns)
+        {
+            Keyword = keyword;
+            Columns = columns;
+        }
+
+        public TokenNode Keyword { get; }
+        public ExpressionListNode Columns { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [Keyword, Columns];
+        public static new ProjectAwayOperatorNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), ExpressionListNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class ProjectRenameOperatorNode : QueryOperatorNode
+    {
+        public ProjectRenameOperatorNode(TokenNode keyword, ProjectionListNode renames)
+        {
+            Keyword = keyword;
+            Renames = renames;
+        }
+
+        public TokenNode Keyword { get; }
+        public ProjectionListNode Renames { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [Keyword, Renames];
+        public static new ProjectRenameOperatorNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), ProjectionListNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class UnionOperatorNode : QueryOperatorNode
+    {
+        public UnionOperatorNode(TokenNode unionKeyword, ExpressionNode right)
+        {
+            UnionKeyword = unionKeyword;
+            Right = right;
+        }
+
+        public TokenNode UnionKeyword { get; }
+        public ExpressionNode Right { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [UnionKeyword, Right];
+        public static new UnionOperatorNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
     public sealed class DistinctOperatorNode : QueryOperatorNode
     {
         public DistinctOperatorNode(TokenNode distinctKeyword, ProjectionListNode columns)

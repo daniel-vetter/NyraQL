@@ -1,0 +1,7 @@
+transactions | where isnotnull(amount) | project-away bookedAt | project-rename betrag = amount | where betrag > 100
+---
+betrag | purpose
+1200 | "Miete Januar"
+250 | "Versicherung 👍"
+1200 | "Miete Februar"
+1200 | "Miete Januar"
