@@ -1,0 +1,8 @@
+(transactions | where amount > 100) | where purpose contains "x"
+---
+Scan transactions
+  -> amount: decimal, purpose: string, bookedAt: datetime
+Filter amount > 100
+  -> amount: decimal, purpose: string, bookedAt: datetime
+Filter purpose contains "x"
+  -> amount: decimal, purpose: string, bookedAt: datetime

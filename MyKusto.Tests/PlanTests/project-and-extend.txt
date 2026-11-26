@@ -1,0 +1,10 @@
+transactions
+| extend len = strlen(text: purpose), amount = amount * 2
+| project amount, len
+---
+Scan transactions
+  -> amount: decimal, purpose: string, bookedAt: datetime
+Extend len = strlen(text: purpose), amount = amount * 2
+  -> amount: decimal, purpose: string, bookedAt: datetime, len: long
+Project amount = amount, len = len
+  -> amount: decimal, len: long

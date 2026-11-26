@@ -58,14 +58,15 @@ namespace MyKusto
                 if (name == null)
                     continue;
 
-                var expression = projection switch
-                {
-                    NamedProjectionNode named => named.Expression,
-                    ExpressionProjectionNode unnamed => unnamed.Expression,
-                };
-                yield return new ColumnDefinition(name, Types.GetType(context, expression));
+                yield return new ColumnDefinition(name, Types.GetType(context, GetProjectionExpression(projection)));
             }
         }
+
+        public static ExpressionNode GetProjectionExpression(ProjectionNode projection) => projection switch
+        {
+            NamedProjectionNode named => named.Expression,
+            ExpressionProjectionNode unnamed => unnamed.Expression,
+        };
 
         private static IReadOnlyList<ColumnDefinition>? Extend(IReadOnlyList<ColumnDefinition>? input, IEnumerable<ColumnDefinition> added)
         {

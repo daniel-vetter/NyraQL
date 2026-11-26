@@ -5,21 +5,26 @@ namespace MyKusto
 {
     public sealed class PostgresEmitter
     {
-        private readonly AnalysisContext _context;
+        private readonly LanguageModel _model;
         private readonly SqlMapping _mapping;
         private readonly List<string> _stages = [];
         private readonly List<object?> _parameters = [];
 
-        private PostgresEmitter(AnalysisContext context, SqlMapping mapping)
+        private PostgresEmitter(LanguageModel model, SqlMapping mapping)
         {
-            _context = context;
+            _model = model;
             _mapping = mapping;
         }
 
-        public static SqlQuery Emit(AnalysisContext context, SqlMapping mapping)
+        public static SqlQuery Emit(AnalysisContext context, SqlMapping mapping) => Emit(QueryPlanner.Build(context), mapping);
+
+        public static SqlQuery Emit(QueryPlan plan, SqlMapping mapping)
         {
-            var emitter = new PostgresEmitter(context, mapping);
-            var result = emitter.EmitTabular(context.Document.Expression);
+            var emitter = new PostgresEmitter(plan.Model, mapping);
+            var result = "";
+            foreach (var stage in plan.Stages)
+                result = emitter.EmitStage(stage, result);
+
             var sql = new StringBuilder();
             if (emitter._stages.Count > 0)
                 sql.Append("WITH\n").Append(string.Join(",\n", emitter._stages)).Append('\n');
@@ -27,64 +32,37 @@ namespace MyKusto
             return new SqlQuery(sql.ToString(), emitter._parameters);
         }
 
-        private string EmitTabular(ExpressionNode expression)
+        private string EmitStage(PlanStage stage, string input)
         {
-            return expression switch
+            return stage switch
             {
-                NameReferenceNode table => EmitTable(table),
-                ParenthesizedExpressionNode parenthesized => EmitTabular(parenthesized.Expression),
-                PipeExpressionNode pipe => EmitPipe(pipe),
-                _ => throw new NotSupportedException("A query must start with a table"),
+                ScanStage scan => EmitScan(scan.Table),
+                FilterStage filter => AddStage($"SELECT * FROM {input} WHERE {EmitExpression(filter.Condition)}"),
+                ProjectStage project => AddStage($"SELECT {string.Join(", ", project.Projections.Select(c => $"{EmitExpression(c.Expression)} AS {Quote(c.Name)}"))} FROM {input}"),
+                ExtendStage extend => EmitExtend(extend, input),
+                FunctionStage function => throw new NotSupportedException($"'{function.Function.Name}' cannot be translated to SQL"),
             };
         }
 
-        private string EmitTable(NameReferenceNode reference)
+        private string EmitScan(TableDefinition table)
         {
-            var name = reference.Identifier.Text;
-            var table = _context.Model.FindTable(name) ?? throw new NotSupportedException($"Unknown table '{name}'");
-            var mapping = _mapping.FindTable(name) ?? throw new NotSupportedException($"Table '{name}' has no SQL mapping");
-
+            var mapping = _mapping.FindTable(table.Name) ?? throw new NotSupportedException($"Table '{table.Name}' has no SQL mapping");
             var columns = table.Columns.Select(column =>
             {
-                var columnMapping = mapping.FindColumn(column.Name) ?? throw new NotSupportedException($"Column '{name}.{column.Name}' has no SQL mapping");
+                var columnMapping = mapping.FindColumn(column.Name) ?? throw new NotSupportedException($"Column '{table.Name}.{column.Name}' has no SQL mapping");
                 return $"{Quote(columnMapping.SqlName)} AS {Quote(column.Name)}";
             });
-
             return AddStage($"SELECT {string.Join(", ", columns)} FROM {Quote(mapping.SqlName)}");
         }
 
-        private string EmitPipe(PipeExpressionNode pipe)
+        private string EmitExtend(ExtendStage extend, string input)
         {
-            var input = EmitTabular(pipe.Source);
-
-            switch (pipe.QueryOperator)
-            {
-                case WhereOperatorNode where:
-                    return AddStage($"SELECT * FROM {input} WHERE {EmitExpression(where.Condition)}");
-
-                case ProjectOperatorNode project:
-                {
-                    var columns = project.Projections.Projections.Select(projection =>
-                        $"{EmitExpression(GetExpression(projection))} AS {Quote(GetName(projection))}");
-                    return AddStage($"SELECT {string.Join(", ", columns)} FROM {input}");
-                }
-
-                case ExtendOperatorNode extend:
-                {
-                    var defined = extend.Projections.Projections.ToDictionary(GetName, GetExpression);
-                    var output = Scopes.GetOutputColumns(_context, pipe) ?? throw new NotSupportedException("Columns before 'extend' are unknown");
-                    var columns = output.Select(column => defined.TryGetValue(column.Name, out var expression)
-                        ? $"{EmitExpression(expression)} AS {Quote(column.Name)}"
-                        : Quote(column.Name));
-                    return AddStage($"SELECT {string.Join(", ", columns)} FROM {input}");
-                }
-
-                case FunctionCallOperatorNode call:
-                    throw new NotSupportedException($"'{call.Call.Name.Text}' cannot be translated to SQL");
-
-                default:
-                    throw new NotSupportedException($"Query operator '{pipe.QueryOperator.GetType().Name}' cannot be translated to SQL");
-            }
+            var defined = extend.Projections.ToDictionary(c => c.Name, c => c.Expression);
+            var output = extend.Columns ?? throw new NotSupportedException("Columns before 'extend' are unknown");
+            var columns = output.Select(column => defined.TryGetValue(column.Name, out var expression)
+                ? $"{EmitExpression(expression)} AS {Quote(column.Name)}"
+                : Quote(column.Name));
+            return AddStage($"SELECT {string.Join(", ", columns)} FROM {input}");
         }
 
         private string EmitExpression(ExpressionNode expression)
@@ -142,7 +120,7 @@ namespace MyKusto
 
         private string EmitFunctionCall(FunctionCallExpressionNode call)
         {
-            var function = _context.Model.FindFunction(call.Name.Text);
+            var function = _model.FindFunction(call.Name.Text);
             if (function == null || !FunctionTranslations.TryGetValue(function, out var translate))
                 throw new NotSupportedException($"Function '{call.Name.Text}' cannot be translated to SQL");
 
@@ -162,15 +140,6 @@ namespace MyKusto
             _parameters.Add(value);
             return "$" + _parameters.Count.ToString(CultureInfo.InvariantCulture);
         }
-
-        private static string GetName(ProjectionNode projection) =>
-            Scopes.GetProjectionName(projection) ?? throw new NotSupportedException("Computed columns need a name");
-
-        private static ExpressionNode GetExpression(ProjectionNode projection) => projection switch
-        {
-            NamedProjectionNode named => named.Expression,
-            ExpressionProjectionNode unnamed => unnamed.Expression,
-        };
 
         private static string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"") + "\"";
 

@@ -1,0 +1,34 @@
+namespace MyKusto
+{
+    public static class PlanWriter
+    {
+        public static string Write(QueryPlan plan) => string.Join("\n", plan.Stages.Select(WriteStage));
+
+        private static string WriteStage(PlanStage stage)
+        {
+            var text = stage switch
+            {
+                ScanStage scan => $"Scan {scan.Table.Name}",
+                FilterStage filter => $"Filter {WriteExpression(filter.Condition)}",
+                ProjectStage project => $"Project {WriteColumns(project.Projections)}",
+                ExtendStage extend => $"Extend {WriteColumns(extend.Projections)}",
+                FunctionStage function => $"Function {WriteExpression(function.Call)}",
+            };
+            return $"{text}\n  -> {WriteOutput(stage)}";
+        }
+
+        private static string WriteOutput(PlanStage stage)
+        {
+            if (stage.Columns != null)
+                return string.Join(", ", stage.Columns.Select(c => $"{c.Name}: {c.Type.ToString().ToLowerInvariant()}"));
+            if (stage is FunctionStage { OutputType: { } type })
+                return Types.GetDisplayName(type);
+            return "(unknown)";
+        }
+
+        private static string WriteColumns(IReadOnlyList<PlanColumn> columns) =>
+            string.Join(", ", columns.Select(c => $"{c.Name} = {WriteExpression(c.Expression)}"));
+
+        private static string WriteExpression(SyntaxNode node) => CodeWriter.Write(node).Trim();
+    }
+}

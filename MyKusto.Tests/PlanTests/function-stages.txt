@@ -1,0 +1,8 @@
+transactions | dedupe() | render(title: "x")
+---
+Scan transactions
+  -> amount: decimal, purpose: string, bookedAt: datetime
+Function dedupe()
+  -> amount: decimal, purpose: string, bookedAt: datetime
+Function render(title: "x")
+  -> Chart
