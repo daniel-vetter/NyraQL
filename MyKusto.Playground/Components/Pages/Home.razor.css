@@ -79,3 +79,31 @@ pre {
     color: #cf222e;
     font-weight: 600;
 }
+
+.problems-header {
+    margin-top: 1rem;
+}
+
+.problems {
+    height: 9rem;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    list-style: none;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    overflow: auto;
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #cf222e;
+}
+
+.problems .location {
+    display: inline-block;
+    min-width: 3.5rem;
+    color: #8a8a8a;
+}
+
+.problems .no-problems {
+    color: #8a8a8a;
+}
