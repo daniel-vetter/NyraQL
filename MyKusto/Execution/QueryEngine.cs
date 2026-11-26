@@ -37,24 +37,29 @@ namespace MyKusto
             }
         }
 
-        public async ValueTask<object?> ExecuteAsync(PreparedQuery query, DbConnection connection, IReadOnlyDictionary<string, object?>? parameters = null, CancellationToken cancellationToken = default)
+        public async ValueTask<object?> ExecuteAsync(
+            PreparedQuery query,
+            DbConnection connection,
+            IReadOnlyDictionary<string, object?>? parameters = null,
+            IReadOnlyDictionary<string, object?>? context = null,
+            CancellationToken cancellationToken = default)
         {
             if (query.Plan == null || query.Sql == null)
                 throw new InvalidOperationException(query.Error ?? "The query cannot be executed");
 
             var values = QueryParameters.Normalize(_model, parameters);
-            return await RunAsync(query.Plan, query.Sql, connection, values, cancellationToken);
+            return await RunAsync(query.Plan, query.Sql, connection, values, context, cancellationToken);
         }
 
-        private async ValueTask<object?> RunAsync(SplitPlan plan, SqlQuery sql, DbConnection connection, IReadOnlyDictionary<string, object?> values, CancellationToken cancellationToken)
+        private async ValueTask<object?> RunAsync(SplitPlan plan, SqlQuery sql, DbConnection connection, IReadOnlyDictionary<string, object?> values, IReadOnlyDictionary<string, object?>? context, CancellationToken cancellationToken)
         {
             var columns = plan.SqlStages[^1].Columns ?? throw new InvalidOperationException("The columns of the SQL part are unknown");
-            var data = SqlReader.Read(connection, sql.Bind(values), columns, cancellationToken);
+            var data = SqlReader.Read(connection, sql.Bind(values, context), columns, cancellationToken);
             return await InMemoryExecutor.ExecuteAsync(_model, plan.InMemoryStages, data, cancellationToken: cancellationToken, parameters: values,
                 subquery: (subplan, token) =>
                 {
                     var split = QuerySplitter.Split(subplan, _dialect);
-                    return RunAsync(split, _dialect.Emit(split.SqlPlan, _mapping), connection, values, token);
+                    return RunAsync(split, _dialect.Emit(split.SqlPlan, _mapping), connection, values, context, token);
                 });
         }
 

@@ -70,8 +70,11 @@ namespace MyKusto
                 var columnMapping = mapping.FindColumn(column.Name) ?? throw new NotSupportedException($"Column '{table.Name}.{column.Name}' has no SQL mapping");
                 return $"{Quote(columnMapping.SqlName)} AS {Quote(column.Name)}";
             });
+            var source = mapping.Sql == null
+                ? Quote(mapping.SqlName!)
+                : $"({SqlTemplate.Render(mapping.Sql, name => AddParameter(new ContextValuePlaceholder(name)))}) AS {Quote(table.Name)}";
             _ordered = false;
-            return AddStage($"SELECT {string.Join(", ", columns)} FROM {Quote(mapping.SqlName)}");
+            return AddStage($"SELECT {string.Join(", ", columns)} FROM {source}");
         }
 
         private string EmitExtend(ExtendStage extend, string input)
@@ -184,7 +187,7 @@ namespace MyKusto
 
         private string AddParameter(object? value)
         {
-            _parameters.Add(value is QueryParameterPlaceholder ? value : _dialect.ConvertValue(value));
+            _parameters.Add(value is QueryParameterPlaceholder or ContextValuePlaceholder ? value : _dialect.ConvertValue(value));
             if (_dialect.ParameterName(_parameters.Count) is { } name)
                 _parameterNames.Add(name);
             return _dialect.ParameterReference(_parameters.Count);
