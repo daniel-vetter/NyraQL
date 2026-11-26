@@ -1,0 +1,4 @@
+T | where (a +
+---
+(1,15): Expression expected after '+'
+(1,15): ')' expected

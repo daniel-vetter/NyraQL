@@ -1,0 +1,4 @@
+T
+| where substring(text: name) == "a"
+---
+(2,9): Missing argument 'start' for function 'substring'

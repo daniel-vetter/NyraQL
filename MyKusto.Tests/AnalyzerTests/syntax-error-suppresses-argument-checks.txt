@@ -1,0 +1,3 @@
+substring(text: a, 1)
+---
+(1,19): Argument name expected

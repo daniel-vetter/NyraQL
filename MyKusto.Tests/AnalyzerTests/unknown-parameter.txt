@@ -1,0 +1,3 @@
+strlen(text: a, txet: b)
+---
+(1,17): Function 'strlen' has no parameter 'txet'

@@ -1,0 +1,3 @@
+strlen(text: a, text: b)
+---
+(1,17): Parameter 'text' is specified more than once

@@ -1,0 +1,6 @@
+T
+| where strlen(text: name) > 3
+| where substring(text: name, start: 1) == "a"
+| render(title: "Woob")
+---
+(no diagnostics)
