@@ -29,7 +29,10 @@ namespace MyKusto.Playground
                 new FunctionDefinition("renderBarChart",
                 [
                     new ParameterDefinition("title", DataType.String, IsRequired: false, Description: "Überschrift über dem Diagramm."),
-                ], DataType.Opaque("Chart"), HasTableInput: true, Description: "Zeigt das Ergebnis der Query als Balkendiagramm an.", Implementation: RenderBarChartAsync),
+                ], DataType.Opaque("Chart"), HasTableInput: true, Description: "Zeigt das Ergebnis der Query als Balkendiagramm an: die erste Textspalte als Beschriftung, die erste Zahlenspalte als Balkenlänge.", Implementation: RenderBarChartAsync)
+                {
+                    Validate = ValidateBarChart,
+                },
                 new FunctionDefinition("isSuspicious",
                 [
                     new ParameterDefinition("text", DataType.String, Description: "Der Verwendungszweck, der geprüft wird."),
@@ -110,6 +113,17 @@ namespace MyKusto.Playground
             if (text == null)
                 return null;
             return text.Contains("bitcoin", StringComparison.OrdinalIgnoreCase) || text.Contains("casino", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string? ValidateBarChart(ReturnTypeContext context)
+        {
+            if (context.InputColumns is not { } columns)
+                return null;
+            if (!columns.Any(c => c.Type is StringType))
+                return "renderBarChart needs a string column for the labels";
+            if (!columns.Any(c => c.Type is LongType or RealType or DecimalType))
+                return "renderBarChart needs a numeric column for the bars";
+            return null;
         }
 
         private static async ValueTask<object?> RenderBarChartAsync(FunctionInvocation invocation)

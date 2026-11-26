@@ -1,0 +1,4 @@
+let a = users | render(title: "Namen"); let b = transactions | summarize n = count() by purpose | render(); categories | project category | render(title: "x")
+---
+(1,17): render needs a numeric column
+(1,141): render needs a numeric column

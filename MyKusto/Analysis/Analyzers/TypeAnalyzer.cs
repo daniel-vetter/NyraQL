@@ -119,7 +119,10 @@ namespace MyKusto
                     return (value, $"Parameter '{name}' of '{function.Name}' expects {ExpectedName(expectedType)}, got {Types.GetDisplayName(type)}");
             }
 
-            return function.Validate?.Invoke(new ReturnTypeContext(null, argumentTypes, Types.GetTableArguments(context, call))) is { } message ? (call.Name, message) : null;
+            var input = function.HasTableInput && context.Index.GetParent(call) is FunctionCallOperatorNode @operator && context.Index.GetParent(@operator) is PipeExpressionNode pipe
+                ? Scopes.GetOutputColumns(context, pipe.Source)
+                : null;
+            return function.Validate?.Invoke(new ReturnTypeContext(input, argumentTypes, Types.GetTableArguments(context, call))) is { } message ? (call.Name, message) : null;
         }
 
         private static string? CheckSchema(IReadOnlyList<ColumnDefinition> required, IReadOnlyList<ColumnDefinition> actual)

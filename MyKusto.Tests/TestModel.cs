@@ -28,7 +28,10 @@ namespace MyKusto.Tests
                     {
                         var data = await i.Table.ToTableDataAsync(i.CancellationToken);
                         return $"Chart '{i.Get<string>("title")}' with {data.Rows.Count} rows";
-                    }),
+                    })
+                {
+                    Validate = c => c.InputColumns is { } columns && !columns.Any(column => column.Type is LongType or RealType or DecimalType) ? "render needs a numeric column" : null,
+                },
                 new FunctionDefinition("dedupe", [], c => c.InputType, HasTableInput: true,
                     Implementation: FunctionImplementation.Sync(i => i.Table with { Rows = i.Table.Rows.DistinctBy(r => string.Join("\u0001", r)) })),
                 new FunctionDefinition("kpi",
