@@ -290,3 +290,25 @@ pre {
     margin-left: 0.5rem;
     color: #6e7781;
 }
+
+.dialects {
+    margin-left: auto;
+    display: inline-flex;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.dialect {
+    border: none;
+    background: #fff;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.75rem;
+    cursor: pointer;
+    color: #57606a;
+}
+
+.dialect.active {
+    background: #0550ae;
+    color: #fff;
+}

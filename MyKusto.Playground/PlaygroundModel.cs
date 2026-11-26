@@ -67,6 +67,7 @@ namespace MyKusto.Playground
             ]),
         ]);
         public static readonly QueryEngine Engine = new(Model, Mapping);
+        public static readonly QueryEngine SqliteEngine = new(Model, Mapping, dialect: SqlDialect.Sqlite);
         public static readonly LanguageService Language = new(Model);
         private static readonly Dictionary<string, TableData> Data = new()
         {

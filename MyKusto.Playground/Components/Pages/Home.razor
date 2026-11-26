@@ -38,6 +38,12 @@
             Ausführung
             <span class="badge sql">SQL</span>
             <span class="badge memory">In-Memory</span>
+            <span class="dialects">
+                @foreach (var dialect in new[] { SqlDialect.Postgres, SqlDialect.Sqlite })
+                {
+                    <button class="dialect @(Dialect == dialect ? "active" : "")" @onclick="() => SelectDialectAsync(dialect)">@dialect.Name</button>
+                }
+            </span>
         </header>
         @if (Query?.Plan is { } plan)
         {
@@ -53,7 +59,7 @@
                     </li>
                 }
             </ol>
-            <h3>SQL <span class="hint">läuft in Postgres</span></h3>
+            <h3>SQL <span class="hint">läuft in @Dialect.Name</span></h3>
             <div class="parameters">Parameter der Anwendung: @foreach (var (name, value) in PlaygroundModel.ParameterValues){<code>@("@" + name) = @ResultWriter.FormatValue(value)</code>}</div>
             <pre class="sql">@Sql</pre>
             <h3>Ergebnis <span class="hint">Beispieldaten, SQL-Teil hier in-memory nachgestellt</span></h3>
@@ -111,6 +117,15 @@
     private bool RoundtripOk { get; set; }
     private IReadOnlyList<(string Location, string Message)> Problems { get; set; } = [];
     private PreparedQuery? Query { get; set; }
+    private SqlDialect Dialect { get; set; } = SqlDialect.Postgres;
+    private QueryEngine Engine => Dialect == SqlDialect.Sqlite ? PlaygroundModel.SqliteEngine : PlaygroundModel.Engine;
+
+    private async Task SelectDialectAsync(SqlDialect dialect)
+    {
+        Dialect = dialect;
+        Update();
+        await ExecuteAsync();
+    }
     private string Sql { get; set; } = "";
     private object? Result { get; set; }
     private string? ResultError { get; set; }
@@ -191,7 +206,7 @@
 
     private void Update()
     {
-        Query = PlaygroundModel.Engine.Prepare(_code);
+        Query = Engine.Prepare(_code);
         var index = Query.Context.Index;
         Tree = TreeWriter.WriteSegments(Query.Context.Document);
         RoundtripOk = index.Text == _code;
@@ -206,7 +221,7 @@
         Sql = "";
         if (Query.Sql is { } sql)
         {
-            var parameters = sql.Parameters.Select((p, i) => $"-- ${i + 1} = {ResultWriter.FormatValue(p)}");
+            var parameters = sql.Parameters.Select((p, i) => $"-- {sql.ParameterNames?[i] ?? "$" + (i + 1)} = {ResultWriter.FormatValue(p)}");
             Sql = string.Join("\n", [sql.Sql, .. parameters]);
         }
 
@@ -223,7 +238,7 @@
         try
         {
             var result = await TableStream.MaterializeAsync(
-                await PlaygroundModel.Engine.ExecuteInMemoryAsync(query, PlaygroundModel.GetData, PlaygroundModel.ParameterValues, execution.Token),
+                await Engine.ExecuteInMemoryAsync(query, PlaygroundModel.GetData, PlaygroundModel.ParameterValues, execution.Token),
                 execution.Token);
             if (execution.IsCancellationRequested)
                 return;
