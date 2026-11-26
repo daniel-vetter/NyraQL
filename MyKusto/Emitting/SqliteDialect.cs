@@ -51,29 +51,29 @@ namespace MyKusto
         }
 
         public override string Name => "SQLite";
-        public override IReadOnlyDictionary<FunctionDefinition, Func<SqlCall, string>> Functions => _translations;
-        public override string Collate => "";
-        public override string ParameterReference(int number) => "$p" + number.ToString(CultureInfo.InvariantCulture);
-        public override string? ParameterName(int number) => ParameterReference(number);
-        public override string Bool(bool value) => value ? "TRUE" : "FALSE";
-        public override string NullSafeEquals(string left, string right) => $"({left} IS {right})";
-        public override string NullSafeNotEquals(string left, string right) => $"({left} IS NOT {right})";
+        internal override IReadOnlyDictionary<FunctionDefinition, Func<SqlCall, string>> Functions => _translations;
+        internal override string Collate => "";
+        internal override string ParameterReference(int number) => "$p" + number.ToString(CultureInfo.InvariantCulture);
+        internal override string? ParameterName(int number) => ParameterReference(number);
+        internal override string Bool(bool value) => value ? "TRUE" : "FALSE";
+        internal override string NullSafeEquals(string left, string right) => $"({left} IS {right})";
+        internal override string NullSafeNotEquals(string left, string right) => $"({left} IS NOT {right})";
 
-        public override string ScanColumn(string column, ColumnMapping mapping) => mapping.Storage switch
+        internal override string ScanColumn(string column, ColumnMapping mapping) => mapping.Storage switch
         {
             DateTimeStorage.Utc => column,
             DateTimeStorage.WithTimeZone => $"datetime({column})",
             DateTimeStorage.LocalTime => throw new NotSupportedException($"SQLite does not know time zones; store '{mapping.Name}' as UTC or with an offset"),
             _ => throw new ArgumentOutOfRangeException(nameof(mapping), mapping.Storage, "Unknown date storage"),
         };
-        public override string Interval(TimeSpan value) => Seconds(value);
-        public override string Timestamp(DateTime value) => $"'{FormatDateTime(value)}'";
+        internal override string Interval(TimeSpan value) => Seconds(value);
+        internal override string Timestamp(DateTime value) => $"'{FormatDateTime(value)}'";
 
-        public override bool CanTranslate(ExpressionNode expression) =>
+        internal override bool CanTranslate(ExpressionNode expression) =>
             base.CanTranslate(expression) && _asciiCaseFolding || base.CanTranslate(expression) && expression is not (CaseInsensitiveEqualsExpressionNode or CaseInsensitiveNotEqualsExpressionNode
                 or ContainsExpressionNode or StartsWithExpressionNode or EndsWithExpressionNode or NotContainsExpressionNode or NotStartsWithExpressionNode or NotEndsWithExpressionNode);
 
-        public override object? ConvertValue(object? value) => value switch
+        internal override object? ConvertValue(object? value) => value switch
         {
             decimal number => (double)number,
             TimeSpan span => span.TotalSeconds,
@@ -81,7 +81,7 @@ namespace MyKusto
             _ => value,
         };
 
-        public override string Binary(BinaryExpressionNode binary, string left, string right, ScalarType leftType, ScalarType rightType) => (binary, leftType, rightType) switch
+        internal override string Binary(BinaryExpressionNode binary, string left, string right, ScalarType leftType, ScalarType rightType) => (binary, leftType, rightType) switch
         {
             (AddExpressionNode, DateTimeType, _) => $"datetime({left}, printf('%+.3f seconds', {right}))",
             (SubtractExpressionNode, DateTimeType, DateTimeType) => $"(unixepoch({left}) - unixepoch({right}))",

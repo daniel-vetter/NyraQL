@@ -3,7 +3,7 @@ using System.Text;
 
 namespace MyKusto
 {
-    public sealed class SqlEmitter
+    internal sealed class SqlEmitter
     {
         private const string OrderColumn = "__mykusto_order";
 

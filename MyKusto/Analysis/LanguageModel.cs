@@ -8,7 +8,7 @@ namespace MyKusto
         private readonly FrozenDictionary<string, FunctionDefinition> _functions;
         private readonly FrozenDictionary<string, QueryParameterDefinition> _parameters;
 
-        public LanguageModel(IEnumerable<TableDefinition> tables, IEnumerable<FunctionDefinition> functions, IEnumerable<QueryParameterDefinition>? parameters = null, IEnumerable<FunctionDefinition>? replacements = null)
+        internal LanguageModel(IEnumerable<TableDefinition> tables, IEnumerable<FunctionDefinition> functions, IEnumerable<QueryParameterDefinition>? parameters = null, IEnumerable<FunctionDefinition>? replacements = null)
         {
             _tables = tables.ToFrozenDictionary(t => t.Name);
             var allFunctions = BuiltinFunctions.All.ToDictionary(f => f.Name);

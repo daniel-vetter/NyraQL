@@ -1,7 +1,19 @@
 namespace MyKusto
 {
-    public sealed record SqlQuery(string Sql, IReadOnlyList<object?> Parameters, IReadOnlyList<string>? ParameterNames = null, Func<object?, object?>? ConvertValue = null)
+    public sealed record SqlQuery
     {
+        internal SqlQuery(string sql, IReadOnlyList<object?> parameters, IReadOnlyList<string>? parameterNames = null, Func<object?, object?>? convertValue = null)
+        {
+            Sql = sql;
+            Parameters = parameters;
+            ParameterNames = parameterNames;
+            ConvertValue = convertValue;
+        }
+
+        public string Sql { get; internal init; }
+        public IReadOnlyList<object?> Parameters { get; internal init; }
+        public IReadOnlyList<string>? ParameterNames { get; internal init; }
+        public Func<object?, object?>? ConvertValue { get; internal init; }
         public SqlQuery Bind(IReadOnlyDictionary<string, object?> values, IReadOnlyDictionary<string, object?>? context = null) => this with
         {
             Parameters = Parameters

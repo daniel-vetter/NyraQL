@@ -65,9 +65,9 @@ namespace MyKusto
         };
 
         public override string Name => "Postgres";
-        public override IReadOnlyDictionary<FunctionDefinition, Func<SqlCall, string>> Functions => Translations;
-        public override string Collate => " COLLATE \"C\"";
-        public override string ParameterReference(int number) => "$" + number.ToString(CultureInfo.InvariantCulture);
+        internal override IReadOnlyDictionary<FunctionDefinition, Func<SqlCall, string>> Functions => Translations;
+        internal override string Collate => " COLLATE \"C\"";
+        internal override string ParameterReference(int number) => "$" + number.ToString(CultureInfo.InvariantCulture);
         private static string FormatPattern(SqlCall call) => string.Concat(DateTimeFormat.Parse(call.Constant("format")!).Parts.Select(p => !p.IsField ? "\"" + p.Text.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"" : p.Text switch
         {
             "yyyy" => "YYYY",
@@ -81,11 +81,11 @@ namespace MyKusto
         private static string ParseNumber(SqlCall call, string type) =>
             $"(CASE WHEN btrim({call["value"]}) ~ {Quote(Conversions.NumberPattern)} THEN btrim({call["value"]}) END)::{type}";
 
-        public override string Bool(bool value) => value ? "TRUE" : "FALSE";
-        public override string NullSafeEquals(string left, string right) => $"({left} IS NOT DISTINCT FROM {right})";
-        public override string NullSafeNotEquals(string left, string right) => $"({left} IS DISTINCT FROM {right})";
+        internal override string Bool(bool value) => value ? "TRUE" : "FALSE";
+        internal override string NullSafeEquals(string left, string right) => $"({left} IS NOT DISTINCT FROM {right})";
+        internal override string NullSafeNotEquals(string left, string right) => $"({left} IS DISTINCT FROM {right})";
 
-        public override string TypedNull(ScalarType type) => type switch
+        internal override string TypedNull(ScalarType type) => type switch
         {
             StringType => "CAST(NULL AS text)",
             LongType => "CAST(NULL AS bigint)",
@@ -97,7 +97,7 @@ namespace MyKusto
             _ => "NULL",
         };
 
-        public override string ScanColumn(string column, ColumnMapping mapping) => mapping.Storage switch
+        internal override string ScanColumn(string column, ColumnMapping mapping) => mapping.Storage switch
         {
             DateTimeStorage.Utc => column,
             DateTimeStorage.WithTimeZone => $"({column} AT TIME ZONE 'UTC')",
@@ -105,13 +105,13 @@ namespace MyKusto
             _ => throw new ArgumentOutOfRangeException(nameof(mapping), mapping.Storage, "Unknown date storage"),
         };
 
-        public override string Interval(TimeSpan value) =>
+        internal override string Interval(TimeSpan value) =>
             $"INTERVAL '{(value.Ticks / (decimal)TimeSpan.TicksPerSecond).ToString(CultureInfo.InvariantCulture)} seconds'";
 
-        public override string Timestamp(DateTime value) =>
+        internal override string Timestamp(DateTime value) =>
             $"TIMESTAMP '{value.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture).TrimEnd('.')}'";
 
-        public override string Binary(BinaryExpressionNode binary, string left, string right, ScalarType leftType, ScalarType rightType) => binary switch
+        internal override string Binary(BinaryExpressionNode binary, string left, string right, ScalarType leftType, ScalarType rightType) => binary switch
         {
             AddExpressionNode when leftType == DataType.String => $"({left} || {right})",
             AddExpressionNode => $"({left} + {right})",

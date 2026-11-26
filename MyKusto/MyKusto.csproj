@@ -8,4 +8,8 @@
     <WarningsAsErrors>CS8509</WarningsAsErrors>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="MyKusto.Tests" />
+  </ItemGroup>
+
 </Project>

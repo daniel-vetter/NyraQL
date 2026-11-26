@@ -14,7 +14,7 @@ namespace MyKusto
         private readonly IReadOnlyDictionary<string, InMemoryTableSource> _memoryTables;
         private readonly IReadOnlyDictionary<FunctionDefinition, Func<SqlCall, string>> _functions;
 
-        public QueryEngine(
+        internal QueryEngine(
             LanguageModel model,
             SqlMapping mapping,
             IEnumerable<Func<AnalysisContext, IEnumerable<Diagnostic>>>? analyzers = null,

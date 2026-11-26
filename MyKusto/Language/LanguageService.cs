@@ -57,7 +57,7 @@ namespace MyKusto
         private readonly LanguageModel _model;
         private readonly IReadOnlyList<Func<AnalysisContext, IEnumerable<Diagnostic>>> _analyzers;
 
-        public LanguageService(LanguageModel model, IEnumerable<Func<AnalysisContext, IEnumerable<Diagnostic>>>? analyzers = null)
+        internal LanguageService(LanguageModel model, IEnumerable<Func<AnalysisContext, IEnumerable<Diagnostic>>>? analyzers = null)
         {
             _model = model;
             _analyzers = analyzers?.ToList() ?? [];

@@ -1,6 +1,6 @@
 namespace MyKusto
 {
-    public sealed class SqlMapping
+    internal sealed class SqlMapping
     {
         private readonly Dictionary<string, TableMapping> _tables;
 
@@ -44,7 +44,7 @@ namespace MyKusto
         }
     }
 
-    public sealed record TableMapping(string Name, string? SqlName, IReadOnlyList<ColumnMapping> Columns, string? Sql = null)
+    internal sealed record TableMapping(string Name, string? SqlName, IReadOnlyList<ColumnMapping> Columns, string? Sql = null)
     {
         public TableMapping(string Name, IReadOnlyList<ColumnMapping> Columns, string Sql)
             : this(Name, null, Columns, Sql)
@@ -54,7 +54,7 @@ namespace MyKusto
         public ColumnMapping? FindColumn(string name) => Columns.FirstOrDefault(c => c.Name == name);
     }
 
-    public sealed record ColumnMapping(string Name, string SqlName, DateTimeStorage Storage = DateTimeStorage.Utc, string? TimeZone = null);
+    internal sealed record ColumnMapping(string Name, string SqlName, DateTimeStorage Storage = DateTimeStorage.Utc, string? TimeZone = null);
 
     public enum DateTimeStorage
     {
