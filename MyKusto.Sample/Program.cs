@@ -3,28 +3,18 @@ using MyKusto.Sample;
 
 await using var connection = await SampleDatabase.CreateAsync();
 
-var net = new FunctionDefinition
-{
-    Name = "net",
-    Parameters = [new ParameterDefinition("value", DataType.Decimal)],
-    ReturnType = DataType.Decimal,
-    Description = "Betrag ohne 19 % Umsatzsteuer.",
-    Implementation = FunctionImplementation.Sync(i => i.Get<decimal?>("value") / 1.19m),
-    Sql = "({value} / 1.19)",
-};
-
 var engine = QueryEngine.Create(SqlDialect.Detect(connection))
-    .AddTable("transactions", new SqlTableSource
-    {
-        Sql = "SELECT * FROM buchungen WHERE mandant = {tenant}",
-        Columns =
-        [
-            new SqlColumn { Name = "amount", Type = DataType.Decimal, SqlName = "betrag" },
-            new SqlColumn { Name = "purpose", Type = DataType.String, SqlName = "zweck" },
-            new SqlColumn { Name = "bookedAt", Type = DataType.DateTime, SqlName = "gebucht_am" },
-        ],
-    })
-    .AddFunction(net)
+    .AddTable("transactions", t => t
+        .FromSql("SELECT * FROM buchungen WHERE mandant = {tenant}")
+        .Column("amount", DataType.Decimal, sqlName: "betrag")
+        .Column("purpose", DataType.String, sqlName: "zweck")
+        .Column("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
+    .AddFunction("net", f => f
+        .Description("Betrag ohne 19 % Umsatzsteuer.")
+        .Parameter("value", DataType.Decimal)
+        .Returns(DataType.Decimal)
+        .Implementation(i => i.Get<decimal?>("value") / 1.19m)
+        .Sql("({value} / 1.19)"))
     .RequireContext()
     .Build();
 

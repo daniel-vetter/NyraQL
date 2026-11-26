@@ -10,18 +10,21 @@ sich gefahrlos zwischen Threads und Requests teilen lässt, etwa als Singleton:
 
 ```csharp
 services.AddSingleton(QueryEngine.Create(SqlDialect.Postgres)
-    .AddTable("transactions", new SqlTableSource
-    {
-        Sql = "SELECT * FROM buchungen WHERE mandant = {tenant}",
-        Columns =
-        [
-            new SqlColumn { Name = "amount", Type = DataType.Decimal, SqlName = "betrag" },
-            new SqlColumn { Name = "purpose", Type = DataType.String, SqlName = "zweck" },
-            new SqlColumn { Name = "bookedAt", Type = DataType.DateTime, SqlName = "gebucht_am" },
-        ],
-    })
-    .AddTable("users", new SqlTableSource { Table = "benutzer", Columns = [new SqlColumn { Name = "name", Type = DataType.String }], IsGlobal = true })
-    .AddFunction(renderBarChart)
+    .AddTable("transactions", t => t
+        .FromSql("SELECT * FROM buchungen WHERE mandant = {tenant}")
+        .Column("amount", DataType.Decimal, sqlName: "betrag")
+        .Column("purpose", DataType.String, sqlName: "zweck")
+        .Column("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
+    .AddTable("users", t => t
+        .FromTable("benutzer")
+        .Column("name", DataType.String)
+        .Global())
+    .AddFunction("net", f => f
+        .Description("Betrag ohne 19 % Umsatzsteuer.")
+        .Parameter("value", DataType.Decimal)
+        .Returns(DataType.Decimal)
+        .Implementation(i => i.Get<decimal?>("value") / 1.19m)
+        .Sql("({value} / 1.19)"))
     .AddParameter("since", DataType.DateTime, "Beginn des Zeitraums")
     .WithLimits(new ExecutionLimits(MaxResultRows: 10_000, Timeout: TimeSpan.FromSeconds(30)))
     .RequireContext()
@@ -35,22 +38,26 @@ benutzt. Spätere Änderungen am Builder ändern eine bereits gebaute Engine nic
 
 ## Tabellen
 
-`AddTable` bekommt einen Namen und eine Quelle. Die Quelle bringt ihre Spalten mit:
+`AddTable(name, t => …)` beschreibt eine Tabelle: woher sie kommt und welche Spalten sie hat.
 
 | Quelle | Bedeutung |
 |---|---|
-| `new SqlTableSource { Table = "tbl", Columns = [...] }` | eine Tabelle der Datenbank |
-| `new SqlTableSource { Sql = "SELECT … {tenant}", Columns = [...] }` | eine SQL-Abfrage, `{name}` wird beim Ausführen aus dem Kontext gebunden |
-| `new InMemoryTableSource { Columns = [...], Load = ctx => … }` | Daten aus dem Speicher, `ctx.Values` enthält den Kontext |
-| `InMemoryTableSource.From(tableData)` | feste Daten aus dem Speicher |
+| `.FromTable("tbl")` | eine Tabelle der Datenbank |
+| `.FromSql("SELECT … {tenant}")` | eine SQL-Abfrage, `{name}` wird beim Ausführen aus dem Kontext gebunden |
+| `.FromMemory(ctx => …)` | Daten aus dem Speicher, `ctx.Values` enthält den Kontext |
+| `.FromData(tableData)` | feste Daten aus dem Speicher, die Spalten kommen aus den Daten |
 
-- Eine `SqlColumn` braucht `Name` und `Type`. Ohne `SqlName` heißt sie in SQL so wie in der Sprache. `Storage` und
-  `TimeZone` legen fest, wie Zeitpunkte gespeichert sind (UTC, mit Zeitzone oder lokale Zeit).
-- Eine `SqlTableSource` braucht genau eins von `Table` und `Sql`.
+- `.Column(name, type, sqlName:, storage:, timeZone:)` legt eine Spalte an. Ohne `sqlName` heißt sie in
+  SQL so wie in der Sprache. `storage` und `timeZone` legen fest, wie Zeitpunkte gespeichert sind (UTC, mit
+  Zeitzone oder lokale Zeit). Diese drei gelten nur für SQL-Tabellen.
+- Jede Tabelle braucht genau eine Quelle und mindestens eine Spalte.
 - `RequireContext()` prüft beim Bauen, dass jede SQL-Tabelle einen Kontextwert wie `{tenant}` nutzt oder
-  mit `IsGlobal = true` ausdrücklich für alle freigegeben ist.
+  mit `.Global()` ausdrücklich für alle freigegeben ist.
 - SQL- und Speicher-Tabellen lassen sich in einer Abfrage mischen. Was nur SQL-Tabellen betrifft, läuft in
   der Datenbank, der Rest im Speicher.
+
+Statt des Lambdas lässt sich auch eine fertige Quelle übergeben: `AddTable(name, new SqlTableSource { … })`
+oder `InMemoryTableSource.From(tableData)`. Das ist praktisch, wenn mehrere Engines dieselbe Tabelle nutzen.
 
 ## Ausführen
 
@@ -79,62 +86,60 @@ Signaturhilfe und Hervorhebung. Eine Datenbank braucht er dafür nicht.
 
 ## Funktionen
 
-Jede Funktion hat eine C#-Implementierung. Optional kommt mit `Sql` eine Übersetzung nach SQL dazu.
-Dann kann der Teil der Abfrage, in dem sie vorkommt, in der Datenbank laufen. Ohne Übersetzung läuft er im
-Speicher.
+`AddFunction(name, f => …)` beschreibt eine Funktion:
+
+| Methode | Bedeutung |
+|---|---|
+| `.Description(text)` | Text für Hover und Vervollständigung |
+| `.Parameter(name, type, isRequired:, description:)` | ein Parameter, `type` kann auch `DataType.AnyTable` oder ein Ergebnistyp sein |
+| `.Returns(type)` / `.Returns(c => …)` | fester Rückgabetyp oder einer, der vom Aufruf abhängt, etwa `c => c.InputType` |
+| `.TableInput()` | die Funktion steht hinter `\|` und bekommt die Tabelle davor |
+| `.Implementation(i => …)` | die C#-Implementierung, synchron oder mit `async` |
+| `.Validate(c => …)` | eigene Prüfung beim Schreiben, liefert eine Fehlermeldung oder `null` |
+| `.Sql("…")` / `.Sql(c => …)` | optionale Übersetzung nach SQL als Vorlage oder Code |
+
+Pflicht sind `Returns` und `Implementation`.
 
 ```csharp
-var isSuspicious = new FunctionDefinition
-{
-    Name = "isSuspicious",
-    Parameters = [new ParameterDefinition("text", DataType.String)],
-    ReturnType = DataType.Bool,
-    Description = "Prüft, ob ein Verwendungszweck verdächtig aussieht.",
-    Implementation = FunctionImplementation.Sync(i => Suspicious.IsMatch(i.Get<string>("text") ?? "")),
-    Sql = "({text} ~* 'casino|lotto|wette')",
-};
-
-var shout = new FunctionDefinition
-{
-    Name = "shout",
-    Parameters = [new ParameterDefinition("text", DataType.String), new ParameterDefinition("suffix", DataType.String, IsRequired: false)],
-    ReturnType = DataType.String,
-    Implementation = FunctionImplementation.Sync(i => i.Get<string>("text") + (i.Get<string>("suffix") ?? "!")),
-    Sql = SqlTranslation.Code(c => $"({c["text"]} || {c.Or("suffix", "'!'")})"),
-};
-
-builder.AddFunction(isSuspicious).AddFunction(shout).AddFunction(renderBarChart);
+.AddFunction("isSuspicious", f => f
+    .Parameter("text", DataType.String)
+    .Returns(DataType.Bool)
+    .Implementation(i => Suspicious.IsMatch(i.Get<string>("text") ?? ""))
+    .Sql("({text} ~* 'casino|lotto|wette')"))
+.AddFunction("shout", f => f
+    .Parameter("text", DataType.String)
+    .Parameter("suffix", DataType.String, isRequired: false)
+    .Returns(DataType.String)
+    .Implementation(i => i.Get<string>("text") + (i.Get<string>("suffix") ?? "!"))
+    .Sql(c => $"({c["text"]} || {c.Or("suffix", "'!'")})"))
 ```
 
-- Pflicht ist nur `Name`. Dazu kommt entweder ein fester `ReturnType` oder `ReturnTypeOf`, das den Typ aus
-  den Argumenten bestimmt, etwa `c => c.InputType` für Funktionen, die ihre Eingabetabelle durchreichen.
-- `Sql` gilt für die Datenbank, mit der die Engine arbeitet. Wer mehrere Dialekte bedient, setzt es pro
-  Engine mit `with { Sql = … }`.
+- Mit `.Sql` kann der Teil der Abfrage, in dem die Funktion vorkommt, in der Datenbank laufen. Ohne
+  Übersetzung läuft er im Speicher.
 - In einer Vorlage stehen `{name}` für die bereits übersetzten Argumente. Unbekannte Namen und optionale
   Parameter sind beim Bauen ein Fehler. Für optionale Argumente oder typabhängiges SQL nimmt man die
   Code-Form mit `SqlCall`.
 - SQL und C# müssen dasselbe Ergebnis liefern. Sonst hängt das Ergebnis davon ab, wo der Teil der
   Abfrage ausgeführt wird.
+- Eine fertige `FunctionDefinition` lässt sich auch direkt übergeben: `AddFunction(definition)`. Das passt
+  für Definitionen, die mehrere Engines teilen.
 
 ### Eingebaute Funktionen ersetzen
 
-`ReplaceFunction` ersetzt eine eingebaute Funktion samt Implementierung und SQL:
+`ReplaceFunction(name, f => …)` startet mit der eingebauten Funktion, ihrer Implementierung und ihrer
+SQL-Übersetzung. Man ändert nur, was man ändern will:
 
 ```csharp
-.ReplaceFunction(BuiltinFunctions.ToLower with { Sql = "lower({text})" })
-.ReplaceFunction(BuiltinFunctions.Trim)
-.ReplaceFunction(BuiltinFunctions.Trim with
-{
-    Implementation = FunctionImplementation.Sync(i => i.Get<string>("text")?.Trim()),
-    Sql = "btrim({text}, E' \\t\\n')",
-})
+.ReplaceFunction("tolower", f => f.Sql("lower({text})"))
+.ReplaceFunction("trim", f => f.WithoutSql())
+.ReplaceFunction("trim", f => f
+    .Implementation(i => i.Get<string>("text")?.Trim())
+    .Sql("btrim({text}, E' \\t\\n')"))
 ```
 
-- Wer eine eingebaute Definition übergibt, behält deren C#-Implementierung und ändert nur das SQL. Das
-  passt, wenn sich die Bedeutung nicht ändert, etwa für einen Index oder eine Datenbank, der eine
-  Funktion fehlt.
-- Wer die Bedeutung ändert, muss C# und SQL gemeinsam ändern.
-- Ohne `Sql` läuft die ersetzte Funktion im Speicher. Die alte Übersetzung wird nie übernommen.
+- Eine neue `Implementation` verwirft die geerbte SQL-Übersetzung, weil sich damit die Bedeutung ändern
+  kann. Wer beides will, gibt danach `.Sql(…)` an.
+- `.WithoutSql()` lässt die Funktion im Speicher laufen.
 - Aggregationen (`count`, `sum`, `avg`, `min`, `max`, `dcount`) lassen sich nicht ersetzen.
 
 Die eingebauten Übersetzungen der Dialekte nutzen dieselben Vorlagen und dieselbe Code-Form.

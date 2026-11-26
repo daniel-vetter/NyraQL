@@ -29,6 +29,30 @@ namespace MyKusto
             return this;
         }
 
+        public QueryEngineBuilder AddTable(string name, Action<TableBuilder> configure)
+        {
+            var table = new TableBuilder(name);
+            configure(table);
+            return AddTable(name, table.Build());
+        }
+
+        public QueryEngineBuilder AddFunction(string name, Action<FunctionBuilder> configure)
+        {
+            var function = new FunctionBuilder(new FunctionDefinition { Name = name });
+            configure(function);
+            return AddFunction(function.Build());
+        }
+
+        public QueryEngineBuilder ReplaceFunction(string name, Action<FunctionBuilder> configure)
+        {
+            var builtin = BuiltinFunctions.All.FirstOrDefault(f => f.Name == name)
+                ?? throw new ArgumentException($"'{name}' is not a built-in function; add it with AddFunction", nameof(name));
+            var inherited = _dialect.Functions.TryGetValue(builtin, out var translate) ? SqlTranslation.Code(translate) : null;
+            var function = new FunctionBuilder(builtin with { Sql = inherited }, inheritedSql: inherited != null);
+            configure(function);
+            return ReplaceFunction(function.Build());
+        }
+
         public QueryEngineBuilder AddFunction(FunctionDefinition function)
         {
             EnsureNew(function);

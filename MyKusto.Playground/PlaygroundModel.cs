@@ -22,39 +22,6 @@ namespace MyKusto.Playground
             new ColumnDefinition("purpose", DataType.String),
             new ColumnDefinition("category", DataType.String),
         ]);
-        private static readonly FunctionDefinition[] Functions =
-        [
-                new FunctionDefinition
-                {
-                    Name = "renderBarChart",
-                    Parameters = [
-                        new ParameterDefinition("title", DataType.String, IsRequired: false, Description: "Überschrift über dem Diagramm."),
-                    ],
-                    ReturnType = DataType.Opaque("Chart"),
-                    HasTableInput = true,
-                    Description = "Zeigt das Ergebnis der Query als Balkendiagramm an: die erste Text- oder Datumsspalte als Beschriftung, die erste Zahlenspalte als Balkenlänge.",
-                    Implementation = RenderBarChartAsync,
-                    Validate = ValidateBarChart,
-                },
-                new FunctionDefinition
-                {
-                    Name = "isSuspicious",
-                    Parameters = [
-                        new ParameterDefinition("text", DataType.String, Description: "Der Verwendungszweck, der geprüft wird."),
-                    ],
-                    ReturnType = DataType.Bool,
-                    Description = "Prüft asynchron (simulierter Dienstaufruf), ob ein Verwendungszweck verdächtig aussieht.",
-                    Implementation = IsSuspiciousAsync,
-                },
-                new FunctionDefinition
-                {
-                    Name = "dedupe",
-                    ReturnTypeOf = c => c.InputType,
-                    HasTableInput = true,
-                    Description = "Entfernt doppelte Zeilen.",
-                    Implementation = FunctionImplementation.Sync(i => i.Table with { Rows = i.Table.Rows.DistinctBy(r => string.Join("\u0001", r)) }),
-                },
-        ];
         public static readonly IReadOnlyDictionary<string, object?> ParameterValues = new Dictionary<string, object?>
         {
             ["minAmount"] = 100m,
@@ -97,43 +64,39 @@ namespace MyKusto.Playground
 
         public static TableStream GetData(TableDefinition table) => Data[table.Name].ToStream();
 
-        private static QueryEngineBuilder Configure(SqlDialect dialect)
-        {
-            var builder = QueryEngine.Create(dialect)
-                .AddTable("transactions", new SqlTableSource
-                {
-                    Table = "tbl_buchungen",
-                    Columns =
-                    [
-                        new SqlColumn { Name = "amount", Type = DataType.Decimal, SqlName = "betrag" },
-                        new SqlColumn { Name = "purpose", Type = DataType.String, SqlName = "zweck" },
-                        new SqlColumn { Name = "bookedAt", Type = DataType.DateTime, SqlName = "gebucht_am" },
-                    ],
-                })
-                .AddTable("users", new SqlTableSource
-                {
-                    Table = "benutzer",
-                    Columns =
-                    [
-                        new SqlColumn { Name = "name", Type = DataType.String },
-                        new SqlColumn { Name = "email", Type = DataType.String, SqlName = "e_mail" },
-                    ],
-                })
-                .AddTable("categories", new SqlTableSource
-                {
-                    Table = "kategorien",
-                    Columns =
-                    [
-                        new SqlColumn { Name = "purpose", Type = DataType.String, SqlName = "zweck" },
-                        new SqlColumn { Name = "category", Type = DataType.String, SqlName = "kategorie" },
-                    ],
-                })
-                .AddParameter("minAmount", DataType.Decimal, "Mindestbetrag, den die Anwendung vorgibt.")
-                .AddParameter("since", DataType.DateTime, "Beginn des Zeitraums, den die Anwendung vorgibt.");
-            foreach (var function in Functions)
-                builder.AddFunction(function);
-            return builder;
-        }
+        private static QueryEngineBuilder Configure(SqlDialect dialect) => QueryEngine.Create(dialect)
+            .AddTable("transactions", t => t
+                .FromTable("tbl_buchungen")
+                .Column("amount", DataType.Decimal, sqlName: "betrag")
+                .Column("purpose", DataType.String, sqlName: "zweck")
+                .Column("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
+            .AddTable("users", t => t
+                .FromTable("benutzer")
+                .Column("name", DataType.String)
+                .Column("email", DataType.String, sqlName: "e_mail"))
+            .AddTable("categories", t => t
+                .FromTable("kategorien")
+                .Column("purpose", DataType.String, sqlName: "zweck")
+                .Column("category", DataType.String, sqlName: "kategorie"))
+            .AddFunction("renderBarChart", f => f
+                .Description("Zeigt das Ergebnis der Query als Balkendiagramm an: die erste Text- oder Datumsspalte als Beschriftung, die erste Zahlenspalte als Balkenlänge.")
+                .TableInput()
+                .Parameter("title", DataType.String, isRequired: false, description: "Überschrift über dem Diagramm.")
+                .Returns(DataType.Opaque("Chart"))
+                .Validate(ValidateBarChart)
+                .Implementation(RenderBarChartAsync))
+            .AddFunction("isSuspicious", f => f
+                .Description("Prüft asynchron (simulierter Dienstaufruf), ob ein Verwendungszweck verdächtig aussieht.")
+                .Parameter("text", DataType.String, description: "Der Verwendungszweck, der geprüft wird.")
+                .Returns(DataType.Bool)
+                .Implementation(IsSuspiciousAsync))
+            .AddFunction("dedupe", f => f
+                .Description("Entfernt doppelte Zeilen.")
+                .TableInput()
+                .Returns(c => c.InputType)
+                .Implementation(i => i.Table with { Rows = i.Table.Rows.DistinctBy(r => string.Join("\u0001", r)) }))
+            .AddParameter("minAmount", DataType.Decimal, "Mindestbetrag, den die Anwendung vorgibt.")
+            .AddParameter("since", DataType.DateTime, "Beginn des Zeitraums, den die Anwendung vorgibt.");
 
         private static async ValueTask<object?> IsSuspiciousAsync(FunctionInvocation invocation)
         {
