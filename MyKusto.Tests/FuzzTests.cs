@@ -17,7 +17,7 @@ namespace MyKusto.Tests
         [
             "transactions", "users", "amount", "purpose", "bookedAt", "name", "x", "|", "where", "project", "extend", "summarize", "by",
             "sort", "asc", "desc", "take", "and", "or", "not", "contains", "startswith", "endswith", "(", ")", ",", ":", "=", "==", "!=",
-            "=~", "!~", "<", "<=", ">", ">=", "+", "-", "*", "/", "%", "1", "2.5", "90d", "1.5h", "\"a\"", "'b'", "\"", "datetime(",
+            "=~", "!~", "<", "<=", ">", ">=", "+", "-", "*", "/", "%", "1", "2.5", "90d", "1.5h", "99999999999999999999", "9223372036854775807", "99999999999999999d", "0.000000000000000000000000001ms", "\"a\"", "'b'", "\"", "datetime(",
             "2026-01-01", "strlen(", "substring(", "ago(", "now()", "count()", "sum(", "value:", "text:", "start:", "render(", "dedupe()",
             "// c\n", "\n", " ", "  ",
         ];

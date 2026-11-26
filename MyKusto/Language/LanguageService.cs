@@ -205,8 +205,8 @@ namespace MyKusto
                 case WhereOperatorNode or ProjectOperatorNode or ExtendOperatorNode or SortOperatorNode or TakeOperatorNode or SummarizeOperatorNode or SortKeyNode or DateTimeLiteralExpressionNode
                     when QueryOperatorDocs.TryGetValue(token.Text, out var queryDoc) || KeywordDocs.TryGetValue(token.Text, out queryDoc):
                     return $"**{token.Text}**\n\n{queryDoc}";
-                case TimeSpanLiteralExpressionNode:
-                    return $"**{token.Text}**: timespan ({Literals.ParseTimeSpan(token.Text).ToString("c", System.Globalization.CultureInfo.InvariantCulture)})";
+                case TimeSpanLiteralExpressionNode when Literals.TryParseTimeSpan(token.Text, out var span):
+                    return $"**{token.Text}**: timespan ({span.ToString("c", System.Globalization.CultureInfo.InvariantCulture)})";
                 case NotExpressionNode or BinaryExpressionNode:
                     return OperatorDocs.TryGetValue(token.Text, out var operatorDoc) ? $"**{token.Text}**\n\n{operatorDoc}" : null;
                 default:

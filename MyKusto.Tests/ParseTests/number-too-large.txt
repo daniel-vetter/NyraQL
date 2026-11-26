@@ -1,3 +1,13 @@
 T | where x > 99999999999999999999 and y < 99999999999999999d
 ---
-x
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (WhereOperatorNode "where"
+      (AndExpressionNode
+        (GreaterThanExpressionNode
+          (NameReferenceNode "x") ">"
+          (NumberLiteralExpressionNode "99999999999999999999" !"Number is too large")) "and"
+        (LessThanExpressionNode
+          (NameReferenceNode "y") "<"
+          (TimeSpanLiteralExpressionNode "99999999999999999d" !"Time span is too large"))))) "")

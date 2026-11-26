@@ -45,10 +45,9 @@ namespace MyKusto
                 || !decimal.TryParse(text[..unitStart], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount))
                 return false;
 
-            var total = amount * ticks;
-            if (total > TimeSpan.MaxValue.Ticks)
+            if (amount > TimeSpan.MaxValue.Ticks / (decimal)ticks)
                 return false;
-            value = TimeSpan.FromTicks((long)total);
+            value = TimeSpan.FromTicks((long)(amount * ticks));
             return true;
         }
 
