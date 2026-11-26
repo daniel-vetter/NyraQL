@@ -5,13 +5,20 @@ await using var connection = await SampleDatabase.CreateAsync();
 
 var net = new FunctionDefinition("net", [new ParameterDefinition("value", DataType.Decimal)], DataType.Decimal,
     Description: "Betrag ohne 19 % Umsatzsteuer.",
-    Implementation: FunctionImplementation.Sync(i => i.Get<decimal?>("value") / 1.19m));
+    Implementation: FunctionImplementation.Sync(i => i.Get<decimal?>("value") / 1.19m))
+{
+    Sql = "({value} / 1.19)",
+};
 
 var engine = QueryEngine.Create(SqlDialect.Detect(connection))
     .AddTable("transactions",
-        [new ColumnDefinition("amount", DataType.Decimal), new ColumnDefinition("purpose", DataType.String), new ColumnDefinition("bookedAt", DataType.DateTime)],
+        [
+            new ColumnDefinition("amount", DataType.Decimal),
+            new ColumnDefinition("purpose", DataType.String),
+            new ColumnDefinition("bookedAt", DataType.DateTime)
+        ],
         new SqlTableSource("SELECT betrag AS amount, zweck AS purpose, gebucht_am AS bookedAt FROM buchungen WHERE mandant = {tenant}"))
-    .AddFunction(net, sql: "({value} / 1.19)")
+    .AddFunction(net)
     .RequireContext()
     .Build();
 

@@ -31,7 +31,7 @@ namespace MyKusto.Tests
         public async Task TestTemplateRunsInSql()
         {
             const string code = "transactions | where half(amount) > 100 | summarize n = count(), total = sum(value: half(amount))";
-            var withSql = Configure().AddFunction(Half, sql: "({value} / 2)").Build();
+            var withSql = Configure().AddFunction(Half with { Sql = "({value} / 2)" }).Build();
             var withoutSql = Configure().AddFunction(Half).Build();
 
             Assert.Empty(withSql.Prepare(code).Plan!.InMemoryStages);
@@ -44,7 +44,7 @@ namespace MyKusto.Tests
         public async Task TestCodeTranslationHandlesOptionalArguments()
         {
             const string code = "transactions | where purpose == \"abo\" | project a = shout(text: purpose), b = shout(text: purpose, suffix: \"?\")";
-            var engine = Configure().AddFunction(Shout, sql: c => $"({c["text"]} || {c.Or("suffix", "'!'")})").Build();
+            var engine = Configure().AddFunction(Shout with { Sql = SqlTranslation.Code(c => $"({c["text"]} || {c.Or("suffix", "'!'")})") }).Build();
 
             Assert.Empty(engine.Prepare(code).Plan!.InMemoryStages);
             Assert.Equal("a | b\n\"abo!\" | \"abo?\"", await RunAsync(engine, code));
@@ -53,7 +53,7 @@ namespace MyKusto.Tests
         [Fact]
         public void TestReplacedBuiltinUsesNewSql()
         {
-            var engine = Configure().ReplaceFunction(BuiltinFunctions.ToUpper, sql: "upper({text})").Build();
+            var engine = Configure().ReplaceFunction(BuiltinFunctions.ToUpper with { Sql = "upper({text})" }).Build();
             var query = engine.Prepare("transactions | project p = toupper(purpose)");
 
             Assert.Empty(query.Plan!.InMemoryStages);
@@ -81,8 +81,8 @@ namespace MyKusto.Tests
             Assert.Throws<ArgumentException>(() => Configure().ReplaceFunction(BuiltinFunctions.Sum).Build());
             Assert.Throws<ArgumentException>(() => Configure().ReplaceFunction(Half).Build());
             Assert.Throws<ArgumentException>(() => Configure().AddFunction(BuiltinFunctions.Strlen with { Description = "x" }).Build());
-            Assert.Throws<ArgumentException>(() => Configure().AddFunction(Half, sql: "({amount} / 2)"));
-            Assert.Throws<ArgumentException>(() => Configure().AddFunction(Shout, sql: "({text} || {suffix})"));
+            Assert.Throws<ArgumentException>(() => Configure().AddFunction(Half with { Sql = "({amount} / 2)" }));
+            Assert.Throws<ArgumentException>(() => Configure().AddFunction(Shout with { Sql = "({text} || {suffix})" }));
             Assert.Throws<ArgumentException>(() => Configure().AddFunction(Half).AddFunction(Half));
         }
     }

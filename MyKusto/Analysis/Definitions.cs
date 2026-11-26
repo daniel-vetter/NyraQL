@@ -15,6 +15,7 @@ namespace MyKusto
         }
 
         public Func<ReturnTypeContext, string?>? Validate { get; init; }
+        public SqlTranslation? Sql { get; init; }
     }
 
     public sealed record QueryParameterDefinition(string Name, ScalarType Type, string? Description = null);

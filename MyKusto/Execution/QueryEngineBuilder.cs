@@ -27,40 +27,32 @@ namespace MyKusto
             return this;
         }
 
-        public QueryEngineBuilder AddFunction(FunctionDefinition function, string? sql = null) =>
-            AddFunction(function, sql == null ? null : Template(function, sql));
-
-        public QueryEngineBuilder AddFunction(FunctionDefinition function, Func<SqlCall, string>? sql)
+        public QueryEngineBuilder AddFunction(FunctionDefinition function)
         {
-            if (_functions.Concat(_replacements).Any(f => f.Name == function.Name))
-                throw new ArgumentException($"Function '{function.Name}' is already defined", nameof(function));
+            EnsureNew(function);
             _functions.Add(function);
-            SetTranslation(function, sql);
+            SetTranslation(function);
             return this;
         }
 
-        public QueryEngineBuilder ReplaceFunction(FunctionDefinition function, string? sql = null) =>
-            ReplaceFunction(function, sql == null ? null : Template(function, sql));
+        public QueryEngineBuilder ReplaceFunction(FunctionDefinition function)
+        {
+            EnsureNew(function);
+            _replacements.Add(function);
+            SetTranslation(function);
+            return this;
+        }
 
-        public QueryEngineBuilder ReplaceFunction(FunctionDefinition function, Func<SqlCall, string>? sql)
+        private void EnsureNew(FunctionDefinition function)
         {
             if (_functions.Concat(_replacements).Any(f => f.Name == function.Name))
                 throw new ArgumentException($"Function '{function.Name}' is already defined", nameof(function));
-            _replacements.Add(function);
-            SetTranslation(function, sql);
-            return this;
         }
 
-        private static Func<SqlCall, string> Template(FunctionDefinition function, string sql)
+        private void SetTranslation(FunctionDefinition function)
         {
-            SqlTemplate.ValidateTranslation(sql, function);
-            return SqlTemplate.Translation(sql);
-        }
-
-        private void SetTranslation(FunctionDefinition function, Func<SqlCall, string>? sql)
-        {
-            if (sql != null)
-                _translations[function.Name] = sql;
+            if (function.Sql != null)
+                _translations[function.Name] = function.Sql.Compile(function);
         }
 
         public QueryEngineBuilder AddParameter(string name, ScalarType type, string? description = null)

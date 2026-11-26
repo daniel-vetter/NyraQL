@@ -70,15 +70,27 @@ Signaturhilfe und Hervorhebung. Eine Datenbank braucht er dafür nicht.
 
 ## Funktionen
 
-Jede Funktion hat eine C#-Implementierung. Optional kommt eine Übersetzung nach SQL dazu. Dann kann der
-Teil der Abfrage, in dem sie vorkommt, in der Datenbank laufen. Ohne Übersetzung läuft er im Speicher.
+Jede Funktion hat eine C#-Implementierung. Optional kommt mit `Sql` eine Übersetzung nach SQL dazu.
+Dann kann der Teil der Abfrage, in dem sie vorkommt, in der Datenbank laufen. Ohne Übersetzung läuft er im
+Speicher.
 
 ```csharp
-.AddFunction(isSuspicious, sql: "({text} ~* 'casino|lotto|wette')")
-.AddFunction(shout, sql: c => $"({c["text"]} || {c.Or("suffix", "'!'")})")
-.AddFunction(renderBarChart)
+var isSuspicious = new FunctionDefinition("isSuspicious", [new ParameterDefinition("text", DataType.String)], DataType.Bool,
+    Implementation: FunctionImplementation.Sync(i => Suspicious.IsMatch(i.Get<string>("text") ?? "")))
+{
+    Sql = "({text} ~* 'casino|lotto|wette')",
+};
+
+var shout = new FunctionDefinition("shout", …)
+{
+    Sql = SqlTranslation.Code(c => $"({c["text"]} || {c.Or("suffix", "'!'")})"),
+};
+
+builder.AddFunction(isSuspicious).AddFunction(shout).AddFunction(renderBarChart);
 ```
 
+- `Sql` gilt für die Datenbank, mit der die Engine arbeitet. Wer mehrere Dialekte bedient, setzt es pro
+  Engine mit `with { Sql = … }`.
 - In einer Vorlage stehen `{name}` für die bereits übersetzten Argumente. Unbekannte Namen und optionale
   Parameter sind beim Bauen ein Fehler. Für optionale Argumente oder typabhängiges SQL nimmt man die
   Code-Form mit `SqlCall`.
@@ -90,17 +102,20 @@ Teil der Abfrage, in dem sie vorkommt, in der Datenbank laufen. Ohne Übersetzun
 `ReplaceFunction` ersetzt eine eingebaute Funktion samt Implementierung und SQL:
 
 ```csharp
-.ReplaceFunction(BuiltinFunctions.ToLower, sql: "lower({text})")
+.ReplaceFunction(BuiltinFunctions.ToLower with { Sql = "lower({text})" })
 .ReplaceFunction(BuiltinFunctions.Trim)
-.ReplaceFunction(BuiltinFunctions.Trim with { Implementation = FunctionImplementation.Sync(i => i.Get<string>("text")?.Trim()) },
-    sql: "btrim({text}, E' \\t\\n')")
+.ReplaceFunction(BuiltinFunctions.Trim with
+{
+    Implementation = FunctionImplementation.Sync(i => i.Get<string>("text")?.Trim()),
+    Sql = "btrim({text}, E' \\t\\n')",
+})
 ```
 
 - Wer eine eingebaute Definition übergibt, behält deren C#-Implementierung und ändert nur das SQL. Das
   passt, wenn sich die Bedeutung nicht ändert, etwa für einen Index oder eine Datenbank, der eine
   Funktion fehlt.
 - Wer die Bedeutung ändert, muss C# und SQL gemeinsam ändern.
-- Ohne `sql:` läuft die ersetzte Funktion im Speicher. Die alte Übersetzung wird nie übernommen.
+- Ohne `Sql` läuft die ersetzte Funktion im Speicher. Die alte Übersetzung wird nie übernommen.
 - Aggregationen (`count`, `sum`, `avg`, `min`, `max`, `dcount`) lassen sich nicht ersetzen.
 
 Die eingebauten Übersetzungen der Dialekte nutzen dieselben Vorlagen und dieselbe Code-Form.
