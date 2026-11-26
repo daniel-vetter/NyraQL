@@ -39,7 +39,6 @@ header {
     color: #a11b1b;
 }
 
-textarea,
 pre {
     flex: 1;
     margin: 0;
@@ -53,9 +52,13 @@ pre {
     box-sizing: border-box;
 }
 
-textarea {
-    resize: none;
-    tab-size: 4;
+.editor {
+    flex: 1;
+    min-height: 0;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    overflow: hidden;
+    padding-top: 0.5rem;
 }
 
 pre {

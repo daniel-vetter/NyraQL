@@ -1,6 +1,7 @@
 ﻿@page "/"
 @rendermode InteractiveServer
-@implements IDisposable
+@implements IAsyncDisposable
+@inject IJSRuntime JS
 @using MyKusto
 @using MyKusto.Playground
 
@@ -9,7 +10,7 @@
 <div class="playground">
     <section class="pane">
         <header>Code</header>
-        <textarea spellcheck="false" @bind="Code" @bind:event="oninput" @bind:after="ExecuteAsync"></textarea>
+        <div class="editor" @ref="_editorElement"></div>
         <header class="problems-header">
             Fehler
             <span class="status @(Problems.Count == 0 ? "ok" : "fail")">@Problems.Count</span>
@@ -100,15 +101,10 @@
 @code {
     private string _code = "transactions\n| extend len = strlen(text: purpose), suspicious = isSuspicious(text: purpose)\n| where amount > 100 and not suspicious\n| where len > 3\n| project amount, purpose, suspicious";
 
-    private string Code
-    {
-        get => _code;
-        set
-        {
-            _code = value;
-            Update();
-        }
-    }
+    private ElementReference _editorElement;
+    private DotNetObjectReference<Home>? _self;
+    private IJSObjectReference? _editorModule;
+    private IJSObjectReference? _editor;
 
     private IReadOnlyList<TreeSegment> Tree { get; set; } = [];
     private bool RoundtripOk { get; set; }
@@ -126,7 +122,65 @@
         await ExecuteAsync();
     }
 
-    public void Dispose() => _execution?.Cancel();
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        _self = DotNetObjectReference.Create(this);
+        try
+        {
+            _editorModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/mykusto-editor.js");
+            _editor = await _editorModule.InvokeAsync<IJSObjectReference>("create", _editorElement, _self, _code);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _execution?.Cancel();
+        try
+        {
+            if (_editor != null)
+                await _editor.InvokeVoidAsync("dispose");
+            if (_editorModule != null)
+                await _editorModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        _self?.Dispose();
+    }
+
+    [JSInvokable]
+    public IReadOnlyList<LanguageDiagnostic> OnCodeChanged(string code)
+    {
+        if (code != _code)
+        {
+            _code = code;
+            Update();
+            StateHasChanged();
+            _ = ExecuteAndRenderAsync();
+        }
+        return PlaygroundModel.Language.GetDiagnostics(code);
+    }
+
+    [JSInvokable]
+    public IReadOnlyList<CompletionItem> GetCompletions(string code, int offset) => PlaygroundModel.Language.GetCompletions(code, offset);
+
+    [JSInvokable]
+    public HoverInfo? GetHover(string code, int offset) => PlaygroundModel.Language.GetHover(code, offset);
+
+    [JSInvokable]
+    public IReadOnlyList<SemanticToken> GetSemanticTokens(string code) => PlaygroundModel.Language.GetSemanticTokens(code);
+
+    private async Task ExecuteAndRenderAsync()
+    {
+        await ExecuteAsync();
+        await InvokeAsync(StateHasChanged);
+    }
 
     private void Update()
     {

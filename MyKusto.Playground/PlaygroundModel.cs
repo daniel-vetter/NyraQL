@@ -47,6 +47,7 @@ namespace MyKusto.Playground
             ]),
         ]);
         public static readonly QueryEngine Engine = new(Model, Mapping);
+        public static readonly LanguageService Language = new(Model);
         private static readonly Dictionary<string, TableData> Data = new()
         {
             ["transactions"] = new(Transactions.Columns,
