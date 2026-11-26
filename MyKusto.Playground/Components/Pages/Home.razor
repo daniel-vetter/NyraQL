@@ -1,6 +1,7 @@
 ﻿@page "/"
 @rendermode InteractiveServer
 @using MyKusto
+@using MyKusto.Playground
 
 <PageTitle>MyKusto Playground</PageTitle>
 
@@ -30,65 +31,73 @@
         </header>
         <pre>@foreach (var segment in Tree){<span class="@CssClass(segment.Kind)">@segment.Text</span>}</pre>
     </section>
-    <section class="pane">
+    <section class="pane execution">
         <header>
-            SQL (Postgres)
-            @if (SqlMessage != null)
-            {
-                <span class="status fail">nicht übersetzt</span>
-            }
+            Ausführung
+            <span class="badge sql">SQL</span>
+            <span class="badge memory">In-Memory</span>
         </header>
-        @if (SqlMessage != null)
+        @if (Query?.Plan is { } plan)
         {
-            <pre class="sql-message">@SqlMessage</pre>
+            <ol class="stages">
+                @for (var i = 0; i < plan.Plan.Stages.Count; i++)
+                {
+                    var stage = plan.Plan.Stages[i];
+                    var inSql = i < plan.SqlStageCount;
+                    <li class="stage @(inSql ? "sql" : "memory")">
+                        <span class="badge @(inSql ? "sql" : "memory")">@(inSql ? "SQL" : "In-Memory")</span>
+                        <code>@PlanWriter.WriteStageText(stage)</code>
+                        <div class="columns">@ColumnsText(stage)</div>
+                    </li>
+                }
+            </ol>
+            <h3>SQL <span class="hint">läuft in Postgres</span></h3>
+            <pre class="sql">@Sql</pre>
+            <h3>Ergebnis <span class="hint">Beispieldaten, SQL-Teil hier in-memory nachgestellt</span></h3>
+            @switch (Result)
+            {
+                case TableData table:
+                    <div class="result">
+                        <table>
+                            <thead><tr>@foreach (var column in table.Columns){<th>@column.Name</th>}</tr></thead>
+                            <tbody>
+                                @foreach (var row in table.Rows)
+                                {
+                                    <tr>@foreach (var value in row){<td class="@(value == null ? "null" : "")">@ResultWriter.FormatValue(value)</td>}</tr>
+                                }
+                            </tbody>
+                        </table>
+                        <div class="row-count">@table.Rows.Count Zeilen</div>
+                    </div>
+                    break;
+                case ChartResult chart:
+                    <div class="chart">
+                        <div class="chart-title">@chart.Title</div>
+                        @{ var max = chart.Bars.Count == 0 ? 1 : Math.Max(1, chart.Bars.Max(b => b.Value)); }
+                        @foreach (var bar in chart.Bars)
+                        {
+                            <div class="bar-row">
+                                <span class="bar-label">@bar.Label</span>
+                                <span class="bar" style="width: @((bar.Value / max * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span>
+                                <span class="bar-value">@bar.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)</span>
+                            </div>
+                        }
+                    </div>
+                    break;
+                default:
+                    <pre class="sql-message">@ResultError</pre>
+                    break;
+            }
         }
         else
         {
-            <pre class="sql">@Sql</pre>
+            <pre class="sql-message">@(Query?.Diagnostics.Count > 0 ? "Die Query enthält Fehler." : Query?.Error)</pre>
         }
     </section>
 </div>
 
 @code {
-    private static readonly LanguageModel Model = new(
-        tables:
-        [
-            new TableDefinition("transactions",
-            [
-                new ColumnDefinition("amount", ScalarType.Decimal),
-                new ColumnDefinition("purpose", ScalarType.String),
-                new ColumnDefinition("bookedAt", ScalarType.DateTime),
-            ]),
-            new TableDefinition("users",
-            [
-                new ColumnDefinition("name", ScalarType.String),
-                new ColumnDefinition("email", ScalarType.String),
-            ]),
-        ],
-        functions:
-        [
-            new FunctionDefinition("renderBarChart",
-            [
-                new ParameterDefinition("title", ScalarType.String, IsRequired: false, Description: "Überschrift über dem Diagramm."),
-            ], DataType.Opaque("Chart"), HasTableInput: true, Description: "Zeigt das Ergebnis der Query als Balkendiagramm an."),
-        ]);
-
-    private static readonly SqlMapping Mapping = new(
-    [
-        new TableMapping("transactions", "tbl_buchungen",
-        [
-            new ColumnMapping("amount", "betrag"),
-            new ColumnMapping("purpose", "zweck"),
-            new ColumnMapping("bookedAt", "gebucht_am"),
-        ]),
-        new TableMapping("users", "benutzer",
-        [
-            new ColumnMapping("name", "name"),
-            new ColumnMapping("email", "e_mail"),
-        ]),
-    ]);
-
-    private string _code = "transactions\n| where not purpose contains \"x\" // Kommentar\n| extend len = strlen(text: purpose)\n| where len > 3 and amount > 100\n| project amount, purpose";
+    private string _code = "transactions\n| extend len = strlen(text: purpose), suspicious = isSuspicious(text: purpose)\n| where amount > 100 and not suspicious\n| where len > 3\n| project amount, purpose, suspicious";
 
     private string Code
     {
@@ -103,49 +112,57 @@
     private IReadOnlyList<TreeSegment> Tree { get; set; } = [];
     private bool RoundtripOk { get; set; }
     private IReadOnlyList<(string Location, string Message)> Problems { get; set; } = [];
+    private PreparedQuery? Query { get; set; }
     private string Sql { get; set; } = "";
-    private string? SqlMessage { get; set; }
+    private object? Result { get; set; }
+    private string? ResultError { get; set; }
 
     protected override void OnInitialized() => Update();
 
     private void Update()
     {
-        var document = Parser.Parse(_code);
-        var index = SyntaxIndex.Build(document);
-        Tree = TreeWriter.WriteSegments(document);
+        Query = PlaygroundModel.Engine.Prepare(_code);
+        var index = Query.Context.Index;
+        Tree = TreeWriter.WriteSegments(Query.Context.Document);
         RoundtripOk = index.Text == _code;
-        var context = new AnalysisContext(document, index, Model);
-        Problems = SemanticAnalyzer.Analyze(context)
+        Problems = Query.Diagnostics
             .Select(d =>
             {
                 var position = index.GetLinePosition(index.GetSpan(d.Node).Start);
                 return ($"{position.Line + 1}:{position.Character + 1}", d.Message);
             })
             .ToList();
-        UpdateSql(context);
-    }
 
-    private void UpdateSql(AnalysisContext context)
-    {
         Sql = "";
-        SqlMessage = null;
-        if (Problems.Count > 0)
+        Result = null;
+        ResultError = null;
+        if (Query.Sql is { } sql)
         {
-            SqlMessage = "Die Query enthält Fehler.";
-            return;
+            var parameters = sql.Parameters.Select((p, i) => $"-- ${i + 1} = {ResultWriter.FormatValue(p)}");
+            Sql = string.Join("\n", [sql.Sql, .. parameters]);
         }
+
+        if (!Query.CanExecute)
+            return;
 
         try
         {
-            var query = PostgresEmitter.Emit(context, Mapping);
-            var parameters = query.Parameters.Select((p, i) => $"-- ${i + 1} = {p}");
-            Sql = string.Join("\n", [query.Sql, .. parameters]);
+            Result = PlaygroundModel.Engine.ExecuteInMemory(Query, PlaygroundModel.GetData);
+            if (Result is not TableData and not ChartResult)
+                ResultError = ResultWriter.Write(Result);
         }
-        catch (NotSupportedException e)
+        catch (Exception e)
         {
-            SqlMessage = e.Message;
+            ResultError = "Fehler bei der Ausführung: " + e.Message;
         }
     }
+
+    private static string ColumnsText(PlanStage stage) => stage switch
+    {
+        { Columns: { } columns } => string.Join(", ", columns.Select(c => $"{c.Name}: {c.Type.ToString().ToLowerInvariant()}")),
+        FunctionStage { OutputType: { } type } => Types.GetDisplayName(type),
+        _ => "unbekannt",
+    };
 
     private static string CssClass(TreeSegmentKind kind) => kind switch
     {

@@ -1,6 +1,6 @@
 .playground {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
     gap: 1rem;
     height: 100vh;
     padding: 1rem;
@@ -115,4 +115,164 @@ pre {
 .sql-message {
     color: #8a8a8a;
     white-space: pre-wrap;
+}
+
+.execution {
+    overflow: auto;
+}
+
+.execution > * {
+    flex-shrink: 0;
+}
+
+.execution pre {
+    flex: none;
+}
+
+.execution h3 {
+    font-size: 0.95rem;
+    margin: 1rem 0 0.5rem;
+}
+
+.hint {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: #8a8a8a;
+    margin-left: 0.4rem;
+}
+
+.badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.1rem 0.45rem;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+.badge.sql {
+    background: #ddf4ff;
+    color: #0550ae;
+}
+
+.badge.memory {
+    background: #fff1d6;
+    color: #8a4b00;
+}
+
+.stages {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.stage {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 0.5rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
+    border-left: 4px solid;
+}
+
+.stage.sql {
+    background: #f3f9ff;
+    border-color: #54aeff;
+}
+
+.stage.memory {
+    background: #fffaf0;
+    border-color: #f0a030;
+}
+
+.stage code {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.stage .columns {
+    grid-column: 2;
+    font-size: 11px;
+    color: #8a8a8a;
+    font-family: Consolas, "Cascadia Code", monospace;
+    overflow-wrap: anywhere;
+}
+
+.result {
+    overflow: auto;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+.result table {
+    border-collapse: collapse;
+    width: 100%;
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 13px;
+}
+
+.result th,
+.result td {
+    text-align: left;
+    padding: 0.25rem 0.6rem;
+    border-bottom: 1px solid #eee;
+    white-space: nowrap;
+}
+
+.result th {
+    background: #f7f7f7;
+    font-weight: 600;
+}
+
+.result td.null {
+    color: #8a8a8a;
+    font-style: italic;
+}
+
+.row-count {
+    font-size: 11px;
+    color: #8a8a8a;
+    padding: 0.3rem 0.6rem;
+}
+
+.chart {
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 0.75rem;
+}
+
+.chart-title {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.bar-row {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr) 4rem;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 13px;
+    margin: 0.2rem 0;
+}
+
+.bar-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bar {
+    height: 0.9rem;
+    background: #f0a030;
+    border-radius: 3px;
+}
+
+.bar-value {
+    text-align: right;
+    font-family: Consolas, "Cascadia Code", monospace;
 }
