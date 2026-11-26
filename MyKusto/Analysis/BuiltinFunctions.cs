@@ -2,8 +2,10 @@ using System.Text;
 
 namespace MyKusto
 {
+    /// <summary>Die Definitionen der eingebauten Funktionen.</summary>
     public static class BuiltinFunctions
     {
+        /// <summary>Die eingebaute Funktion <c>strlen</c>: Liefert die Anzahl der Zeichen eines Texts.</summary>
         public static readonly FunctionDefinition Strlen = new()
         {
             Name = "strlen",
@@ -14,6 +16,7 @@ namespace MyKusto
             Description = "Liefert die Anzahl der Zeichen eines Texts.",
             Implementation = FunctionImplementation.Sync(StrlenImplementation),
         };
+        /// <summary>Die eingebaute Funktion <c>substring</c>: Schneidet einen Teil aus einem Text aus.</summary>
         public static readonly FunctionDefinition Substring = new()
         {
             Name = "substring",
@@ -26,6 +29,7 @@ namespace MyKusto
             Description = "Schneidet einen Teil aus einem Text aus.",
             Implementation = FunctionImplementation.Sync(SubstringImplementation),
         };
+        /// <summary>Die eingebaute Funktion <c>now</c>: Liefert den aktuellen Zeitpunkt in UTC.</summary>
         public static readonly FunctionDefinition Now = new()
         {
             Name = "now",
@@ -33,6 +37,7 @@ namespace MyKusto
             Description = "Liefert den aktuellen Zeitpunkt in UTC.",
             Implementation = FunctionImplementation.Sync(_ => UtcNow()),
         };
+        /// <summary>Die eingebaute Funktion <c>ago</c>: Liefert den Zeitpunkt, der die angegebene Zeitspanne vor jetzt (UTC) liegt.</summary>
         public static readonly FunctionDefinition Ago = new()
         {
             Name = "ago",
@@ -43,6 +48,7 @@ namespace MyKusto
             Description = "Liefert den Zeitpunkt, der die angegebene Zeitspanne vor jetzt (UTC) liegt.",
             Implementation = FunctionImplementation.Sync(i => i.Arguments.GetValueOrDefault("value") is TimeSpan span ? UtcNow() - span : null),
         };
+        /// <summary>Die eingebaute Funktion <c>count</c>: Zählt die Zeilen der Gruppe.</summary>
         public static readonly FunctionDefinition Count = new()
         {
             Name = "count",
@@ -50,6 +56,7 @@ namespace MyKusto
             Description = "Zählt die Zeilen der Gruppe.",
             IsAggregate = true,
         };
+        /// <summary>Die eingebaute Funktion <c>sum</c>: Summiert die Werte der Gruppe.</summary>
         public static readonly FunctionDefinition Sum = new()
         {
             Name = "sum",
@@ -58,6 +65,7 @@ namespace MyKusto
             Description = "Summiert die Werte der Gruppe. Leere Werte werden übersprungen.",
             IsAggregate = true,
         };
+        /// <summary>Die eingebaute Funktion <c>avg</c>: Bildet den Mittelwert der Gruppe.</summary>
         public static readonly FunctionDefinition Avg = new()
         {
             Name = "avg",
@@ -71,6 +79,7 @@ namespace MyKusto
             Description = "Bildet den Mittelwert der Gruppe. Leere Werte werden übersprungen.",
             IsAggregate = true,
         };
+        /// <summary>Die eingebaute Funktion <c>min</c>: Liefert den kleinsten Wert der Gruppe.</summary>
         public static readonly FunctionDefinition Min = new()
         {
             Name = "min",
@@ -79,6 +88,7 @@ namespace MyKusto
             Description = "Liefert den kleinsten Wert der Gruppe.",
             IsAggregate = true,
         };
+        /// <summary>Die eingebaute Funktion <c>max</c>: Liefert den größten Wert der Gruppe.</summary>
         public static readonly FunctionDefinition Max = new()
         {
             Name = "max",
@@ -87,6 +97,7 @@ namespace MyKusto
             Description = "Liefert den größten Wert der Gruppe.",
             IsAggregate = true,
         };
+        /// <summary>Die eingebaute Funktion <c>dcount</c>: Zählt die verschiedenen Werte der Gruppe.</summary>
         public static readonly FunctionDefinition DistinctCount = new()
         {
             Name = "dcount",
@@ -95,6 +106,7 @@ namespace MyKusto
             Description = "Zählt die verschiedenen Werte der Gruppe. Leere Werte zählen nicht.",
             IsAggregate = true,
         };
+        /// <summary>Die eingebaute Funktion <c>isnull</c>: Prüft, ob ein Wert <c>null</c> ist.</summary>
         public static readonly FunctionDefinition IsNull = new()
         {
             Name = "isnull",
@@ -103,6 +115,7 @@ namespace MyKusto
             Description = "Prüft, ob ein Wert leer (null) ist.",
             Implementation = FunctionImplementation.Sync(i => Value(i) == null),
         };
+        /// <summary>Die eingebaute Funktion <c>isnotnull</c>: Prüft, ob ein Wert nicht <c>null</c> ist.</summary>
         public static readonly FunctionDefinition IsNotNull = new()
         {
             Name = "isnotnull",
@@ -111,6 +124,7 @@ namespace MyKusto
             Description = "Prüft, ob ein Wert nicht leer (null) ist.",
             Implementation = FunctionImplementation.Sync(i => Value(i) != null),
         };
+        /// <summary>Die eingebaute Funktion <c>isempty</c>: Prüft, ob ein Text <c>null</c> oder leer ist.</summary>
         public static readonly FunctionDefinition IsEmpty = new()
         {
             Name = "isempty",
@@ -119,6 +133,7 @@ namespace MyKusto
             Description = "Prüft, ob ein Text null oder leer ist.",
             Implementation = FunctionImplementation.Sync(i => string.IsNullOrEmpty(i.Get<string>("value"))),
         };
+        /// <summary>Die eingebaute Funktion <c>isnotempty</c>: Prüft, ob ein Text weder <c>null</c> noch leer ist.</summary>
         public static readonly FunctionDefinition IsNotEmpty = new()
         {
             Name = "isnotempty",
@@ -127,6 +142,7 @@ namespace MyKusto
             Description = "Prüft, ob ein Text weder null noch leer ist.",
             Implementation = FunctionImplementation.Sync(i => !string.IsNullOrEmpty(i.Get<string>("value"))),
         };
+        /// <summary>Die eingebaute Funktion <c>coalesce</c>: Liefert den Wert oder, falls er <c>null</c> ist, den Ersatz.</summary>
         public static readonly FunctionDefinition Coalesce = new()
         {
             Name = "coalesce",
@@ -139,6 +155,7 @@ namespace MyKusto
             Implementation = FunctionImplementation.Sync(i => i.Arguments.GetValueOrDefault("value") ?? i.Arguments.GetValueOrDefault("otherwise")),
             Validate = c => SameType(c, "value", "otherwise"),
         };
+        /// <summary>Die eingebaute Funktion <c>iff</c>: Wählt abhängig von einer Bedingung einen von zwei Werten.</summary>
         public static readonly FunctionDefinition Iff = new()
         {
             Name = "iff",
@@ -152,6 +169,7 @@ namespace MyKusto
             Implementation = FunctionImplementation.Sync(i => i.Arguments.GetValueOrDefault("condition") is true ? i.Arguments.GetValueOrDefault("then") : i.Arguments.GetValueOrDefault("else")),
             Validate = c => SameType(c, "then", "else"),
         };
+        /// <summary>Die eingebaute Funktion <c>tolower</c>: Wandelt einen Text in Kleinbuchstaben um.</summary>
         public static readonly FunctionDefinition ToLower = new()
         {
             Name = "tolower",
@@ -160,6 +178,7 @@ namespace MyKusto
             Description = "Wandelt einen Text in Kleinbuchstaben um.",
             Implementation = FunctionImplementation.Sync(i => i.Get<string>("text")?.ToLowerInvariant()),
         };
+        /// <summary>Die eingebaute Funktion <c>toupper</c>: Wandelt einen Text in Großbuchstaben um.</summary>
         public static readonly FunctionDefinition ToUpper = new()
         {
             Name = "toupper",
@@ -168,6 +187,7 @@ namespace MyKusto
             Description = "Wandelt einen Text in Großbuchstaben um.",
             Implementation = FunctionImplementation.Sync(i => i.Get<string>("text")?.ToUpperInvariant()),
         };
+        /// <summary>Die eingebaute Funktion <c>trim</c>: Entfernt Leerzeichen am Anfang und Ende.</summary>
         public static readonly FunctionDefinition Trim = new()
         {
             Name = "trim",
@@ -176,6 +196,7 @@ namespace MyKusto
             Description = "Entfernt Leerzeichen am Anfang und Ende.",
             Implementation = FunctionImplementation.Sync(i => i.Get<string>("text")?.Trim(' ')),
         };
+        /// <summary>Die eingebaute Funktion <c>replace</c>: Ersetzt alle Vorkommen eines Teils.</summary>
         public static readonly FunctionDefinition Replace = new()
         {
             Name = "replace",
@@ -188,6 +209,7 @@ namespace MyKusto
             Description = "Ersetzt alle Vorkommen eines Teils.",
             Implementation = FunctionImplementation.Sync(ReplaceImplementation),
         };
+        /// <summary>Die eingebaute Funktion <c>round</c>: Rundet kaufmännisch, 0,5 wird von der Null weg gerundet.</summary>
         public static readonly FunctionDefinition Round = new()
         {
             Name = "round",
@@ -199,6 +221,7 @@ namespace MyKusto
             Description = "Rundet kaufmännisch (0,5 wird von der Null weg gerundet).",
             Implementation = FunctionImplementation.Sync(RoundImplementation),
         };
+        /// <summary>Die eingebaute Funktion <c>abs</c>: Liefert den Betrag einer Zahl.</summary>
         public static readonly FunctionDefinition Abs = new()
         {
             Name = "abs",
@@ -207,6 +230,7 @@ namespace MyKusto
             Description = "Liefert den Betrag einer Zahl.",
             Implementation = FunctionImplementation.Sync(AbsImplementation),
         };
+        /// <summary>Die eingebaute Funktion <c>tostring</c>: Wandelt einen Wert in Text um.</summary>
         public static readonly FunctionDefinition ToStringFunction = new()
         {
             Name = "tostring",
@@ -216,6 +240,7 @@ namespace MyKusto
             Implementation = FunctionImplementation.Sync(i => Conversions.ToText(Value(i))),
             Validate = c => ArgumentType(c) == DataType.TimeSpan ? "tostring does not support timespan" : null,
         };
+        /// <summary>Die eingebaute Funktion <c>tolong</c>: Wandelt einen Text oder eine Zahl in eine ganze Zahl um.</summary>
         public static readonly FunctionDefinition ToLong = new()
         {
             Name = "tolong",
@@ -225,6 +250,7 @@ namespace MyKusto
             Implementation = FunctionImplementation.Sync(i => Conversions.ToLong(Value(i))),
             Validate = c => ArgumentType(c) is StringType or AnyType || Types.IsNumeric(ArgumentType(c)) ? null : $"tolong does not support {Types.GetDisplayName(ArgumentType(c))}",
         };
+        /// <summary>Die eingebaute Funktion <c>todecimal</c>: Wandelt einen Text oder eine Zahl in eine Dezimalzahl um.</summary>
         public static readonly FunctionDefinition ToDecimal = new()
         {
             Name = "todecimal",
@@ -234,6 +260,7 @@ namespace MyKusto
             Implementation = FunctionImplementation.Sync(i => Conversions.ToDecimal(Value(i))),
             Validate = c => ArgumentType(c) is StringType or AnyType || Types.IsNumeric(ArgumentType(c)) ? null : $"todecimal does not support {Types.GetDisplayName(ArgumentType(c))}",
         };
+        /// <summary>Die eingebaute Funktion <c>toreal</c>: Wandelt einen Text oder eine Zahl in eine Gleitkommazahl um.</summary>
         public static readonly FunctionDefinition ToReal = new()
         {
             Name = "toreal",
@@ -243,6 +270,7 @@ namespace MyKusto
             Implementation = FunctionImplementation.Sync(i => Conversions.ToReal(Value(i))),
             Validate = c => ArgumentType(c) is StringType or AnyType || Types.IsNumeric(ArgumentType(c)) ? null : $"toreal does not support {Types.GetDisplayName(ArgumentType(c))}",
         };
+        /// <summary>Alle eingebauten Funktionen einschließlich <see cref="DateFunctions.All"/>.</summary>
         public static readonly IReadOnlyList<FunctionDefinition> All =
         [
             Strlen, Substring, Now, Ago, Count, Sum, Avg, Min, Max, DistinctCount,

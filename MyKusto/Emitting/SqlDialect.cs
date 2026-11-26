@@ -1,10 +1,15 @@
 namespace MyKusto
 {
+    /// <summary>Ein SQL-Dialekt, in den die Engine die Datenbank-Teile einer Abfrage übersetzt.</summary>
     public abstract class SqlDialect
     {
+        /// <summary>Der Dialekt für PostgreSQL.</summary>
         public static readonly SqlDialect Postgres = new PostgresDialect();
+        /// <summary>Der Dialekt für SQLite mit Standardeinstellungen.</summary>
         public static readonly SqlDialect Sqlite = new SqliteDialect();
 
+        /// <summary>Erkennt den Dialekt am Typ der Verbindung (Npgsql, Microsoft.Data.Sqlite oder System.Data.SQLite).</summary>
+        /// <exception cref="NotSupportedException">Der Typ der Verbindung ist unbekannt.</exception>
         public static SqlDialect Detect(System.Data.Common.DbConnection connection) => connection.GetType().FullName switch
         {
             "Npgsql.NpgsqlConnection" => Postgres,
@@ -12,6 +17,7 @@ namespace MyKusto
             var other => throw new NotSupportedException($"The SQL dialect of '{other}' is unknown; use SqlDialect.Postgres or SqlDialect.Sqlite"),
         };
 
+        /// <summary>Der Name des Dialekts, etwa für Fehlermeldungen.</summary>
         public abstract string Name { get; }
         internal abstract IReadOnlyDictionary<FunctionDefinition, Func<SqlCall, string>> Functions { get; }
         internal abstract string Collate { get; }

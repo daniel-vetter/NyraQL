@@ -2,6 +2,7 @@ using System.Globalization;
 
 namespace MyKusto
 {
+    /// <summary>Der SQL-Dialekt für PostgreSQL; verfügbar als <see cref="SqlDialect.Postgres"/>.</summary>
     public sealed class PostgresDialect : SqlDialect
     {
         private const string UtcNow = "(now() AT TIME ZONE 'UTC')";
@@ -64,6 +65,7 @@ namespace MyKusto
             [DateFunctions.DayOfMonth] = SqlTemplate.Translation("extract(day from {value})::bigint"),
         };
 
+        /// <inheritdoc/>
         public override string Name => "Postgres";
         internal override IReadOnlyDictionary<FunctionDefinition, Func<SqlCall, string>> Functions => Translations;
         internal override string Collate => " COLLATE \"C\"";

@@ -56,10 +56,14 @@ namespace MyKusto
 
     internal sealed record ColumnMapping(string Name, string SqlName, DateTimeStorage Storage = DateTimeStorage.Utc, string? TimeZone = null);
 
+    /// <summary>Wie Zeitpunkte in einer SQL-Spalte gespeichert sind.</summary>
     public enum DateTimeStorage
     {
+        /// <summary>Als UTC ohne Zeitzone.</summary>
         Utc,
+        /// <summary>Mit Zeitzone bzw. Offset; wird nach UTC umgerechnet.</summary>
         WithTimeZone,
+        /// <summary>Als lokale Zeit in der Zeitzone der Spalte; wird nach UTC umgerechnet. Nicht in SQLite.</summary>
         LocalTime,
     }
 }

@@ -1,9 +1,12 @@
 namespace MyKusto
 {
+    /// <summary>Die Definitionen der eingebauten Funktionen für Zeitpunkte.</summary>
     public static class DateFunctions
     {
+        /// <summary>Der Bezugspunkt, an dem <see cref="Bin"/> Zeitpunkte ausrichtet: 1970-01-01.</summary>
         public static readonly DateTime BinOrigin = new(1970, 1, 1);
 
+        /// <summary>Die eingebaute Funktion <c>bin</c>: Rundet einen Zeitpunkt oder eine Zahl auf ein Vielfaches der Klassenbreite ab.</summary>
         public static readonly FunctionDefinition Bin = new()
         {
             Name = "bin",
@@ -27,13 +30,21 @@ namespace MyKusto
                 var (value, size) => $"bin expects a datetime with a timespan or a number with a number, got {Types.GetDisplayName(value)} and {Types.GetDisplayName(size)}",
             },
         };
+        /// <summary>Die eingebaute Funktion <c>startofday</c>: Liefert den Beginn des Tages.</summary>
         public static readonly FunctionDefinition StartOfDay = Truncate("startofday", "Liefert den Beginn des Tages.", d => d.Date);
+        /// <summary>Die eingebaute Funktion <c>startofweek</c>: Liefert den Beginn der Woche (Montag).</summary>
         public static readonly FunctionDefinition StartOfWeek = Truncate("startofweek", "Liefert den Beginn der Woche (Montag).", d => d.Date.AddDays(-(((int)d.DayOfWeek + 6) % 7)));
+        /// <summary>Die eingebaute Funktion <c>startofmonth</c>: Liefert den Beginn des Monats.</summary>
         public static readonly FunctionDefinition StartOfMonth = Truncate("startofmonth", "Liefert den Beginn des Monats.", d => new DateTime(d.Year, d.Month, 1));
+        /// <summary>Die eingebaute Funktion <c>startofyear</c>: Liefert den Beginn des Jahres.</summary>
         public static readonly FunctionDefinition StartOfYear = Truncate("startofyear", "Liefert den Beginn des Jahres.", d => new DateTime(d.Year, 1, 1));
+        /// <summary>Die eingebaute Funktion <c>getyear</c>: Liefert das Jahr.</summary>
         public static readonly FunctionDefinition GetYear = Part("getyear", "Liefert das Jahr.", d => d.Year);
+        /// <summary>Die eingebaute Funktion <c>getmonth</c>: Liefert den Monat (1 bis 12).</summary>
         public static readonly FunctionDefinition GetMonth = Part("getmonth", "Liefert den Monat (1 bis 12).", d => d.Month);
+        /// <summary>Die eingebaute Funktion <c>dayofmonth</c>: Liefert den Tag im Monat (1 bis 31).</summary>
         public static readonly FunctionDefinition DayOfMonth = Part("dayofmonth", "Liefert den Tag im Monat (1 bis 31).", d => d.Day);
+        /// <summary>Die eingebaute Funktion <c>format_datetime</c>: Formatiert einen Zeitpunkt als Text.</summary>
         public static readonly FunctionDefinition FormatDateTime = new()
         {
             Name = "format_datetime",
@@ -47,8 +58,10 @@ namespace MyKusto
                 ? DateTimeFormat.Parse(format).Format(d)
                 : null),
         };
+        /// <summary>Alle eingebauten Funktionen für Zeitpunkte.</summary>
         public static readonly IReadOnlyList<FunctionDefinition> All = [Bin, StartOfDay, StartOfWeek, StartOfMonth, StartOfYear, GetYear, GetMonth, DayOfMonth, FormatDateTime];
 
+        /// <summary>Liefert das Format eines Aufrufs von <c>format_datetime</c>, wenn es als Textkonstante angegeben ist, sonst <c>null</c>.</summary>
         public static string? GetConstantFormat(FunctionCallExpressionNode call) =>
             FunctionArguments.Resolve(call, FormatDateTime).FirstOrDefault(a => a.Name == "format").Value is StringLiteralExpressionNode literal
                 ? Literals.Unescape(literal.Token.Text)

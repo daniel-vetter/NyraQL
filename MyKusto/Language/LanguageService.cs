@@ -2,6 +2,7 @@ using System.Text;
 
 namespace MyKusto
 {
+    /// <summary>Editor-Unterstützung für Skripte: Fehlermarkierungen, Hervorhebung, Hover, Vervollständigung und Signaturhilfe. Braucht keine Datenbank; verfügbar als <see cref="QueryEngine.LanguageService"/>.</summary>
     public sealed class LanguageService
     {
         private static readonly Dictionary<string, string> QueryOperatorDocs = new()
@@ -63,6 +64,7 @@ namespace MyKusto
             _analyzers = analyzers?.ToList() ?? [];
         }
 
+        /// <summary>Liefert die Fehler im Skript mit Position und Meldung, einschließlich der eigenen Analyzer.</summary>
         public IReadOnlyList<LanguageDiagnostic> GetDiagnostics(string code)
         {
             var context = Analyze(code);
@@ -76,6 +78,7 @@ namespace MyKusto
                 .ToList();
         }
 
+        /// <summary>Liefert die Tokens zur Hervorhebung, nach Position sortiert, einschließlich Kommentaren.</summary>
         public IReadOnlyList<SemanticToken> GetSemanticTokens(string code)
         {
             var context = Analyze(code);
@@ -91,6 +94,10 @@ namespace MyKusto
             return result.OrderBy(t => t.Start).ToList();
         }
 
+        /// <summary>Liefert den Hover-Text für die Stelle im Skript.</summary>
+        /// <param name="code">Der Quelltext.</param>
+        /// <param name="offset">Die Position im Quelltext.</param>
+        /// <returns>Den Hover-Text als Markdown oder <c>null</c>, wenn es an der Stelle nichts zu beschreiben gibt.</returns>
         public HoverInfo? GetHover(string code, int offset)
         {
             var context = Analyze(code);
@@ -106,6 +113,9 @@ namespace MyKusto
             return new HoverInfo(span.Start, span.Length, markdown);
         }
 
+        /// <summary>Liefert die Vorschläge für die Vervollständigung an der Stelle im Skript; in Kommentaren und Texten keine.</summary>
+        /// <param name="code">Der Quelltext.</param>
+        /// <param name="offset">Die Position des Cursors im Quelltext.</param>
         public IReadOnlyList<CompletionItem> GetCompletions(string code, int offset)
         {
             offset = Math.Clamp(offset, 0, code.Length);
@@ -125,6 +135,7 @@ namespace MyKusto
                 .ToList();
         }
 
+        /// <summary>Formatiert die Signatur einer Funktion, etwa <c>strlen(text: string) → long</c>.</summary>
         public static string FormatSignature(FunctionDefinition function)
         {
             var parameters = string.Join(", ", function.Parameters.Select(FormatParameter));
@@ -475,6 +486,10 @@ namespace MyKusto
                 $"{function.Name}({string.Join(", ", required)})$0", true, 0, 0);
         }
 
+        /// <summary>Liefert die Signaturhilfe für den Funktionsaufruf, in dessen Klammern die Stelle liegt.</summary>
+        /// <param name="code">Der Quelltext.</param>
+        /// <param name="offset">Die Position des Cursors im Quelltext.</param>
+        /// <returns>Die Signatur mit dem aktiven Parameter oder <c>null</c> außerhalb eines Aufrufs einer bekannten Funktion.</returns>
         public SignatureHelpInfo? GetSignatureHelp(string code, int offset)
         {
             var context = Analyze(code);
