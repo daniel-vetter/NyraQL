@@ -12,9 +12,9 @@ namespace MyKusto
             PipeSourceAnalyzer.Analyze,
         ];
 
-        public static IReadOnlyList<Diagnostic> Analyze(AnalysisContext context)
+        public static IReadOnlyList<Diagnostic> Analyze(AnalysisContext context, IEnumerable<Func<AnalysisContext, IEnumerable<Diagnostic>>>? additionalAnalyzers = null)
         {
-            return Analyzers.SelectMany(analyze => analyze(context)).ToList();
+            return Analyzers.Concat(additionalAnalyzers ?? []).SelectMany(analyze => analyze(context)).ToList();
         }
     }
 }

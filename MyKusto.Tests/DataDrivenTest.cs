@@ -25,6 +25,9 @@ namespace MyKusto.Tests
             Assert.Equal(expected, actual);
         }
 
+        public static string ReadCode(string folder, string name) =>
+            Split(File.ReadAllText(Path.Combine(GetDirectory(folder), name + ".txt"))).Code;
+
         private static (string Code, string Expected) Split(string content)
         {
             content = content.Replace("\r\n", "\n");

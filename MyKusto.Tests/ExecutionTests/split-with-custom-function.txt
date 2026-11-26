@@ -1,0 +1,10 @@
+transactions
+| extend len = strlen(text: purpose), score = fuzzy(text: purpose)
+| where amount > 100 and score > 0.3
+| where len > 3
+| project purpose, score
+---
+purpose | score
+"Miete Januar" | 0.5
+"Miete Februar" | 0.461538
+"Miete Januar" | 0.5

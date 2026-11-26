@@ -1,0 +1,8 @@
+transactions | where amount > 100 or purpose contains "abo"
+---
+amount | purpose | bookedAt
+1200 | "Miete Januar" | 2026-01-03 00:00:00
+250 | "Versicherung 👍" | 2026-01-10 00:00:00
+9.99 | "abo" | 2026-01-12 00:00:00
+1200 | "Miete Februar" | 2026-02-03 00:00:00
+1200 | "Miete Januar" | 2026-01-03 00:00:00

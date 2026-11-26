@@ -1,0 +1,10 @@
+transactions | where amount > 100 or fuzzy(text: purpose) > 0.3
+---
+[SQL]    Scan transactions
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[Memory] Filter amount > 100 or fuzzy(text: purpose) > 0.3
+           -> amount: decimal, purpose: string, bookedAt: datetime
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen")
+SELECT * FROM s0

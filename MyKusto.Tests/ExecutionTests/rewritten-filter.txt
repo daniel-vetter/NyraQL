@@ -1,0 +1,6 @@
+transactions | project p = purpose, total = amount * 2, score = fuzzy(text: purpose) | where p startswith "miete" and total > 2000
+---
+p | total | score
+"Miete Januar" | 2400 | 0.5
+"Miete Februar" | 2400 | 0.461538
+"Miete Januar" | 2400 | 0.5

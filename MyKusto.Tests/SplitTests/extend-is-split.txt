@@ -1,0 +1,16 @@
+transactions | extend len = strlen(text: purpose), score = fuzzy(text: purpose) | where len > 3
+---
+[SQL]    Scan transactions
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[SQL]    Extend len = strlen(text: purpose)
+           -> amount: decimal, purpose: string, bookedAt: datetime, len: long
+[SQL]    Filter len > 3
+           -> amount: decimal, purpose: string, bookedAt: datetime, len: long
+[Memory] Extend score = fuzzy(text: purpose)
+           -> amount: decimal, purpose: string, bookedAt: datetime, len: long, score: real
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT "amount", "purpose", "bookedAt", length("purpose") AS "len" FROM s0),
+s2 AS (SELECT * FROM s1 WHERE ("len" > 3))
+SELECT * FROM s2

@@ -6,7 +6,7 @@ namespace MyKusto
         {
             return expression switch
             {
-                NumberLiteralExpressionNode number => number.Token.Text.Contains('.') ? ScalarType.Real : ScalarType.Long,
+                NumberLiteralExpressionNode number => number.Token.Text.Contains('.') ? ScalarType.Decimal : ScalarType.Long,
                 StringLiteralExpressionNode => ScalarType.String,
                 NameReferenceNode name => Scopes.GetColumnsInScope(context, name)?.FirstOrDefault(c => c.Name == name.Identifier.Text)?.Type ?? ScalarType.Unknown,
                 FunctionCallExpressionNode call => GetReturnType(context, call, null) is ScalarDataType scalar ? scalar.Type : ScalarType.Unknown,

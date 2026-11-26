@@ -4,6 +4,11 @@ namespace MyKusto
     {
         public static string Write(QueryPlan plan) => string.Join("\n", plan.Stages.Select(WriteStage));
 
+        public static string Write(SplitPlan plan) =>
+            string.Join("\n", plan.Plan.Stages.Select((stage, i) => (i < plan.SqlStageCount ? "[SQL]    " : "[Memory] ") + WriteStage(stage).Replace("\n", "\n         ")));
+
+        public static string WriteStageText(PlanStage stage) => WriteStage(stage).Split('\n')[0];
+
         private static string WriteStage(PlanStage stage)
         {
             var text = stage switch

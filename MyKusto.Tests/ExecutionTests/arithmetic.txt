@@ -1,0 +1,11 @@
+transactions | extend twice = amount * 2, half = amount / 2, rest = amount % 7, plus = amount + 0.5 | project amount, twice, half, rest, plus
+---
+amount | twice | half | rest | plus
+1200 | 2400 | 600 | 3 | 1200.5
+54.9 | 109.8 | 27.45 | 5.9 | 55.4
+250 | 500 | 125 | 5 | 250.5
+9.99 | 19.98 | 4.995 | 2.99 | 10.49
+1200 | 2400 | 600 | 3 | 1200.5
+null | null | null | null | null
+75.5 | 151 | 37.75 | 5.5 | 76
+1200 | 2400 | 600 | 3 | 1200.5

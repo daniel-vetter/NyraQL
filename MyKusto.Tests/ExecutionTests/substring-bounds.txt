@@ -1,0 +1,11 @@
+transactions | project purpose, s = substring(text: purpose, start: 0, length: 5), t = substring(text: purpose, start: 20, length: 4), u = substring(text: purpose, start: 6)
+---
+purpose | s | t | u
+"Miete Januar" | "Miete" | "" | "Januar"
+"Supermarkt" | "Super" | "" | "arkt"
+"Versicherung 👍" | "Versi" | "" | "herung 👍"
+"abo" | "abo" | "" | ""
+"Miete Februar" | "Miete" | "" | "Februar"
+"Unbekannt" | "Unbek" | "" | "nnt"
+null | null | null | null
+"Miete Januar" | "Miete" | "" | "Januar"

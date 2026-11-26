@@ -1,0 +1,11 @@
+transactions | extend len = strlen(text: purpose) | project purpose, len
+---
+purpose | len
+"Miete Januar" | 12
+"Supermarkt" | 10
+"Versicherung 👍" | 14
+"abo" | 3
+"Miete Februar" | 13
+"Unbekannt" | 9
+null | null
+"Miete Januar" | 12

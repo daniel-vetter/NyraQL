@@ -70,7 +70,7 @@ namespace MyKusto
             return expression switch
             {
                 NumberLiteralExpressionNode number => number.Token.Text,
-                StringLiteralExpressionNode text => AddParameter(Unescape(text.Token.Text)),
+                StringLiteralExpressionNode text => AddParameter(Literals.Unescape(text.Token.Text)),
                 NameReferenceNode column => Quote(column.Identifier.Text),
                 ParenthesizedExpressionNode parenthesized => $"({EmitExpression(parenthesized.Expression)})",
                 NotExpressionNode not => $"(NOT {EmitExpression(not.Operand)})",
@@ -142,27 +142,5 @@ namespace MyKusto
         }
 
         private static string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"") + "\"";
-
-        private static string Unescape(string literal)
-        {
-            var sb = new StringBuilder();
-            var end = literal.Length > 1 && literal[^1] == literal[0] ? literal.Length - 1 : literal.Length;
-            for (var i = 1; i < end; i++)
-            {
-                var c = literal[i];
-                if (c == '\\' && i + 1 < end)
-                {
-                    c = literal[++i] switch
-                    {
-                        'n' => '\n',
-                        't' => '\t',
-                        'r' => '\r',
-                        var other => other,
-                    };
-                }
-                sb.Append(c);
-            }
-            return sb.ToString();
-        }
     }
 }

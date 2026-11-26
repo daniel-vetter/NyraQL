@@ -1,0 +1,6 @@
+transactions | where not (amount > 100)
+---
+amount | purpose | bookedAt
+54.9 | "Supermarkt" | 2026-01-05 00:00:00
+9.99 | "abo" | 2026-01-12 00:00:00
+75.5 | null | 2026-02-05 00:00:00

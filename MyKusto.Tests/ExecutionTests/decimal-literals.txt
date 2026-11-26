@@ -1,0 +1,8 @@
+transactions | where amount > 54.9 | extend fee = amount * 0.015, score = fuzzy(text: purpose) * 1.5 | project amount, fee, score
+---
+amount | fee | score
+1200 | 18 | 0.75
+250 | 3.75 | 0.4
+1200 | 18 | 0.692308
+75.5 | 1.1325 | null
+1200 | 18 | 0.75

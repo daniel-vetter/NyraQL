@@ -1,0 +1,15 @@
+transactions | extend score = fuzzy(text: purpose) | where amount > 100 | where score > 0.5
+---
+[SQL]    Scan transactions
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[SQL]    Filter amount > 100
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[Memory] Extend score = fuzzy(text: purpose)
+           -> amount: decimal, purpose: string, bookedAt: datetime, score: real
+[Memory] Filter score > 0.5
+           -> amount: decimal, purpose: string, bookedAt: datetime, score: real
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT * FROM s0 WHERE ("amount" > 100))
+SELECT * FROM s1

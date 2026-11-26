@@ -1,0 +1,13 @@
+transactions | project p = purpose, score = fuzzy(text: purpose) | where p == "x"
+---
+[SQL]    Scan transactions
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[SQL]    Filter purpose == "x"
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[Memory] Project p = purpose, score = fuzzy(text: purpose)
+           -> p: string, score: real
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT * FROM s0 WHERE ("purpose" = $1))
+SELECT * FROM s1

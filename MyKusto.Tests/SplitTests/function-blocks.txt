@@ -1,0 +1,12 @@
+transactions | dedupe() | where amount > 100
+---
+[SQL]    Scan transactions
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[Memory] Function dedupe()
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[Memory] Filter amount > 100
+           -> amount: decimal, purpose: string, bookedAt: datetime
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen")
+SELECT * FROM s0

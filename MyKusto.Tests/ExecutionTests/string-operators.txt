@@ -1,0 +1,7 @@
+transactions | where purpose =~ "miete januar" or purpose startswith "VERS" or purpose endswith "MARKT" | project purpose
+---
+purpose
+"Miete Januar"
+"Supermarkt"
+"Versicherung 👍"
+"Miete Januar"
