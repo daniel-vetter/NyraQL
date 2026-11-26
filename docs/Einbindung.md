@@ -15,12 +15,12 @@ services.AddSingleton(QueryEngine.Create(SqlDialect.Postgres)
         Sql = "SELECT * FROM buchungen WHERE mandant = {tenant}",
         Columns =
         [
-            new SqlColumn("amount", DataType.Decimal) { SqlName = "betrag" },
-            new SqlColumn("purpose", DataType.String) { SqlName = "zweck" },
-            new SqlColumn("bookedAt", DataType.DateTime) { SqlName = "gebucht_am" },
+            new SqlColumn { Name = "amount", Type = DataType.Decimal, SqlName = "betrag" },
+            new SqlColumn { Name = "purpose", Type = DataType.String, SqlName = "zweck" },
+            new SqlColumn { Name = "bookedAt", Type = DataType.DateTime, SqlName = "gebucht_am" },
         ],
     })
-    .AddTable("users", new SqlTableSource { Table = "benutzer", Columns = [new SqlColumn("name", DataType.String)], IsGlobal = true })
+    .AddTable("users", new SqlTableSource { Table = "benutzer", Columns = [new SqlColumn { Name = "name", Type = DataType.String }], IsGlobal = true })
     .AddFunction(renderBarChart)
     .AddParameter("since", DataType.DateTime, "Beginn des Zeitraums")
     .WithLimits(new ExecutionLimits(MaxResultRows: 10_000, Timeout: TimeSpan.FromSeconds(30)))
@@ -44,7 +44,7 @@ benutzt. Spätere Änderungen am Builder ändern eine bereits gebaute Engine nic
 | `new InMemoryTableSource { Columns = [...], Load = ctx => … }` | Daten aus dem Speicher, `ctx.Values` enthält den Kontext |
 | `InMemoryTableSource.From(tableData)` | feste Daten aus dem Speicher |
 
-- Eine `SqlColumn` hat Namen und Typ. Ohne `SqlName` heißt sie in SQL so wie in der Sprache. `Storage` und
+- Eine `SqlColumn` braucht `Name` und `Type`. Ohne `SqlName` heißt sie in SQL so wie in der Sprache. `Storage` und
   `TimeZone` legen fest, wie Zeitpunkte gespeichert sind (UTC, mit Zeitzone oder lokale Zeit).
 - Eine `SqlTableSource` braucht genau eins von `Table` und `Sql`.
 - `RequireContext()` prüft beim Bauen, dass jede SQL-Tabelle einen Kontextwert wie `{tenant}` nutzt oder

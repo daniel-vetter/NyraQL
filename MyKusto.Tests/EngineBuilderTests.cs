@@ -26,9 +26,9 @@ namespace MyKusto.Tests
                 Table = "tbl_buchungen",
                 Columns =
                 [
-                    new SqlColumn("amount", DataType.Decimal) { SqlName = "betrag" },
-                    new SqlColumn("purpose", DataType.String) { SqlName = "zweck" },
-                    new SqlColumn("bookedAt", DataType.DateTime) { SqlName = "gebucht_am" },
+                    new SqlColumn { Name = "amount", Type = DataType.Decimal, SqlName = "betrag" },
+                    new SqlColumn { Name = "purpose", Type = DataType.String, SqlName = "zweck" },
+                    new SqlColumn { Name = "bookedAt", Type = DataType.DateTime, SqlName = "gebucht_am" },
                 ],
             })
             .AddTable("labels", new InMemoryTableSource
@@ -137,8 +137,8 @@ namespace MyKusto.Tests
             Assert.Contains("transactions", error.Message);
 
             QueryEngine.Create(SqlDialect.Sqlite)
-                .AddTable("transactions", new SqlTableSource { Sql = "SELECT * FROM tbl_buchungen WHERE mandant = {tenant}", Columns = [new SqlColumn("amount", DataType.Decimal)] })
-                .AddTable("users", new SqlTableSource { Table = "benutzer", Columns = [new SqlColumn("name", DataType.String)], IsGlobal = true })
+                .AddTable("transactions", new SqlTableSource { Sql = "SELECT * FROM tbl_buchungen WHERE mandant = {tenant}", Columns = [new SqlColumn { Name = "amount", Type = DataType.Decimal }] })
+                .AddTable("users", new SqlTableSource { Table = "benutzer", Columns = [new SqlColumn { Name = "name", Type = DataType.String }], IsGlobal = true })
                 .RequireContext()
                 .Build();
         }
@@ -147,9 +147,9 @@ namespace MyKusto.Tests
         public void TestRejectsInvalidSqlSource()
         {
             Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite)
-                .AddTable("both", new SqlTableSource { Table = "t", Sql = "SELECT 1", Columns = [new SqlColumn("x", DataType.Long)] }));
+                .AddTable("both", new SqlTableSource { Table = "t", Sql = "SELECT 1", Columns = [new SqlColumn { Name = "x", Type = DataType.Long }] }));
             Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite)
-                .AddTable("neither", new SqlTableSource { Columns = [new SqlColumn("x", DataType.Long)] }));
+                .AddTable("neither", new SqlTableSource { Columns = [new SqlColumn { Name = "x", Type = DataType.Long }] }));
         }
 
         [Fact]

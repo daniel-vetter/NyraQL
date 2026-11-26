@@ -19,9 +19,9 @@ var engine = QueryEngine.Create(SqlDialect.Detect(connection))
         Sql = "SELECT * FROM buchungen WHERE mandant = {tenant}",
         Columns =
         [
-            new SqlColumn("amount", DataType.Decimal) { SqlName = "betrag" },
-            new SqlColumn("purpose", DataType.String) { SqlName = "zweck" },
-            new SqlColumn("bookedAt", DataType.DateTime) { SqlName = "gebucht_am" },
+            new SqlColumn { Name = "amount", Type = DataType.Decimal, SqlName = "betrag" },
+            new SqlColumn { Name = "purpose", Type = DataType.String, SqlName = "zweck" },
+            new SqlColumn { Name = "bookedAt", Type = DataType.DateTime, SqlName = "gebucht_am" },
         ],
     })
     .AddFunction(net)

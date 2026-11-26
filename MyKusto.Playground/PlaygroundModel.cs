@@ -105,9 +105,9 @@ namespace MyKusto.Playground
                     Table = "tbl_buchungen",
                     Columns =
                     [
-                        new SqlColumn("amount", DataType.Decimal) { SqlName = "betrag" },
-                        new SqlColumn("purpose", DataType.String) { SqlName = "zweck" },
-                        new SqlColumn("bookedAt", DataType.DateTime) { SqlName = "gebucht_am" },
+                        new SqlColumn { Name = "amount", Type = DataType.Decimal, SqlName = "betrag" },
+                        new SqlColumn { Name = "purpose", Type = DataType.String, SqlName = "zweck" },
+                        new SqlColumn { Name = "bookedAt", Type = DataType.DateTime, SqlName = "gebucht_am" },
                     ],
                 })
                 .AddTable("users", new SqlTableSource
@@ -115,8 +115,8 @@ namespace MyKusto.Playground
                     Table = "benutzer",
                     Columns =
                     [
-                        new SqlColumn("name", DataType.String),
-                        new SqlColumn("email", DataType.String) { SqlName = "e_mail" },
+                        new SqlColumn { Name = "name", Type = DataType.String },
+                        new SqlColumn { Name = "email", Type = DataType.String, SqlName = "e_mail" },
                     ],
                 })
                 .AddTable("categories", new SqlTableSource
@@ -124,8 +124,8 @@ namespace MyKusto.Playground
                     Table = "kategorien",
                     Columns =
                     [
-                        new SqlColumn("purpose", DataType.String) { SqlName = "zweck" },
-                        new SqlColumn("category", DataType.String) { SqlName = "kategorie" },
+                        new SqlColumn { Name = "purpose", Type = DataType.String, SqlName = "zweck" },
+                        new SqlColumn { Name = "category", Type = DataType.String, SqlName = "kategorie" },
                     ],
                 })
                 .AddParameter("minAmount", DataType.Decimal, "Mindestbetrag, den die Anwendung vorgibt.")
