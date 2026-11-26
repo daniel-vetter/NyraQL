@@ -99,7 +99,7 @@
 </div>
 
 @code {
-    private string _code = "transactions\n| extend len = strlen(text: purpose), suspicious = isSuspicious(text: purpose)\n| where amount > 100 and not suspicious\n| where len > 3\n| project amount, purpose, suspicious";
+    private string _code = "transactions\n| where bookedAt > ago(365d)\n| extend suspicious = isSuspicious(purpose)\n| where amount > 100 and not suspicious\n| summarize n = count(), total = sum(value: amount) by purpose\n| sort by total desc\n| take 3";
 
     private ElementReference _editorElement;
     private DotNetObjectReference<Home>? _self;
@@ -172,6 +172,9 @@
 
     [JSInvokable]
     public HoverInfo? GetHover(string code, int offset) => PlaygroundModel.Language.GetHover(code, offset);
+
+    [JSInvokable]
+    public SignatureHelpInfo? GetSignatureHelp(string code, int offset) => PlaygroundModel.Language.GetSignatureHelp(code, offset);
 
     [JSInvokable]
     public IReadOnlyList<SemanticToken> GetSemanticTokens(string code) => PlaygroundModel.Language.GetSemanticTokens(code);

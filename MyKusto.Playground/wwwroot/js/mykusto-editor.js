@@ -1,4 +1,4 @@
-const monacoBase = "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min";
+const monacoBase = new URL("/lib/monaco", document.baseURI).href;
 const tokenTypes = ["table", "column", "function", "parameter", "keyword", "operator", "string", "number", "comment"];
 const services = new Map();
 let monacoPromise;
@@ -9,8 +9,7 @@ function loadMonaco() {
         return monacoPromise;
 
     monacoPromise = new Promise((resolve, reject) => {
-        const workerSource = `self.MonacoEnvironment = { baseUrl: "${monacoBase}/" }; importScripts("${monacoBase}/vs/base/worker/workerMain.js");`;
-        window.MonacoEnvironment = { getWorkerUrl: () => `data:text/javascript;charset=utf-8,${encodeURIComponent(workerSource)}` };
+        window.MonacoEnvironment = { getWorkerUrl: () => `${monacoBase}/vs/base/worker/workerMain.js` };
         const script = document.createElement("script");
         script.src = `${monacoBase}/vs/loader.js`;
         script.onload = () => {
@@ -50,12 +49,13 @@ function register(monaco) {
         autoClosingPairs: [{ open: "(", close: ")" }, { open: "\"", close: "\"" }, { open: "'", close: "'" }],
     });
     monaco.languages.setMonarchTokensProvider("mykusto", {
-        keywords: ["where", "project", "extend", "and", "or", "not", "contains", "startswith", "endswith"],
+        keywords: ["where", "project", "extend", "summarize", "sort", "by", "asc", "desc", "take", "datetime", "and", "or", "not", "contains", "startswith", "endswith"],
         tokenizer: {
             root: [
                 [/\/\/.*$/, "comment"],
                 [/"([^"\\]|\\.)*("|$)/, "string"],
                 [/'([^'\\]|\\.)*('|$)/, "string"],
+                [/\d+(\.\d+)?(ms|d|h|m|s)\b/, "number"],
                 [/\d+(\.\d+)?/, "number"],
                 [/[A-Za-z_]\w*/, { cases: { "@keywords": "keyword", "@default": "identifier" } }],
                 [/[|=<>!~+\-*\/%]+/, "operator"],
@@ -98,6 +98,33 @@ function register(monaco) {
                     range: toRange(monaco, model, item.start, item.length),
                     sortText: String(i).padStart(4, "0"),
                 })),
+            };
+        },
+    });
+
+    monaco.languages.registerSignatureHelpProvider("mykusto", {
+        signatureHelpTriggerCharacters: ["(", ","],
+        signatureHelpRetriggerCharacters: [":"],
+        async provideSignatureHelp(model, position) {
+            const service = serviceFor(model);
+            if (!service)
+                return null;
+
+            const help = await service.invokeMethodAsync("GetSignatureHelp", model.getValue(), model.getOffsetAt(position));
+            if (!help)
+                return null;
+            return {
+                value: {
+                    signatures: [{
+                        label: help.label,
+                        documentation: help.documentation ? { value: help.documentation } : undefined,
+                        parameters: help.parameters.map(p => ({ label: p.label, documentation: p.documentation ? { value: p.documentation } : undefined })),
+                    }],
+                    activeSignature: 0,
+                    activeParameter: Math.max(0, help.activeParameter),
+                },
+                dispose() {
+                },
             };
         },
     });
