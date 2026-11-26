@@ -1,0 +1,4 @@
+transactions | where bookedAt > ago($90d)
+---
+ago(value: timespan) → datetime
+active: value: timespan

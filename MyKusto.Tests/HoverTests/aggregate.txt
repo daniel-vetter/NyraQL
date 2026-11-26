@@ -1,0 +1,10 @@
+transactions | summarize s$um(value: amount)
+---
+on "sum"
+```
+sum(value: decimal) → any
+```
+
+Summiert die Werte der Gruppe. Leere Werte werden übersprungen.
+
+`value`: Die Zahl, die summiert wird.

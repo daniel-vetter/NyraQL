@@ -1,0 +1,6 @@
+transactions | summarize n = count(), total = sum(value: amount), first = min(value: purpose), dcount(value: purpose) by purpose, late = bookedAt > datetime(2026-02-01)
+---
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT "purpose" AS "purpose", ("bookedAt" > TIMESTAMP '2026-02-01 00:00:00') AS "late", count(*) AS "n", sum("amount") AS "total", min("purpose" COLLATE "C") AS "first", count(DISTINCT "purpose") AS "dcount_purpose" FROM s0 GROUP BY 1, 2)
+SELECT * FROM s1

@@ -1,0 +1,9 @@
+T | sort a
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (SortOperatorNode "sort" "" !"'by' expected after 'sort'"
+      (SortKeyListNode
+        (SortKeyNode
+          (NameReferenceNode "a"))))) "")

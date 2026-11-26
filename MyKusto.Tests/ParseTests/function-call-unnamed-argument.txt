@@ -3,7 +3,7 @@ f(1, b: 2)
 (DocumentNode
   (FunctionCallExpressionNode "f" "("
     (ArgumentListNode
-      (ArgumentNode "" !"Argument name expected" ""
+      (ArgumentNode "" ""
         (NumberLiteralExpressionNode "1")) ","
       (ArgumentNode "b" ":"
         (NumberLiteralExpressionNode "2"))) ")") "")

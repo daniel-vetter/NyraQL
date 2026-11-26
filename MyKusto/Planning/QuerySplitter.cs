@@ -29,6 +29,9 @@ namespace MyKusto
             FilterStage filter => IsTranslatable(filter.Condition),
             ProjectStage project => project.Projections.All(c => IsTranslatable(c.Expression)),
             ExtendStage extend => extend.Projections.All(c => IsTranslatable(c.Expression)),
+            SortStage sort => sort.Keys.All(k => IsTranslatable(k.Expression)),
+            TakeStage => true,
+            SummarizeStage summarize => summarize.Groups.Concat(summarize.Aggregations).All(c => IsTranslatable(c.Expression)),
             FunctionStage => false,
         };
 
@@ -121,8 +124,13 @@ namespace MyKusto
             IReadOnlyList<PlanColumn> definitions;
             switch (before)
             {
-                case FilterStage:
+                case FilterStage or SortStage:
                     return true;
+                case SummarizeStage summarize:
+                    if (!referenced.All(name => summarize.Groups.Any(c => c.Name == name)))
+                        return false;
+                    definitions = summarize.Groups.Where(c => referenced.Contains(c.Name)).ToList();
+                    break;
                 case ExtendStage extend:
                     definitions = extend.Projections.Where(c => referenced.Contains(c.Name)).ToList();
                     break;

@@ -1,0 +1,16 @@
+T | sort by a desc, strlen(text: b), c asc
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (SortOperatorNode "sort" "by"
+      (SortKeyListNode
+        (SortKeyNode
+          (NameReferenceNode "a") "desc") ","
+        (SortKeyNode
+          (FunctionCallExpressionNode "strlen" "("
+            (ArgumentListNode
+              (ArgumentNode "text" ":"
+                (NameReferenceNode "b"))) ")")) ","
+        (SortKeyNode
+          (NameReferenceNode "c") "asc")))) "")

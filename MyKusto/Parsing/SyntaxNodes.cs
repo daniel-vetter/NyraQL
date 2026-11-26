@@ -67,6 +67,29 @@ namespace MyKusto
         public static new StringLiteralExpressionNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing()) { Error = error };
     }
 
+    public sealed class TimeSpanLiteralExpressionNode(TokenNode token) : LiteralExpressionNode(token)
+    {
+        public static new TimeSpanLiteralExpressionNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class DateTimeLiteralExpressionNode : ExpressionNode
+    {
+        public DateTimeLiteralExpressionNode(TokenNode keyword, TokenNode openParen, TokenNode value, TokenNode closeParen)
+        {
+            Keyword = keyword;
+            OpenParen = openParen;
+            Value = value;
+            CloseParen = closeParen;
+        }
+
+        public TokenNode Keyword { get; }
+        public TokenNode OpenParen { get; }
+        public TokenNode Value { get; }
+        public TokenNode CloseParen { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [Keyword, OpenParen, Value, CloseParen];
+        public static new DateTimeLiteralExpressionNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), TokenNode.CreateMissing(), TokenNode.CreateMissing(), TokenNode.CreateMissing()) { Error = error };
+    }
+
     public sealed class NameReferenceNode : ExpressionNode
     {
         public NameReferenceNode(TokenNode identifier)
@@ -214,6 +237,20 @@ namespace MyKusto
         public static new NotExpressionNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
     }
 
+    public sealed class NegateExpressionNode : ExpressionNode
+    {
+        public NegateExpressionNode(TokenNode minusToken, ExpressionNode operand)
+        {
+            MinusToken = minusToken;
+            Operand = operand;
+        }
+
+        public TokenNode MinusToken { get; }
+        public ExpressionNode Operand { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [MinusToken, Operand];
+        public static new NegateExpressionNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
     public sealed class PipeExpressionNode : ExpressionNode
     {
         public PipeExpressionNode(ExpressionNode source, TokenNode pipe, QueryOperatorNode queryOperator)
@@ -281,6 +318,93 @@ namespace MyKusto
         public ProjectionListNode Projections { get; }
         public override IEnumerable<SyntaxNode> GetChildren() => [ExtendKeyword, Projections];
         public static new ExtendOperatorNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), ProjectionListNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class SortOperatorNode : QueryOperatorNode
+    {
+        public SortOperatorNode(TokenNode sortKeyword, TokenNode byKeyword, SortKeyListNode keys)
+        {
+            SortKeyword = sortKeyword;
+            ByKeyword = byKeyword;
+            Keys = keys;
+        }
+
+        public TokenNode SortKeyword { get; }
+        public TokenNode ByKeyword { get; }
+        public SortKeyListNode Keys { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [SortKeyword, ByKeyword, Keys];
+        public static new SortOperatorNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), TokenNode.CreateMissing(), SortKeyListNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class SortKeyListNode : SyntaxNode
+    {
+        public SortKeyListNode(IReadOnlyList<SortKeyNode> keys, IReadOnlyList<TokenNode> commas)
+        {
+            Keys = keys;
+            Commas = commas;
+        }
+
+        public IReadOnlyList<SortKeyNode> Keys { get; }
+        public IReadOnlyList<TokenNode> Commas { get; }
+        public override IEnumerable<SyntaxNode> GetChildren()
+        {
+            for (var i = 0; i < Keys.Count; i++)
+            {
+                yield return Keys[i];
+                if (i < Commas.Count)
+                    yield return Commas[i];
+            }
+        }
+        public static SortKeyListNode CreateMissing(string? error = null) => new([], []) { Error = error };
+    }
+
+    public sealed class SortKeyNode : SyntaxNode
+    {
+        public SortKeyNode(ExpressionNode expression, TokenNode? direction)
+        {
+            Expression = expression;
+            Direction = direction;
+        }
+
+        public ExpressionNode Expression { get; }
+        public TokenNode? Direction { get; }
+        public bool IsDescending => Direction?.Text == "desc";
+        public override IEnumerable<SyntaxNode> GetChildren() => Direction == null ? [Expression] : [Expression, Direction];
+        public static SortKeyNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), null) { Error = error };
+    }
+
+    public sealed class TakeOperatorNode : QueryOperatorNode
+    {
+        public TakeOperatorNode(TokenNode takeKeyword, ExpressionNode count)
+        {
+            TakeKeyword = takeKeyword;
+            Count = count;
+        }
+
+        public TokenNode TakeKeyword { get; }
+        public ExpressionNode Count { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [TakeKeyword, Count];
+        public static new TakeOperatorNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class SummarizeOperatorNode : QueryOperatorNode
+    {
+        public SummarizeOperatorNode(TokenNode summarizeKeyword, ProjectionListNode aggregations, TokenNode? byKeyword, ProjectionListNode? groups)
+        {
+            SummarizeKeyword = summarizeKeyword;
+            Aggregations = aggregations;
+            ByKeyword = byKeyword;
+            Groups = groups;
+        }
+
+        public TokenNode SummarizeKeyword { get; }
+        public ProjectionListNode Aggregations { get; }
+        public TokenNode? ByKeyword { get; }
+        public ProjectionListNode? Groups { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => ByKeyword == null || Groups == null
+            ? [SummarizeKeyword, Aggregations]
+            : [SummarizeKeyword, Aggregations, ByKeyword, Groups];
+        public static new SummarizeOperatorNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), ProjectionListNode.CreateMissing(), null, null) { Error = error };
     }
 
     public sealed class ProjectionListNode : SyntaxNode

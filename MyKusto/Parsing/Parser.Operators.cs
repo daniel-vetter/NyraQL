@@ -47,6 +47,43 @@ namespace MyKusto
                 return true;
             }
 
+            if (TryParseKeyword("sort", out var sortKeyword))
+            {
+                if (!TryParseKeyword("by", out var byKeyword))
+                    byKeyword = TokenNode.CreateMissing("'by' expected after 'sort'");
+                queryOperator = new SortOperatorNode(sortKeyword, byKeyword, ParseSortKeys());
+                return true;
+            }
+
+            if (TryParseKeyword("take", out var takeKeyword))
+            {
+                if (!TryParseExpression(out var count))
+                    count = ExpressionNode.CreateMissing("Number expected after 'take'");
+                queryOperator = new TakeOperatorNode(takeKeyword, count);
+                return true;
+            }
+
+            if (TryParseKeyword("summarize", out var summarizeKeyword))
+            {
+                var start = _reader.Position;
+                ProjectionListNode aggregations;
+                if (TryParseKeyword("by", out _))
+                {
+                    _reader.Position = start;
+                    aggregations = new ProjectionListNode([], []);
+                }
+                else
+                {
+                    aggregations = ParseProjectionList();
+                }
+
+                if (TryParseKeyword("by", out var summarizeBy))
+                    queryOperator = new SummarizeOperatorNode(summarizeKeyword, aggregations, summarizeBy, ParseProjectionList());
+                else
+                    queryOperator = new SummarizeOperatorNode(summarizeKeyword, aggregations, null, null);
+                return true;
+            }
+
             if (TryParseFunctionCall(out var call))
             {
                 queryOperator = new FunctionCallOperatorNode(call);
@@ -55,6 +92,26 @@ namespace MyKusto
 
             queryOperator = null;
             return false;
+        }
+
+        private SortKeyListNode ParseSortKeys()
+        {
+            var keys = new List<SortKeyNode> { ParseSortKey() };
+            var commas = new List<TokenNode>();
+            while (TryParseToken(",", out var comma))
+            {
+                commas.Add(comma);
+                keys.Add(ParseSortKey());
+            }
+            return new SortKeyListNode(keys, commas);
+        }
+
+        private SortKeyNode ParseSortKey()
+        {
+            if (!TryParseExpression(out var expression))
+                return new SortKeyNode(ExpressionNode.CreateMissing("Column expected"), null);
+            var direction = TryParseKeyword("asc", out var asc) ? asc : TryParseKeyword("desc", out var desc) ? desc : null;
+            return new SortKeyNode(expression, direction);
         }
 
         private ProjectionListNode ParseProjectionList()

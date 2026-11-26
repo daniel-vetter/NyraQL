@@ -1,0 +1,7 @@
+transactions | extend score = fuzzy(text: purpose) | sort by score desc, purpose | take 4 | project purpose, score
+---
+purpose | score
+null | null
+"abo" | 0.666667
+"Miete Januar" | 0.5
+"Miete Januar" | 0.5

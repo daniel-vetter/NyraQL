@@ -1,0 +1,10 @@
+transactions | sort by amount $
+---
+replace ""
+keyword asc -> asc 
+keyword desc -> desc 
+operator and -> and 
+operator or -> or 
+operator contains -> contains 
+operator startswith -> startswith 
+operator endswith -> endswith 

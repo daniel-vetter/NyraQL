@@ -1,0 +1,3 @@
+transactions | summarize n = count(), sum(value: amount), avg(value: amount) by purpose | where n > 1 and sum_amount > 0 and avg_amount > 0 and amount > 1
+---
+(1,145): Unknown column 'amount'

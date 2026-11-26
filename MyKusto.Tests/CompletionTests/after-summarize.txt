@@ -1,0 +1,10 @@
+transactions | summarize $
+---
+replace ""
+function avg -> avg(${1})$0
+function count -> count()$0
+function dcount -> dcount(${1})$0
+function max -> max(${1})$0
+function min -> min(${1})$0
+function sum -> sum(${1})$0
+keyword by -> by 

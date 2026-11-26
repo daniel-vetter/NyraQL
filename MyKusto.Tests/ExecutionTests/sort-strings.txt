@@ -1,0 +1,11 @@
+transactions | sort by purpose | project purpose
+---
+purpose
+"Miete Februar"
+"Miete Januar"
+"Miete Januar"
+"Supermarkt"
+"Unbekannt"
+"Versicherung 👍"
+"abo"
+null

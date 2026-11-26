@@ -1,0 +1,17 @@
+transactions | where amount > 10 | sort by amount desc | take 3
+---
+[SQL]    Scan transactions
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[SQL]    Filter amount > 10
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[SQL]    Sort amount desc
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[SQL]    Take 3
+           -> amount: decimal, purpose: string, bookedAt: datetime
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT * FROM s0 WHERE ("amount" > 10)),
+s2 AS (SELECT "amount", "purpose", "bookedAt", row_number() OVER (ORDER BY "amount" DESC NULLS FIRST) AS "__mykusto_order" FROM s1),
+s3 AS (SELECT * FROM s2 ORDER BY "__mykusto_order" LIMIT 3)
+SELECT "amount", "purpose", "bookedAt" FROM s3 ORDER BY "__mykusto_order"

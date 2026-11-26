@@ -1,3 +1,3 @@
 users | where substring(text: name, 1) == "a"
 ---
-(1,36): Argument name expected
+(1,37): Argument name expected, e.g. name: value

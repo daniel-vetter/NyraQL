@@ -20,6 +20,18 @@ namespace MyKusto
                 var hasBrokenArgument = false;
                 foreach (var argument in call.Arguments.Arguments)
                 {
+                    if (argument.Error == null && !FunctionArguments.IsNamed(argument))
+                    {
+                        if (FunctionArguments.AllowsPositional(function, call.Arguments))
+                        {
+                            given.Add(function.Parameters[0].Name);
+                            continue;
+                        }
+                        yield return new Diagnostic(argument.Value, "Argument name expected, e.g. name: value");
+                        hasBrokenArgument = true;
+                        continue;
+                    }
+
                     if (argument.Error != null || argument.Name.Error != null)
                     {
                         hasBrokenArgument = true;

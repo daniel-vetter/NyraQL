@@ -1,0 +1,7 @@
+transactions | where bookedAt > ago(90d) and bookedAt < datetime(2026-02-01 08:30) | extend due = bookedAt + 1.5h, neg = -amount
+---
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT * FROM s0 WHERE (("bookedAt" > ((now() AT TIME ZONE 'UTC') - INTERVAL '7776000 seconds')) AND ("bookedAt" < TIMESTAMP '2026-02-01 08:30:00'))),
+s2 AS (SELECT "amount", "purpose", "bookedAt", ("bookedAt" + INTERVAL '5400 seconds') AS "due", (-"amount") AS "neg" FROM s1)
+SELECT * FROM s2

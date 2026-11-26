@@ -1,0 +1,9 @@
+transactions | summarize n = count() $
+---
+replace ""
+operator and -> and 
+operator or -> or 
+operator contains -> contains 
+operator startswith -> startswith 
+operator endswith -> endswith 
+keyword by -> by 

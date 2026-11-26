@@ -1,0 +1,4 @@
+transactions | where strlen(text: substring(text: purpose, start: $)) > 1
+---
+substring(text: string, start: long, length?: long) → string
+active: start: long

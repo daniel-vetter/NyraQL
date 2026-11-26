@@ -31,14 +31,16 @@ namespace MyKusto.Tests
 
             var viaSql = await TableStream.MaterializeAsync(await engine.ExecuteAsync(query, connection));
             var inMemory = await TableStream.MaterializeAsync(await engine.ExecuteInMemoryAsync(query, TestModel.GetData));
-            Assert.Equal(Normalize(inMemory), Normalize(viaSql));
+            var ordered = query.Plan!.Plan.Stages.LastOrDefault(s => s is SortStage or SummarizeStage or FunctionStage) is SortStage;
+            Assert.Equal(Normalize(inMemory, ordered), Normalize(viaSql, ordered));
         }
 
-        private static string Normalize(object? result)
+        private static string Normalize(object? result, bool ordered)
         {
             if (result is not TableData table)
                 return ResultWriter.Write(result);
-            return string.Join("\n", [ResultWriter.WriteHeader(table), .. ResultWriter.WriteRows(table).Order(StringComparer.Ordinal)]);
+            var rows = ResultWriter.WriteRows(table);
+            return string.Join("\n", [ResultWriter.WriteHeader(table), .. ordered ? rows : rows.Order(StringComparer.Ordinal)]);
         }
 
         private static async Task CreateTablesAsync(NpgsqlConnection connection)

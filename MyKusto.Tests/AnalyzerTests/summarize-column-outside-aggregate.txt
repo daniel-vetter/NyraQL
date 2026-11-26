@@ -1,0 +1,4 @@
+transactions | summarize total = sum(value: amount) + amount, purpose
+---
+(1,55): Column 'amount' must be used inside an aggregate, e.g. max(value: amount)
+(1,63): Aggregation expected, e.g. count() or sum(value: amount)

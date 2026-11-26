@@ -31,6 +31,37 @@ namespace MyKusto
             }, out token);
         }
 
+        private bool TryParseTimeSpan([NotNullWhen(true)] out TokenNode? token)
+        {
+            return TryParseToken(() =>
+            {
+                if (!SkipWhile(char.IsDigit))
+                    return false;
+                if (_reader.Peek() == '.' && char.IsDigit(_reader.Peek(1)))
+                {
+                    _reader.Read();
+                    SkipWhile(char.IsDigit);
+                }
+
+                var unitStart = _reader.Position;
+                if (!SkipWhile(char.IsLetter) || SkipWhile(IsIdentifierPart))
+                    return false;
+                return Literals.TimeSpanUnits.ContainsKey(_reader.Substring(unitStart));
+            }, out token);
+        }
+
+        private bool TryParseDateTimeValue([NotNullWhen(true)] out TokenNode? token)
+        {
+            return TryParseToken(() =>
+            {
+                var start = _reader.Position;
+                SkipWhile(c => c != ')' && !IsLineBreak(c));
+                var length = _reader.Substring(start).TrimEnd().Length;
+                _reader.Position = start + length;
+                return length > 0;
+            }, out token);
+        }
+
         private bool TryParseString([NotNullWhen(true)] out TokenNode? token)
         {
             var terminated = false;

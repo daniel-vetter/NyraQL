@@ -1,0 +1,11 @@
+transactions | sort by amount desc, purpose | project amount, purpose
+---
+amount | purpose
+null | "Unbekannt"
+1200 | "Miete Februar"
+1200 | "Miete Januar"
+1200 | "Miete Januar"
+250 | "Versicherung 👍"
+75.5 | null
+54.9 | "Supermarkt"
+9.99 | "abo"

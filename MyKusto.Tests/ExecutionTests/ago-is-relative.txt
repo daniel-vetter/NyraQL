@@ -1,0 +1,11 @@
+transactions | where bookedAt < ago(1d) and bookedAt > ago(36500d) | project purpose
+---
+purpose
+"Miete Januar"
+"Supermarkt"
+"Versicherung 👍"
+"abo"
+"Miete Februar"
+"Unbekannt"
+null
+"Miete Januar"

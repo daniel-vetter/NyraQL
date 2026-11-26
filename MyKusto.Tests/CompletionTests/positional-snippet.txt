@@ -1,0 +1,13 @@
+transactions | where bookedAt > a$
+---
+replace "a"
+column amount -> amount
+column purpose -> purpose
+column bookedAt -> bookedAt
+function ago -> ago(${1})$0
+function fuzzy -> fuzzy(${1})$0
+function lookupUpper -> lookupUpper(${1})$0
+function now -> now()$0
+function strlen -> strlen(${1})$0
+function substring -> substring(text: ${1}, start: ${2})$0
+keyword not -> not 

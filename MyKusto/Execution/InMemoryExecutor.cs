@@ -57,8 +57,69 @@ namespace MyKusto
                     }
                     return result;
                 }
+                case SortStage sort:
+                {
+                    var table = AsTable(input);
+                    return new TableStream(table.Columns, SortAsync(evaluator, sort, table, cancellationToken));
+                }
+                case TakeStage take:
+                {
+                    var table = AsTable(input);
+                    return new TableStream(table.Columns, TakeAsync(table, take.Count, cancellationToken));
+                }
+                case SummarizeStage summarize:
+                {
+                    var table = AsTable(input);
+                    return new TableStream(RequireColumns(stage), Aggregation.SummarizeAsync(evaluator, summarize, table, cancellationToken));
+                }
             }
             throw new InvalidOperationException($"Unknown stage '{stage.GetType().Name}'");
+        }
+
+        private static async IAsyncEnumerable<IReadOnlyList<object?>> SortAsync(ExpressionEvaluator evaluator, SortStage sort, TableStream input, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            var rows = new List<(IReadOnlyList<object?> Row, object?[] Keys)>();
+            await foreach (var row in input.Rows.WithCancellation(cancellationToken))
+            {
+                var keys = new object?[sort.Keys.Count];
+                for (var i = 0; i < keys.Length; i++)
+                    keys[i] = await evaluator.EvaluateAsync(sort.Keys[i].Expression, input.Columns, row, cancellationToken);
+                rows.Add((row, keys));
+            }
+
+            foreach (var (row, _) in rows.OrderBy(r => r.Keys, Comparer<object?[]>.Create((a, b) => CompareKeys(sort.Keys, a, b))))
+                yield return row;
+        }
+
+        private static int CompareKeys(IReadOnlyList<SortKey> keys, object?[] left, object?[] right)
+        {
+            for (var i = 0; i < keys.Count; i++)
+            {
+                var result = (left[i], right[i]) switch
+                {
+                    (null, null) => 0,
+                    (null, _) => 1,
+                    (_, null) => -1,
+                    var (a, b) => ExpressionEvaluator.CompareValues(a, b),
+                };
+                if (result != 0)
+                    return keys[i].Descending ? -result : result;
+            }
+            return 0;
+        }
+
+        private static async IAsyncEnumerable<IReadOnlyList<object?>> TakeAsync(TableStream input, long count, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            if (count <= 0)
+                yield break;
+
+            var taken = 0L;
+            await foreach (var row in input.Rows.WithCancellation(cancellationToken))
+            {
+                yield return row;
+                if (++taken >= count)
+                    yield break;
+            }
         }
 
         private static async IAsyncEnumerable<IReadOnlyList<object?>> FilterAsync(ExpressionEvaluator evaluator, FilterStage filter, TableStream input, [EnumeratorCancellation] CancellationToken cancellationToken = default)

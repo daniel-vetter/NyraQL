@@ -1,0 +1,7 @@
+T | take 10
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (TakeOperatorNode "take"
+      (NumberLiteralExpressionNode "10"))) "")

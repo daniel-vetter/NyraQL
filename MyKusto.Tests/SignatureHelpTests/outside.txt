@@ -1,0 +1,3 @@
+transactions | where strlen(text: purpose) > $1
+---
+(no signature help)

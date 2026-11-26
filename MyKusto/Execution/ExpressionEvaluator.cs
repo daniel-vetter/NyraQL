@@ -2,12 +2,17 @@ namespace MyKusto
 {
     public sealed class ExpressionEvaluator(LanguageModel model)
     {
+        public LanguageModel Model => model;
+
         public async ValueTask<object?> EvaluateAsync(ExpressionNode expression, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyList<object?>? row, CancellationToken cancellationToken)
         {
             return expression switch
             {
                 NumberLiteralExpressionNode number => Literals.ParseNumber(number.Token.Text),
                 StringLiteralExpressionNode text => Literals.Unescape(text.Token.Text),
+                TimeSpanLiteralExpressionNode timeSpan => Literals.ParseTimeSpan(timeSpan.Token.Text),
+                DateTimeLiteralExpressionNode dateTime => Literals.ParseDateTime(dateTime.Value.Text) ?? throw new InvalidOperationException("Invalid date"),
+                NegateExpressionNode negate => Negate(await EvaluateAsync(negate.Operand, columns, row, cancellationToken)),
                 NameReferenceNode name => columns != null && row != null
                     ? row[TableStream.GetOrdinal(columns, name.Identifier.Text)]
                     : throw new InvalidOperationException($"Column '{name.Identifier.Text}' cannot be used here"),
@@ -29,11 +34,21 @@ namespace MyKusto
             var function = model.FindFunction(call.Name.Text) ?? throw new InvalidOperationException($"Unknown function '{call.Name.Text}'");
             var implementation = function.Implementation ?? throw new NotSupportedException($"Function '{function.Name}' has no implementation");
             var arguments = new Dictionary<string, object?>();
-            foreach (var argument in call.Arguments.Arguments)
-                arguments[argument.Name.Text] = await EvaluateAsync(argument.Value, columns, row, cancellationToken);
+            foreach (var (name, value) in FunctionArguments.Resolve(call, function))
+                arguments[name] = await EvaluateAsync(value, columns, row, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             return await implementation(new FunctionInvocation(input, arguments, cancellationToken));
         }
+
+        private static object? Negate(object? value) => value switch
+        {
+            null => null,
+            long number => checked(-number),
+            decimal number => -number,
+            double number => -number,
+            TimeSpan span => -span,
+            _ => throw new InvalidOperationException($"Expected a number or timespan, got '{value}'"),
+        };
 
         private async ValueTask<object?> EvaluateAndAsync(AndExpressionNode and, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyList<object?>? row, CancellationToken cancellationToken)
         {
@@ -110,6 +125,8 @@ namespace MyKusto
                 _ => decimals(ToDecimal(left), ToDecimal(right)),
             };
         }
+
+        public static int CompareValues(object left, object right) => Compare(left, right);
 
         private static int Compare(object left, object right)
         {

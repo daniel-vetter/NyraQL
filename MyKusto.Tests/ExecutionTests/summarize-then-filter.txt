@@ -1,0 +1,6 @@
+transactions | summarize n = count(), total = sum(value: amount) by purpose | where n > 1 or total > 200 | sort by total desc, purpose
+---
+purpose | n | total
+"Miete Januar" | 2 | 2400
+"Miete Februar" | 1 | 1200
+"Versicherung 👍" | 1 | 250

@@ -1,0 +1,6 @@
+transactions | sort by amount de$sc
+---
+on "desc"
+**desc**
+
+Absteigend sortieren, leere Werte zuerst.

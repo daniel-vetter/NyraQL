@@ -2,16 +2,22 @@ namespace MyKusto
 {
     public static class ExpressionRewriter
     {
-        public static ExpressionNode ReplaceColumns(ExpressionNode expression, IReadOnlyDictionary<string, ExpressionNode> replacements)
+        public static ExpressionNode ReplaceColumns(ExpressionNode expression, IReadOnlyDictionary<string, ExpressionNode> replacements) =>
+            Replace(expression, node => node is NameReferenceNode name && replacements.TryGetValue(name.Identifier.Text, out var replacement) ? Wrap(replacement) : null);
+
+        public static ExpressionNode Replace(ExpressionNode expression, Func<ExpressionNode, ExpressionNode?> replace)
         {
-            ExpressionNode Rewrite(ExpressionNode node) => ReplaceColumns(node, replacements);
+            if (replace(expression) is { } replaced)
+                return replaced;
+
+            ExpressionNode Rewrite(ExpressionNode node) => Replace(node, replace);
 
             return expression switch
             {
-                NameReferenceNode name when replacements.TryGetValue(name.Identifier.Text, out var replacement) => Wrap(replacement),
-                NameReferenceNode or LiteralExpressionNode or MissingExpressionNode or PipeExpressionNode => expression,
+                NameReferenceNode or LiteralExpressionNode or DateTimeLiteralExpressionNode or MissingExpressionNode or PipeExpressionNode => expression,
                 ParenthesizedExpressionNode parenthesized => new ParenthesizedExpressionNode(parenthesized.OpenParen, Rewrite(parenthesized.Expression), parenthesized.CloseParen),
                 NotExpressionNode not => new NotExpressionNode(not.NotKeyword, Rewrite(not.Operand)),
+                NegateExpressionNode negate => new NegateExpressionNode(negate.MinusToken, Rewrite(negate.Operand)),
                 FunctionCallExpressionNode call => new FunctionCallExpressionNode(call.Name, call.OpenParen,
                     new ArgumentListNode(
                         call.Arguments.Arguments.Select(a => new ArgumentNode(a.Name, a.Colon, Rewrite(a.Value))).ToList(),
@@ -23,7 +29,7 @@ namespace MyKusto
 
         private static ExpressionNode Wrap(ExpressionNode replacement) => replacement switch
         {
-            NameReferenceNode or LiteralExpressionNode or ParenthesizedExpressionNode or FunctionCallExpressionNode => replacement,
+            NameReferenceNode or LiteralExpressionNode or DateTimeLiteralExpressionNode or ParenthesizedExpressionNode or FunctionCallExpressionNode => replacement,
             _ => new ParenthesizedExpressionNode(new TokenNode("", "("), replacement, new TokenNode("", ")")),
         };
 

@@ -7,6 +7,23 @@ namespace MyKusto.Tests
         public static IEnumerable<object[]> CompletionCases() => DataDrivenTest.Cases("CompletionTests");
         public static IEnumerable<object[]> HoverCases() => DataDrivenTest.Cases("HoverTests");
         public static IEnumerable<object[]> SemanticTokenCases() => DataDrivenTest.Cases("SemanticTokenTests");
+        public static IEnumerable<object[]> SignatureHelpCases() => DataDrivenTest.Cases("SignatureHelpTests");
+
+        [Theory]
+        [MemberData(nameof(SignatureHelpCases))]
+        public void HelpsWithSignatures(string name)
+        {
+            DataDrivenTest.Run("SignatureHelpTests", name, input =>
+            {
+                var (code, offset) = SplitCursor(input);
+                var help = Service.GetSignatureHelp(code, offset);
+                if (help == null)
+                    return "(no signature help)";
+
+                var active = help.ActiveParameter >= 0 && help.ActiveParameter < help.Parameters.Count ? help.Parameters[help.ActiveParameter].Label : "(none)";
+                return $"{help.Label}\nactive: {active}";
+            });
+        }
 
         [Theory]
         [MemberData(nameof(CompletionCases))]

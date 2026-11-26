@@ -1,0 +1,6 @@
+transactions | where amount > 1000 | extend due = bookedAt + 30d, early = bookedAt - 12h, age = datetime(2026-03-01) - bookedAt | project purpose, due, early, age
+---
+purpose | due | early | age
+"Miete Januar" | 2026-02-02 00:00:00 | 2026-01-02 12:00:00 | 57.00:00:00
+"Miete Februar" | 2026-03-05 00:00:00 | 2026-02-02 12:00:00 | 26.00:00:00
+"Miete Januar" | 2026-02-02 00:00:00 | 2026-01-02 12:00:00 | 57.00:00:00

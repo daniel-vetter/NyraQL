@@ -1,0 +1,4 @@
+transactions | extend s = sum(value: amount) | where count() > 1
+---
+(1,27): Aggregate 'sum' can only be used in 'summarize'
+(1,54): Aggregate 'count' can only be used in 'summarize'

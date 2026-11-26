@@ -12,6 +12,7 @@ namespace MyKusto
         private const int ComparisonPrecedence = 4;
         private const int AdditivePrecedence = 5;
         private const int MultiplicativePrecedence = 6;
+        private const int UnaryPrecedence = 7;
 
         private static readonly (string Text, int Precedence, BinaryFactory Create)[] BinaryOperators =
         [
@@ -42,6 +43,12 @@ namespace MyKusto
                 if (!TryParseExpression(out var operand, NotPrecedence))
                     operand = ExpressionNode.CreateMissing("Expression expected after 'not'");
                 expression = new NotExpressionNode(notKeyword, operand);
+            }
+            else if (TryParseToken("-", out var minus))
+            {
+                if (!TryParseExpression(out var operand, UnaryPrecedence))
+                    operand = ExpressionNode.CreateMissing("Expression expected after '-'");
+                expression = new NegateExpressionNode(minus, operand);
             }
             else if (!TryParsePrimaryExpression(out expression))
             {
@@ -81,6 +88,18 @@ namespace MyKusto
 
         private bool TryParsePrimaryExpression([NotNullWhen(true)] out ExpressionNode? expression)
         {
+            if (TryParseTimeSpan(out var timeSpan))
+            {
+                expression = new TimeSpanLiteralExpressionNode(timeSpan);
+                return true;
+            }
+
+            if (TryParseDateTimeLiteral(out var dateTime))
+            {
+                expression = dateTime;
+                return true;
+            }
+
             if (TryParseNumber(out var number))
             {
                 expression = new NumberLiteralExpressionNode(number);
@@ -116,6 +135,26 @@ namespace MyKusto
 
             expression = null;
             return false;
+        }
+
+        private bool TryParseDateTimeLiteral([NotNullWhen(true)] out DateTimeLiteralExpressionNode? literal)
+        {
+            var start = _reader.Position;
+            if (!TryParseKeyword("datetime", out var keyword) || !TryParseToken("(", out var openParen))
+            {
+                _reader.Position = start;
+                literal = null;
+                return false;
+            }
+
+            if (!TryParseDateTimeValue(out var value))
+                value = TokenNode.CreateMissing("Date expected, e.g. 2026-01-31 or 2026-01-31 12:00:00");
+            else if (Literals.ParseDateTime(value.Text) == null)
+                value = new TokenNode(value.LeadingTrivia, value.Text) { Error = "Invalid date, expected e.g. 2026-01-31 or 2026-01-31 12:00:00" };
+
+            var closeParen = ParseExpectedToken(")", "')' expected");
+            literal = new DateTimeLiteralExpressionNode(keyword, openParen, value, closeParen);
+            return true;
         }
 
         private bool TryParseFunctionCall([NotNullWhen(true)] out FunctionCallExpressionNode? call)
@@ -166,7 +205,7 @@ namespace MyKusto
             _reader.Position = start;
             if (TryParsePipeExpression(out var unnamed))
             {
-                argument = new ArgumentNode(TokenNode.CreateMissing("Argument name expected"), TokenNode.CreateMissing(), unnamed);
+                argument = new ArgumentNode(TokenNode.CreateMissing(), TokenNode.CreateMissing(), unnamed);
                 return true;
             }
 

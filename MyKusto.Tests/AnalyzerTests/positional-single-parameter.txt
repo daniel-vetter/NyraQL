@@ -1,0 +1,3 @@
+transactions | where bookedAt > ago(90d) and strlen(purpose) > 2
+---
+(no diagnostics)

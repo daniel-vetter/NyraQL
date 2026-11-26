@@ -1,0 +1,17 @@
+T | where x > 90d and y < 1.5h and z == 100ms
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (WhereOperatorNode "where"
+      (AndExpressionNode
+        (AndExpressionNode
+          (GreaterThanExpressionNode
+            (NameReferenceNode "x") ">"
+            (TimeSpanLiteralExpressionNode "90d")) "and"
+          (LessThanExpressionNode
+            (NameReferenceNode "y") "<"
+            (TimeSpanLiteralExpressionNode "1.5h"))) "and"
+        (EqualsExpressionNode
+          (NameReferenceNode "z") "=="
+          (TimeSpanLiteralExpressionNode "100ms"))))) "")

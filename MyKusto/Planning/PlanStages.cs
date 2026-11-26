@@ -34,5 +34,23 @@ namespace MyKusto
         public DataType? OutputType { get; } = outputType;
     }
 
+    public sealed class SortStage(IReadOnlyList<SortKey> keys, IReadOnlyList<ColumnDefinition>? columns) : PlanStage(columns)
+    {
+        public IReadOnlyList<SortKey> Keys { get; } = keys;
+    }
+
+    public sealed class TakeStage(long count, IReadOnlyList<ColumnDefinition>? columns) : PlanStage(columns)
+    {
+        public long Count { get; } = count;
+    }
+
+    public sealed class SummarizeStage(IReadOnlyList<PlanColumn> groups, IReadOnlyList<PlanColumn> aggregations, IReadOnlyList<ColumnDefinition>? columns) : PlanStage(columns)
+    {
+        public IReadOnlyList<PlanColumn> Groups { get; } = groups;
+        public IReadOnlyList<PlanColumn> Aggregations { get; } = aggregations;
+    }
+
     public sealed record PlanColumn(string Name, ExpressionNode Expression);
+
+    public sealed record SortKey(ExpressionNode Expression, bool Descending, ScalarType Type);
 }

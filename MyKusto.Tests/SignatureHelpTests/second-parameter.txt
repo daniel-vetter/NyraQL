@@ -1,0 +1,4 @@
+transactions | where substring(text: purpose, $
+---
+substring(text: string, start: long, length?: long) → string
+active: start: long

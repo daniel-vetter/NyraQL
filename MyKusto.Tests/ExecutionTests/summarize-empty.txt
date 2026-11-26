@@ -1,0 +1,4 @@
+transactions | where amount > 100000 | summarize n = count(), sum(value: amount)
+---
+n | sum_amount
+0 | null

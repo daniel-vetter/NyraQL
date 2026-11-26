@@ -1,0 +1,10 @@
+T | summarize by b
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (SummarizeOperatorNode "summarize"
+      (ProjectionListNode) "by"
+      (ProjectionListNode
+        (ExpressionProjectionNode
+          (NameReferenceNode "b"))))) "")

@@ -1,0 +1,3 @@
+transactions | take amount
+---
+(1,21): 'take' expects a whole number, e.g. take 10

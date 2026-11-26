@@ -2,36 +2,48 @@ namespace MyKusto
 {
     public static class Types
     {
-        public static ScalarType GetType(AnalysisContext context, ExpressionNode expression)
+        public static ScalarType GetType(AnalysisContext context, ExpressionNode expression) =>
+            Infer(context.Model, ColumnsInScope(context), expression);
+
+        public static DataType? GetReturnType(AnalysisContext context, FunctionCallExpressionNode call, IReadOnlyList<ColumnDefinition>? inputColumns) =>
+            GetReturnType(context.Model, ColumnsInScope(context), call, inputColumns);
+
+        public static Func<NameReferenceNode, ScalarType> ColumnsOf(IReadOnlyList<ColumnDefinition>? columns) =>
+            name => columns?.FirstOrDefault(c => c.Name == name.Identifier.Text)?.Type ?? ScalarType.Unknown;
+
+        public static ScalarType Infer(LanguageModel model, Func<NameReferenceNode, ScalarType> column, ExpressionNode expression)
         {
             return expression switch
             {
                 NumberLiteralExpressionNode number => number.Token.Text.Contains('.') ? ScalarType.Decimal : ScalarType.Long,
                 StringLiteralExpressionNode => ScalarType.String,
-                NameReferenceNode name => Scopes.GetColumnsInScope(context, name)?.FirstOrDefault(c => c.Name == name.Identifier.Text)?.Type ?? ScalarType.Unknown,
-                FunctionCallExpressionNode call => GetReturnType(context, call, null) is ScalarDataType scalar ? scalar.Type : ScalarType.Unknown,
-                ParenthesizedExpressionNode parenthesized => GetType(context, parenthesized.Expression),
+                TimeSpanLiteralExpressionNode => ScalarType.TimeSpan,
+                DateTimeLiteralExpressionNode => ScalarType.DateTime,
+                NegateExpressionNode negate => Infer(model, column, negate.Operand) is var operand && (IsNumeric(operand) || operand == ScalarType.TimeSpan) ? operand : ScalarType.Unknown,
+                NameReferenceNode name => column(name),
+                FunctionCallExpressionNode call => GetReturnType(model, column, call, null) is ScalarDataType scalar ? scalar.Type : ScalarType.Unknown,
+                ParenthesizedExpressionNode parenthesized => Infer(model, column, parenthesized.Expression),
                 NotExpressionNode => ScalarType.Bool,
-                BinaryExpressionNode binary => GetBinaryType(context, binary),
+                BinaryExpressionNode binary => GetBinaryType(model, column, binary),
                 PipeExpressionNode => ScalarType.Unknown,
                 MissingExpressionNode => ScalarType.Unknown,
             };
         }
 
-        public static DataType? GetReturnType(AnalysisContext context, FunctionCallExpressionNode call, IReadOnlyList<ColumnDefinition>? inputColumns)
+        public static DataType? GetReturnType(LanguageModel model, Func<NameReferenceNode, ScalarType> column, FunctionCallExpressionNode call, IReadOnlyList<ColumnDefinition>? inputColumns)
         {
-            var function = context.Model.FindFunction(call.Name.Text);
+            var function = model.FindFunction(call.Name.Text);
             if (function == null)
                 return null;
 
             var argumentTypes = new Dictionary<string, ScalarType>();
-            foreach (var argument in call.Arguments.Arguments)
-            {
-                if (argument.Error == null && argument.Name.Error == null)
-                    argumentTypes.TryAdd(argument.Name.Text, GetType(context, argument.Value));
-            }
+            foreach (var (name, value) in FunctionArguments.Resolve(call, function))
+                argumentTypes.TryAdd(name, Infer(model, column, value));
             return function.GetReturnType(new ReturnTypeContext(inputColumns, argumentTypes));
         }
+
+        private static Func<NameReferenceNode, ScalarType> ColumnsInScope(AnalysisContext context) =>
+            name => Scopes.GetColumnsInScope(context, name)?.FirstOrDefault(c => c.Name == name.Identifier.Text)?.Type ?? ScalarType.Unknown;
 
         public static string GetDisplayName(DataType type) => type switch
         {
@@ -40,7 +52,7 @@ namespace MyKusto
             OpaqueDataType opaque => opaque.Name,
         };
 
-        private static ScalarType GetBinaryType(AnalysisContext context, BinaryExpressionNode binary)
+        private static ScalarType GetBinaryType(LanguageModel model, Func<NameReferenceNode, ScalarType> column, BinaryExpressionNode binary)
         {
             if (binary is EqualsExpressionNode or NotEqualsExpressionNode
                 or CaseInsensitiveEqualsExpressionNode or CaseInsensitiveNotEqualsExpressionNode
@@ -50,8 +62,8 @@ namespace MyKusto
                 or AndExpressionNode or OrExpressionNode)
                 return ScalarType.Bool;
 
-            var left = GetType(context, binary.Left);
-            var right = GetType(context, binary.Right);
+            var left = Infer(model, column, binary.Left);
+            var right = Infer(model, column, binary.Right);
             if (left == ScalarType.Unknown || right == ScalarType.Unknown)
                 return ScalarType.Unknown;
 
@@ -65,7 +77,7 @@ namespace MyKusto
             };
         }
 
-        private static bool IsNumeric(ScalarType type) => type is ScalarType.Long or ScalarType.Decimal or ScalarType.Real;
+        public static bool IsNumeric(ScalarType type) => type is ScalarType.Long or ScalarType.Decimal or ScalarType.Real;
 
         private static ScalarType WidestNumeric(ScalarType left, ScalarType right)
         {

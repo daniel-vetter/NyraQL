@@ -1,0 +1,9 @@
+T | where t >= datetime(2026-13-01)
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (WhereOperatorNode "where"
+      (GreaterThanOrEqualExpressionNode
+        (NameReferenceNode "t") ">="
+        (DateTimeLiteralExpressionNode "datetime" "(" "2026-13-01" !"Invalid date, expected e.g. 2026-01-31 or 2026-01-31 12:00:00" ")")))) "")

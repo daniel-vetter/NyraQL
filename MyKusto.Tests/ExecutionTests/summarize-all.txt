@@ -1,0 +1,4 @@
+transactions | summarize n = count(), sum(value: amount), avg(value: amount), dcount(value: purpose)
+---
+n | sum_amount | avg_amount | dcount_purpose
+8 | 3990.39 | 570.0557142857 | 6

@@ -1,0 +1,4 @@
+transactions | summarize sum(value: count())
+---
+(1,26): Computed columns need a name: name = expression
+(1,37): Aggregates cannot be nested

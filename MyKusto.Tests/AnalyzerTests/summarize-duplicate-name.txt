@@ -1,0 +1,3 @@
+transactions | summarize purpose = count() by purpose
+---
+(1,26): Column 'purpose' is defined more than once

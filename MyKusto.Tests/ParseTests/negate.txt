@@ -1,0 +1,9 @@
+a - -b * 2
+---
+(DocumentNode
+  (SubtractExpressionNode
+    (NameReferenceNode "a") "-"
+    (MultiplyExpressionNode
+      (NegateExpressionNode "-"
+        (NameReferenceNode "b")) "*"
+      (NumberLiteralExpressionNode "2"))) "")

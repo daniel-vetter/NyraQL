@@ -36,25 +36,44 @@ namespace MyKusto
                 ProjectOperatorNode project => DataType.Table(GetProjectedColumns(context, project.Projections).ToList()),
                 ExtendOperatorNode extend => Extend(input, GetProjectedColumns(context, extend.Projections)) is { } columns ? DataType.Table(columns) : null,
                 FunctionCallOperatorNode call => context.Model.FindFunction(call.Call.Name.Text) is { HasTableInput: true } ? Types.GetReturnType(context, call.Call, input) : null,
+                SortOperatorNode or TakeOperatorNode => input == null ? null : DataType.Table(input),
+                SummarizeOperatorNode summarize => DataType.Table(GetSummarizeColumns(context, summarize).ToList()),
                 MissingQueryOperatorNode => null,
             };
         }
 
-        public static string? GetProjectionName(ProjectionNode projection)
+        public static IEnumerable<ColumnDefinition> GetSummarizeColumns(AnalysisContext context, SummarizeOperatorNode summarize)
+        {
+            var groups = summarize.Groups == null ? [] : GetProjectedColumns(context, summarize.Groups);
+            return groups.Concat(GetProjectedColumns(context, summarize.Aggregations, isAggregation: true));
+        }
+
+        public static bool IsAggregationList(AnalysisContext context, ProjectionListNode projections) =>
+            context.Index.GetParent(projections) is SummarizeOperatorNode summarize && summarize.Aggregations == projections;
+
+        public static string? GetProjectionName(ProjectionNode projection, bool isAggregation = false)
         {
             return projection switch
             {
                 NamedProjectionNode named when named.Name.Error == null => named.Name.Text,
                 ExpressionProjectionNode { Expression: NameReferenceNode name } => name.Identifier.Text,
+                ExpressionProjectionNode { Expression: FunctionCallExpressionNode call } when isAggregation => GetAggregateName(call),
                 _ => null,
             };
         }
 
-        private static IEnumerable<ColumnDefinition> GetProjectedColumns(AnalysisContext context, ProjectionListNode projections)
+        private static string? GetAggregateName(FunctionCallExpressionNode call) => call.Arguments.Arguments switch
+        {
+            [] => call.Name.Text,
+            [{ Value: NameReferenceNode column }] => $"{call.Name.Text}_{column.Identifier.Text}",
+            _ => null,
+        };
+
+        private static IEnumerable<ColumnDefinition> GetProjectedColumns(AnalysisContext context, ProjectionListNode projections, bool isAggregation = false)
         {
             foreach (var projection in projections.Projections)
             {
-                var name = GetProjectionName(projection);
+                var name = GetProjectionName(projection, isAggregation);
                 if (name == null)
                     continue;
 

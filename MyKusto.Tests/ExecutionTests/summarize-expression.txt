@@ -1,0 +1,5 @@
+transactions | summarize avgPerRow = sum(value: amount) / count(), spread = max(value: amount) - min(value: amount) by month = bookedAt < datetime(2026-02-01)
+---
+month | avgPerRow | spread
+true | 542.978 | 1190.01
+false | 425.1666666667 | 1124.5

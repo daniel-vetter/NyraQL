@@ -1,0 +1,6 @@
+transactions | summarize n = count(), total = sum(value: amount), avg(value: amount), first = min(value: purpose), last = max(value: bookedAt), dcount(value: purpose) by big = amount > 100
+---
+big | n | total | avg_amount | first | last | dcount_purpose
+true | 4 | 3850 | 962.5 | "Miete Februar" | 2026-02-03 00:00:00 | 3
+false | 3 | 140.39 | 46.7966666667 | "Supermarkt" | 2026-02-05 00:00:00 | 2
+null | 1 | null | null | "Unbekannt" | 2026-02-04 00:00:00 | 1

@@ -5,5 +5,8 @@ replace ""
 keyword where -> where 
 keyword project -> project 
 keyword extend -> extend 
+keyword summarize -> summarize 
+keyword sort -> sort by 
+keyword take -> take 
 function dedupe -> dedupe()$0
-function render -> render()$0
+function render -> render(${1})$0

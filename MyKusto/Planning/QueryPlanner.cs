@@ -41,14 +41,24 @@ namespace MyKusto
                     context.Model.FindFunction(call.Call.Name.Text) ?? throw new NotSupportedException($"Unknown function '{call.Call.Name.Text}'"),
                     call.Call,
                     Scopes.GetOutputType(context, pipe)),
+                SortOperatorNode sort => new SortStage(
+                    sort.Keys.Keys.Select(k => new SortKey(k.Expression, k.IsDescending, Types.GetType(context, k.Expression))).ToList(),
+                    columns),
+                TakeOperatorNode take => new TakeStage(
+                    take.Count is NumberLiteralExpressionNode number ? long.Parse(number.Token.Text, System.Globalization.CultureInfo.InvariantCulture) : throw new NotSupportedException("'take' expects a whole number"),
+                    columns),
+                SummarizeOperatorNode summarize => new SummarizeStage(
+                    summarize.Groups == null ? [] : GetColumns(summarize.Groups),
+                    GetColumns(summarize.Aggregations, isAggregation: true),
+                    columns),
                 MissingQueryOperatorNode => throw new NotSupportedException("The query contains errors"),
             };
         }
 
-        private static IReadOnlyList<PlanColumn> GetColumns(ProjectionListNode projections) =>
+        private static IReadOnlyList<PlanColumn> GetColumns(ProjectionListNode projections, bool isAggregation = false) =>
             projections.Projections
                 .Select(p => new PlanColumn(
-                    Scopes.GetProjectionName(p) ?? throw new NotSupportedException("Computed columns need a name"),
+                    Scopes.GetProjectionName(p, isAggregation) ?? throw new NotSupportedException("Computed columns need a name"),
                     Scopes.GetProjectionExpression(p)))
                 .ToList();
     }

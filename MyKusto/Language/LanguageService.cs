@@ -9,6 +9,20 @@ namespace MyKusto
             ["where"] = "Filtert die Zeilen nach einer Bedingung.",
             ["project"] = "Wählt oder berechnet Spalten. Alle anderen Spalten entfallen.",
             ["extend"] = "Fügt berechnete Spalten hinzu oder überschreibt bestehende.",
+            ["summarize"] = "Fasst Zeilen zusammen, z. B. `summarize n = count(), sum(value: amount) by purpose`.",
+            ["sort"] = "Sortiert die Zeilen, z. B. `sort by amount desc, purpose`. Ohne Angabe aufsteigend.",
+            ["take"] = "Liefert höchstens die angegebene Anzahl Zeilen, z. B. `take 10`.",
+        };
+        private static readonly Dictionary<string, string> QueryOperatorInserts = new()
+        {
+            ["sort"] = "sort by ",
+        };
+        private static readonly Dictionary<string, string> KeywordDocs = new()
+        {
+            ["by"] = "Leitet die Gruppierung bzw. die Sortierschlüssel ein.",
+            ["asc"] = "Aufsteigend sortieren, leere Werte zuletzt.",
+            ["desc"] = "Absteigend sortieren, leere Werte zuerst.",
+            ["datetime"] = "Ein Zeitpunkt, z. B. `datetime(2026-01-31)` oder `datetime(2026-01-31 12:00)`.",
         };
         private static readonly Dictionary<string, string> OperatorDocs = new()
         {
@@ -94,9 +108,9 @@ namespace MyKusto
 
         public static string FormatSignature(FunctionDefinition function)
         {
-            var parameters = string.Join(", ", function.Parameters.Select(p => $"{p.Name}{(p.IsRequired ? "" : "?")}: {FormatType(p.Type)}"));
+            var parameters = string.Join(", ", function.Parameters.Select(FormatParameter));
             var returnType = function.GetReturnType(new ReturnTypeContext(null, new Dictionary<string, ScalarType>()));
-            var result = returnType == null ? (function.HasTableInput ? "table" : "unknown") : Types.GetDisplayName(returnType);
+            var result = returnType == null ? (function.HasTableInput ? "table" : "any") : Types.GetDisplayName(returnType);
             return $"{(function.HasTableInput ? "| " : "")}{function.Name}({parameters}) → {result}";
         }
 
@@ -123,12 +137,16 @@ namespace MyKusto
             return parent switch
             {
                 StringLiteralExpressionNode => SemanticTokenKind.String,
-                NumberLiteralExpressionNode => SemanticTokenKind.Number,
+                NumberLiteralExpressionNode or TimeSpanLiteralExpressionNode => SemanticTokenKind.Number,
+                DateTimeLiteralExpressionNode literal when literal.Keyword == token => SemanticTokenKind.Keyword,
+                DateTimeLiteralExpressionNode literal when literal.Value == token => SemanticTokenKind.Number,
+                NegateExpressionNode => SemanticTokenKind.Operator,
                 NameReferenceNode name => Scopes.IsTablePosition(context, name) ? SemanticTokenKind.Table : SemanticTokenKind.Column,
                 FunctionCallExpressionNode call when call.Name == token => SemanticTokenKind.Function,
                 ArgumentNode argument when argument.Name == token => SemanticTokenKind.Parameter,
                 NamedProjectionNode projection when projection.Name == token => SemanticTokenKind.Column,
                 WhereOperatorNode or ProjectOperatorNode or ExtendOperatorNode or NotExpressionNode => SemanticTokenKind.Keyword,
+                SortOperatorNode or TakeOperatorNode or SummarizeOperatorNode or SortKeyNode => SemanticTokenKind.Keyword,
                 BinaryExpressionNode binary when binary.OperatorToken == token => char.IsLetter(token.Text[0]) ? SemanticTokenKind.Keyword : SemanticTokenKind.Operator,
                 PipeExpressionNode pipe when pipe.Pipe == token => SemanticTokenKind.Operator,
                 _ => null,
@@ -184,8 +202,11 @@ namespace MyKusto
                 }
                 case NamedProjectionNode projection when projection.Name == token:
                     return $"**{token.Text}**: {FormatType(Types.GetType(context, projection.Expression))} (berechnete Spalte)";
-                case WhereOperatorNode or ProjectOperatorNode or ExtendOperatorNode:
-                    return QueryOperatorDocs.TryGetValue(token.Text, out var queryDoc) ? $"**{token.Text}**\n\n{queryDoc}" : null;
+                case WhereOperatorNode or ProjectOperatorNode or ExtendOperatorNode or SortOperatorNode or TakeOperatorNode or SummarizeOperatorNode or SortKeyNode or DateTimeLiteralExpressionNode
+                    when QueryOperatorDocs.TryGetValue(token.Text, out var queryDoc) || KeywordDocs.TryGetValue(token.Text, out queryDoc):
+                    return $"**{token.Text}**\n\n{queryDoc}";
+                case TimeSpanLiteralExpressionNode:
+                    return $"**{token.Text}**: timespan ({Literals.ParseTimeSpan(token.Text).ToString("c", System.Globalization.CultureInfo.InvariantCulture)})";
                 case NotExpressionNode or BinaryExpressionNode:
                     return OperatorDocs.TryGetValue(token.Text, out var operatorDoc) ? $"**{token.Text}**\n\n{operatorDoc}" : null;
                 default:
@@ -250,16 +271,51 @@ namespace MyKusto
                 return Tables();
 
             var parent = context.Index.GetParent(previous);
+            var inAggregation = IsInAggregation(context, previous, parent);
             return (previous.Text, parent) switch
             {
                 ("|", PipeExpressionNode) => QueryOperators(),
                 ("(", FunctionCallExpressionNode call) => Parameters(context, call),
                 (",", ArgumentListNode list) when context.Index.GetParent(list) is FunctionCallExpressionNode call => Parameters(context, call),
                 ("(", ParenthesizedExpressionNode parenthesized) when Scopes.IsTablePosition(context, parenthesized) => Tables(),
-                _ when IsCompleteOperand(previous, parent) => parent is NameReferenceNode name && Scopes.IsTablePosition(context, name) ? [] : Operators(),
-                _ => ExpressionItems(context, previous),
+                ("sort", SortOperatorNode) => [Keyword("by")],
+                ("take", TakeOperatorNode) or ("asc" or "desc", SortKeyNode) => [],
+                _ when IsCompleteOperand(previous, parent) => parent is NameReferenceNode name && Scopes.IsTablePosition(context, name)
+                    ? []
+                    : AfterOperand(context, previous, inAggregation),
+                _ => ExpressionItems(context, previous, inAggregation),
             };
         }
+
+        private IEnumerable<CompletionItem> AfterOperand(AnalysisContext context, TokenNode previous, bool inAggregation)
+        {
+            var ancestors = context.Index.GetAncestors(previous).ToList();
+            if (ancestors.OfType<SortKeyNode>().Any())
+            {
+                yield return Keyword("asc");
+                yield return Keyword("desc");
+            }
+            foreach (var item in Operators())
+                yield return item;
+            if (inAggregation && ancestors.OfType<SummarizeOperatorNode>().FirstOrDefault() is { ByKeyword: null })
+                yield return Keyword("by");
+        }
+
+        private bool IsInAggregation(AnalysisContext context, TokenNode previous, SyntaxNode? parent)
+        {
+            if (parent is SummarizeOperatorNode summarize && summarize.SummarizeKeyword == previous)
+                return true;
+
+            var ancestors = context.Index.GetAncestors(previous).ToList();
+            var insideAggregate = (parent is FunctionCallExpressionNode { } openCall && openCall.OpenParen == previous ? [openCall] : ancestors.OfType<ArgumentListNode>().Select(context.Index.GetParent))
+                .OfType<FunctionCallExpressionNode>()
+                .Any(call => _model.FindFunction(call.Name.Text) is { IsAggregate: true });
+            var list = ancestors.OfType<ProjectionListNode>().FirstOrDefault();
+            return !insideAggregate && list != null && Scopes.IsAggregationList(context, list);
+        }
+
+        private static CompletionItem Keyword(string keyword) =>
+            Item(keyword, CompletionKind.Keyword, "Schlüsselwort", KeywordDocs.GetValueOrDefault(keyword), keyword + " ");
 
         private static bool IsCompleteOperand(TokenNode token, SyntaxNode? parent) => parent switch
         {
@@ -276,7 +332,7 @@ namespace MyKusto
         private IEnumerable<CompletionItem> QueryOperators()
         {
             foreach (var (keyword, doc) in QueryOperatorDocs)
-                yield return Item(keyword, CompletionKind.Keyword, "Operator", doc, keyword + " ");
+                yield return Item(keyword, CompletionKind.Keyword, "Operator", doc, QueryOperatorInserts.GetValueOrDefault(keyword, keyword + " "));
             foreach (var function in _model.Functions.Where(f => f.HasTableInput).OrderBy(f => f.Name))
                 yield return FunctionItem(function);
         }
@@ -284,11 +340,21 @@ namespace MyKusto
         private IEnumerable<CompletionItem> Operators() =>
             WordOperators.Select(o => Item(o, CompletionKind.Operator, "Operator", OperatorDocs[o], o + " "));
 
-        private IEnumerable<CompletionItem> ExpressionItems(AnalysisContext context, TokenNode previous)
+        private IEnumerable<CompletionItem> ExpressionItems(AnalysisContext context, TokenNode previous, bool inAggregation)
         {
+            if (inAggregation)
+            {
+                foreach (var function in _model.Functions.Where(f => f.IsAggregate).OrderBy(f => f.Name))
+                    yield return FunctionItem(function);
+            }
+            if (previous.Text == "summarize" && previous == (context.Index.GetParent(previous) as SummarizeOperatorNode)?.SummarizeKeyword)
+            {
+                yield return Keyword("by");
+                yield break;
+            }
             foreach (var column in Scopes.GetColumnsInScope(context, previous) ?? [])
                 yield return Item(column.Name, CompletionKind.Column, FormatType(column.Type), null);
-            foreach (var function in _model.Functions.Where(f => !f.HasTableInput).OrderBy(f => f.Name))
+            foreach (var function in _model.Functions.Where(f => !f.HasTableInput && !f.IsAggregate).OrderBy(f => f.Name))
                 yield return FunctionItem(function);
             yield return Item("not", CompletionKind.Keyword, "Operator", OperatorDocs["not"], "not ");
         }
@@ -299,21 +365,55 @@ namespace MyKusto
             if (function == null)
                 yield break;
 
-            var given = call.Arguments.Arguments.Where(a => a.Colon.Text == ":").Select(a => a.Name.Text).ToHashSet();
+            var given = call.Arguments.Arguments.Where(FunctionArguments.IsNamed).Select(a => a.Name.Text).ToHashSet();
             foreach (var parameter in function.Parameters.Where(p => !given.Contains(p.Name)))
                 yield return Item(parameter.Name, CompletionKind.Parameter, FormatType(parameter.Type) + (parameter.IsRequired ? "" : " (optional)"), parameter.Description, parameter.Name + ": ");
         }
 
         private static CompletionItem FunctionItem(FunctionDefinition function)
         {
-            var required = function.Parameters.Where(p => p.IsRequired).Select((p, i) => $"{p.Name}: ${{{i + 1}}}");
+            var required = function.Parameters.Count == 1
+                ? ["${1}"]
+                : function.Parameters.Where(p => p.IsRequired).Select((p, i) => $"{p.Name}: ${{{i + 1}}}");
             return new CompletionItem(function.Name, CompletionKind.Function, FormatSignature(function), function.Description,
                 $"{function.Name}({string.Join(", ", required)})$0", true, 0, 0);
         }
 
+        public SignatureHelpInfo? GetSignatureHelp(string code, int offset)
+        {
+            var context = Analyze(code);
+            var index = context.Index;
+            var call = index.GetAll<FunctionCallExpressionNode>()
+                .Where(c =>
+                {
+                    var open = index.GetSpan(c.OpenParen);
+                    var close = index.GetSpan(c.CloseParen);
+                    return open.Length > 0 && open.End <= offset && (close.Length == 0 || offset <= close.Start);
+                })
+                .MaxBy(c => index.GetSpan(c.OpenParen).Start);
+            if (call == null || _model.FindFunction(call.Name.Text) is not { } function)
+                return null;
+
+            var argumentIndex = call.Arguments.Commas.Count(comma => index.GetSpan(comma).End <= offset);
+            var argument = argumentIndex < call.Arguments.Arguments.Count ? call.Arguments.Arguments[argumentIndex] : null;
+            var given = call.Arguments.Arguments.Where(a => a != argument && FunctionArguments.IsNamed(a)).Select(a => a.Name.Text).ToHashSet();
+            var active = argument != null && FunctionArguments.IsNamed(argument)
+                ? function.Parameters.ToList().FindIndex(p => p.Name == argument.Name.Text)
+                : function.Parameters.Count == 1 ? 0 : function.Parameters.ToList().FindIndex(p => !given.Contains(p.Name));
+
+            return new SignatureHelpInfo(
+                FormatSignature(function),
+                function.Description,
+                function.Parameters.Select(p => new SignatureParameter(FormatParameter(p), p.Description)).ToList(),
+                active);
+        }
+
+        private static string FormatParameter(ParameterDefinition parameter) =>
+            $"{parameter.Name}{(parameter.IsRequired ? "" : "?")}: {FormatType(parameter.Type)}";
+
         private static CompletionItem Item(string label, CompletionKind kind, string? detail, string? documentation, string? insertText = null) =>
             new(label, kind, detail, documentation, insertText ?? label, false, 0, 0);
 
-        private static string FormatType(ScalarType type) => type.ToString().ToLowerInvariant();
+        private static string FormatType(ScalarType type) => type == ScalarType.Unknown ? "any" : type.ToString().ToLowerInvariant();
     }
 }

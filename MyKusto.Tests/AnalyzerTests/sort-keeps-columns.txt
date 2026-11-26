@@ -1,0 +1,3 @@
+transactions | sort by amount desc | take 3 | where nope == 1
+---
+(1,53): Unknown column 'nope'

@@ -1,0 +1,6 @@
+transactions | where bookedAt >= datetime(2026-02-01) and bookedAt < datetime(2026-02-05 12:00) | project purpose, bookedAt
+---
+purpose | bookedAt
+"Miete Februar" | 2026-02-03 00:00:00
+"Unbekannt" | 2026-02-04 00:00:00
+null | 2026-02-05 00:00:00

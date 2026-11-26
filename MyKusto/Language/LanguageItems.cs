@@ -30,4 +30,8 @@ namespace MyKusto
     }
 
     public sealed record SemanticToken(int Start, int Length, SemanticTokenKind Kind);
+
+    public sealed record SignatureHelpInfo(string Label, string? Documentation, IReadOnlyList<SignatureParameter> Parameters, int ActiveParameter);
+
+    public sealed record SignatureParameter(string Label, string? Documentation);
 }

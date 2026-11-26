@@ -1,0 +1,10 @@
+transactions | summarize by purpose | sort by purpose
+---
+purpose
+"Miete Februar"
+"Miete Januar"
+"Supermarkt"
+"Unbekannt"
+"Versicherung 👍"
+"abo"
+null

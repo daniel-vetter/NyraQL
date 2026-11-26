@@ -1,0 +1,9 @@
+T | where x > 3w
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (WhereOperatorNode "where"
+      (GreaterThanExpressionNode
+        (NameReferenceNode "x") ">"
+        (NumberLiteralExpressionNode "3")))) "w" !"Unexpected token" "")
