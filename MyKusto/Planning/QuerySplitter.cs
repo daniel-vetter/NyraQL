@@ -19,8 +19,30 @@ namespace MyKusto
                 stages.AddRange(splitter.Decompose(stage, stages.LastOrDefault()?.Columns, !stages.All(splitter.IsTranslatable)));
 
             splitter.MoveFiltersForward(stages);
-            var sqlCount = stages.TakeWhile(splitter.IsTranslatable).Count();
-            return new SplitPlan(plan with { Stages = stages }, sqlCount);
+            splitter.MoveTakesForward(stages);
+            var pruned = ColumnPruner.Prune(stages);
+            var sqlCount = pruned.TakeWhile(splitter.IsTranslatable).Count();
+            return new SplitPlan(plan with { Stages = pruned }, sqlCount);
+        }
+
+        private void MoveTakesForward(List<PlanStage> stages)
+        {
+            for (var i = 1; i < stages.Count; i++)
+            {
+                var sqlCount = stages.TakeWhile(IsTranslatable).Count();
+                if (i <= sqlCount || stages[i] is not TakeStage take)
+                    continue;
+
+                var position = i;
+                while (position > sqlCount && stages[position - 1] is ExtendStage or ProjectStage)
+                {
+                    stages[position] = stages[position - 1];
+                    position--;
+                }
+
+                if (position != i)
+                    stages[position] = new TakeStage(take.Count, stages[position - 1].Columns);
+            }
         }
 
         public bool IsTranslatable(PlanStage stage) => stage switch

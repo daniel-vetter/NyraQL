@@ -23,7 +23,11 @@ namespace MyKusto
                     var source = tables ?? throw new InvalidOperationException($"No data for table '{scan.Table.Name}'");
                     var data = source(scan.Table);
                     CheckSchema(data.Columns, scan.Table.Columns, $"table '{scan.Table.Name}'");
-                    return data;
+                    var columns = RequireColumns(scan);
+                    if (columns.SequenceEqual(data.Columns))
+                        return data;
+                    var ordinals = columns.Select(c => TableStream.GetOrdinal(data.Columns, c.Name)).ToArray();
+                    return new TableStream(columns, data.Rows.Select(row => (IReadOnlyList<object?>)ordinals.Select(i => row[i]).ToArray()));
                 }
                 case FilterStage filter:
                 {

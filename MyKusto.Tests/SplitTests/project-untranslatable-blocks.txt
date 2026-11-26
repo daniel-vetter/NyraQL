@@ -1,15 +1,15 @@
 transactions | project amount, score = fuzzy(text: purpose) | where score > 0.2 and amount > 1
 ---
 [SQL]    Scan transactions
-           -> amount: decimal, purpose: string, bookedAt: datetime
+           -> amount: decimal, purpose: string
 [SQL]    Filter amount > 1
-           -> amount: decimal, purpose: string, bookedAt: datetime
+           -> amount: decimal, purpose: string
 [Memory] Project amount = amount, score = fuzzy(text: purpose)
            -> amount: decimal, score: real
 [Memory] Filter score > 0.2
            -> amount: decimal, score: real
 
 WITH
-s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose" FROM "tbl_buchungen"),
 s1 AS (SELECT * FROM s0 WHERE ("amount" > 1))
 SELECT * FROM s1

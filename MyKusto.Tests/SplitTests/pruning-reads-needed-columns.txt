@@ -1,0 +1,14 @@
+transactions | where bookedAt > datetime(2026-01-01) | summarize total = sum(value: amount) by month = startofmonth(bookedAt)
+---
+[SQL]    Scan transactions
+           -> amount: decimal, bookedAt: datetime
+[SQL]    Filter bookedAt > datetime(2026-01-01)
+           -> amount: decimal, bookedAt: datetime
+[SQL]    Summarize total = sum(value: amount) by month = startofmonth(bookedAt)
+           -> month: datetime, total: decimal
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT * FROM s0 WHERE ("bookedAt" > TIMESTAMP '2026-01-01 00:00:00')),
+s2 AS (SELECT date_trunc('month', "bookedAt") AS "month", sum("amount") AS "total" FROM s1 GROUP BY 1)
+SELECT * FROM s2

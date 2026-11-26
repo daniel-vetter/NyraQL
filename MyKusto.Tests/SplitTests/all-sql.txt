@@ -1,14 +1,14 @@
 transactions | where amount > 100 | project purpose
 ---
 [SQL]    Scan transactions
-           -> amount: decimal, purpose: string, bookedAt: datetime
+           -> amount: decimal, purpose: string
 [SQL]    Filter amount > 100
-           -> amount: decimal, purpose: string, bookedAt: datetime
+           -> amount: decimal, purpose: string
 [SQL]    Project purpose = purpose
            -> purpose: string
 
 WITH
-s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose" FROM "tbl_buchungen"),
 s1 AS (SELECT * FROM s0 WHERE ("amount" > 100)),
 s2 AS (SELECT "purpose" AS "purpose" FROM s1)
 SELECT * FROM s2

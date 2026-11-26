@@ -1,0 +1,15 @@
+transactions | join categories on purpose | project amount, category
+---
+[SQL]    Scan transactions
+           -> amount: decimal, purpose: string
+[SQL]    Join (Scan categories) on purpose == purpose
+           -> amount: decimal, purpose: string, category: string
+[SQL]    Project amount = amount, category = category
+           -> amount: decimal, category: string
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose" FROM "tbl_buchungen"),
+s1 AS (SELECT "zweck" AS "purpose", "kategorie" AS "category" FROM "kategorien"),
+s2 AS (SELECT l.*, r."category" AS "category" FROM s0 l JOIN s1 r ON l."purpose" = r."purpose"),
+s3 AS (SELECT "amount" AS "amount", "category" AS "category" FROM s2)
+SELECT * FROM s3

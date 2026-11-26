@@ -1,15 +1,15 @@
 transactions | extend score = fuzzy(text: purpose) | summarize n = count() by purpose, score | where purpose startswith "M"
 ---
 [SQL]    Scan transactions
-           -> amount: decimal, purpose: string, bookedAt: datetime
+           -> purpose: string
 [SQL]    Filter purpose startswith "M"
-           -> amount: decimal, purpose: string, bookedAt: datetime
+           -> purpose: string
 [Memory] Extend score = fuzzy(text: purpose)
-           -> amount: decimal, purpose: string, bookedAt: datetime, score: real
+           -> purpose: string, score: real
 [Memory] Summarize n = count() by purpose = purpose, score = score
            -> purpose: string, score: real, n: long
 
 WITH
-s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s0 AS (SELECT "zweck" AS "purpose" FROM "tbl_buchungen"),
 s1 AS (SELECT * FROM s0 WHERE starts_with(lower("purpose"), lower($1)))
 SELECT * FROM s1

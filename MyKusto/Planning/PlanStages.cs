@@ -7,7 +7,7 @@ namespace MyKusto
         public IReadOnlyList<ColumnDefinition>? Columns { get; } = columns;
     }
 
-    public sealed class ScanStage(TableDefinition table) : PlanStage(table.Columns)
+    public sealed class ScanStage(TableDefinition table, IReadOnlyList<ColumnDefinition>? columns = null) : PlanStage(columns ?? table.Columns)
     {
         public TableDefinition Table { get; } = table;
     }

@@ -49,7 +49,7 @@ namespace MyKusto
         {
             return stage switch
             {
-                ScanStage scan => EmitScan(scan.Table),
+                ScanStage scan => EmitScan(scan),
                 FilterStage filter => AddStage($"SELECT * FROM {input} WHERE {EmitExpression(filter.Condition)}"),
                 ProjectStage project => AddStage($"SELECT {string.Join(", ", project.Projections.Select(c => $"{EmitExpression(c.Expression)} AS {Quote(c.Name)}"))}{OrderSuffix} FROM {input}"),
                 ExtendStage extend => EmitExtend(extend, input),
@@ -97,10 +97,11 @@ namespace MyKusto
 
         private ScalarType TypeOf(ExpressionNode expression) => Types.Infer(_model, Types.ColumnsOf(_inputColumns), expression);
 
-        private string EmitScan(TableDefinition table)
+        private string EmitScan(ScanStage scan)
         {
+            var table = scan.Table;
             var mapping = _mapping.FindTable(table.Name) ?? throw new NotSupportedException($"Table '{table.Name}' has no SQL mapping");
-            var columns = table.Columns.Select(column =>
+            var columns = scan.Columns!.Select(column =>
             {
                 var columnMapping = mapping.FindColumn(column.Name) ?? throw new NotSupportedException($"Column '{table.Name}.{column.Name}' has no SQL mapping");
                 return $"{Quote(columnMapping.SqlName)} AS {Quote(column.Name)}";

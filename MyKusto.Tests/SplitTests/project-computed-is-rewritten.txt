@@ -1,15 +1,15 @@
 transactions | project len = strlen(text: purpose) + 1, score = fuzzy(text: purpose) | where len > 5 and score > 0.2
 ---
 [SQL]    Scan transactions
-           -> amount: decimal, purpose: string, bookedAt: datetime
+           -> purpose: string
 [SQL]    Filter ( strlen(text: purpose) + 1) > 5
-           -> amount: decimal, purpose: string, bookedAt: datetime
+           -> purpose: string
 [Memory] Project len = strlen(text: purpose) + 1, score = fuzzy(text: purpose)
            -> len: long, score: real
 [Memory] Filter score > 0.2
            -> len: long, score: real
 
 WITH
-s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s0 AS (SELECT "zweck" AS "purpose" FROM "tbl_buchungen"),
 s1 AS (SELECT * FROM s0 WHERE (((length("purpose") + 1)) > 5))
 SELECT * FROM s1

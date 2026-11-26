@@ -1,0 +1,6 @@
+transactions | extend up = lookupUpper(text: purpose) | project up, amount | take 3
+---
+up | amount
+"MIETE JANUAR" | 1200
+"SUPERMARKT" | 54.9
+"VERSICHERUNG 👍" | 250

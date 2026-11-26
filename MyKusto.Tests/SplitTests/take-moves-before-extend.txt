@@ -1,0 +1,18 @@
+transactions | where amount > 10 | extend score = fuzzy(text: purpose), up = lookupUpper(text: purpose) | project purpose, score, up | take 2
+---
+[SQL]    Scan transactions
+           -> amount: decimal, purpose: string
+[SQL]    Filter amount > 10
+           -> amount: decimal, purpose: string
+[SQL]    Take 2
+           -> amount: decimal, purpose: string
+[Memory] Extend score = fuzzy(text: purpose), up = lookupUpper(text: purpose)
+           -> amount: decimal, purpose: string, score: real, up: string
+[Memory] Project purpose = purpose, score = score, up = up
+           -> purpose: string, score: real, up: string
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose" FROM "tbl_buchungen"),
+s1 AS (SELECT * FROM s0 WHERE ("amount" > 10)),
+s2 AS (SELECT * FROM s1 LIMIT 2)
+SELECT * FROM s2

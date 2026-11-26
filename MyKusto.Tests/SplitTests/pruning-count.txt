@@ -1,0 +1,14 @@
+transactions | where amount > 1 | count
+---
+[SQL]    Scan transactions
+           -> amount: decimal
+[SQL]    Filter amount > 1
+           -> amount: decimal
+[SQL]    Summarize count = count()
+           -> count: long
+
+WITH
+s0 AS (SELECT "betrag" AS "amount" FROM "tbl_buchungen"),
+s1 AS (SELECT * FROM s0 WHERE ("amount" > 1)),
+s2 AS (SELECT count(*) AS "count" FROM s1)
+SELECT * FROM s2
