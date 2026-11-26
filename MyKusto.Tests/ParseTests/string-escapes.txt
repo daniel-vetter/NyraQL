@@ -1,0 +1,8 @@
+"a\"b" + 'c\\' + "it's"
+---
+(DocumentNode
+  (AddExpressionNode
+    (AddExpressionNode
+      (StringLiteralExpressionNode "\"a\\\"b\"") "+"
+      (StringLiteralExpressionNode "'c\\\\'")) "+"
+    (StringLiteralExpressionNode "\"it's\"")) "")

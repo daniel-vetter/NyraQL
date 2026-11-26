@@ -2,7 +2,7 @@
 ---
 (DocumentNode
   (AddExpressionNode
-    (LiteralExpressionNode "1") "+"
+    (NumberLiteralExpressionNode "1") "+"
     (MultiplyExpressionNode
-      (LiteralExpressionNode "2") "*"
-      (LiteralExpressionNode "3"))) "")
+      (NumberLiteralExpressionNode "2") "*"
+      (NumberLiteralExpressionNode "3"))) "")

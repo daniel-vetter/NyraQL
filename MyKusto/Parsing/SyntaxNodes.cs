@@ -46,16 +46,25 @@ namespace MyKusto
         public static new MissingExpressionNode CreateMissing(string? error = null) => new() { Error = error };
     }
 
-    public sealed class LiteralExpressionNode : ExpressionNode
+    public closed class LiteralExpressionNode : ExpressionNode
     {
-        public LiteralExpressionNode(TokenNode token)
+        protected LiteralExpressionNode(TokenNode token)
         {
             Token = token;
         }
 
         public TokenNode Token { get; }
         public override IEnumerable<SyntaxNode> GetChildren() => [Token];
-        public static new LiteralExpressionNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class NumberLiteralExpressionNode(TokenNode token) : LiteralExpressionNode(token)
+    {
+        public static new NumberLiteralExpressionNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class StringLiteralExpressionNode(TokenNode token) : LiteralExpressionNode(token)
+    {
+        public static new StringLiteralExpressionNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing()) { Error = error };
     }
 
     public sealed class NameReferenceNode : ExpressionNode

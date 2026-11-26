@@ -1,0 +1,4 @@
+"Hallo"
+---
+(DocumentNode
+  (StringLiteralExpressionNode "\"Hallo\"") "")

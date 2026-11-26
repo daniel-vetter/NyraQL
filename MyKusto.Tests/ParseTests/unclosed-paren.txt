@@ -2,4 +2,4 @@
 ---
 (DocumentNode
   (ParenthesizedExpressionNode "("
-    (LiteralExpressionNode "1") "" !"')' expected") "")
+    (NumberLiteralExpressionNode "1") "" !"')' expected") "")

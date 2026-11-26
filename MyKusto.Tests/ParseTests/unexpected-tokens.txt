@@ -1,4 +1,4 @@
 1 2 #
 ---
 (DocumentNode
-  (LiteralExpressionNode "1") "2" !"Unexpected token" "#" !"Unexpected token" "")
+  (NumberLiteralExpressionNode "1") "2" !"Unexpected token" "#" !"Unexpected token" "")

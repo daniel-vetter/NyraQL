@@ -31,6 +31,35 @@ namespace MyKusto
             }, out token);
         }
 
+        private bool TryParseString([NotNullWhen(true)] out TokenNode? token)
+        {
+            var terminated = false;
+            var success = TryParseToken(() =>
+            {
+                var quote = _reader.Peek();
+                if (quote != '"' && quote != '\'')
+                    return false;
+
+                _reader.Read();
+                while (!_reader.IsAtEnd && !IsLineBreak(_reader.Peek()))
+                {
+                    var c = _reader.Read();
+                    if (c == quote)
+                    {
+                        terminated = true;
+                        break;
+                    }
+                    if (c == '\\' && !_reader.IsAtEnd && !IsLineBreak(_reader.Peek()))
+                        _reader.Read();
+                }
+                return true;
+            }, out token);
+
+            if (success && !terminated)
+                token = new TokenNode(token!.LeadingTrivia, token.Text) { Error = "Unterminated string" };
+            return success;
+        }
+
         private bool TryParseIdentifier([NotNullWhen(true)] out TokenNode? token)
         {
             return TryParseToken(() => IsIdentifierStart(_reader.Peek()) && SkipWhile(IsIdentifierPart), out token);
@@ -80,7 +109,7 @@ namespace MyKusto
 
         private TokenNode ParseAnyToken()
         {
-            if (TryParseNumber(out var token) || TryParseIdentifier(out token))
+            if (TryParseNumber(out var token) || TryParseString(out token) || TryParseIdentifier(out token))
                 return token;
 
             var trivia = ParseTrivia();
@@ -114,7 +143,7 @@ namespace MyKusto
                 if (char.IsWhiteSpace(_reader.Peek()))
                     _reader.Read();
                 else if (_reader.Peek() == '/' && _reader.Peek(1) == '/')
-                    SkipWhile(c => c != '\n' && c != '\r');
+                    SkipWhile(c => !IsLineBreak(c));
                 else
                     break;
             }
@@ -131,5 +160,6 @@ namespace MyKusto
 
         private static bool IsIdentifierStart(char c) => char.IsLetter(c) || c == '_';
         private static bool IsIdentifierPart(char c) => char.IsLetterOrDigit(c) || c == '_';
+        private static bool IsLineBreak(char c) => c == '\n' || c == '\r';
     }
 }

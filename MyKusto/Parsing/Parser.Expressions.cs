@@ -49,7 +49,13 @@ namespace MyKusto
         {
             if (TryParseNumber(out var number))
             {
-                expression = new LiteralExpressionNode(number);
+                expression = new NumberLiteralExpressionNode(number);
+                return true;
+            }
+
+            if (TryParseString(out var text))
+            {
+                expression = new StringLiteralExpressionNode(text);
                 return true;
             }
 

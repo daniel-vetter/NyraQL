@@ -2,4 +2,4 @@
 ---
 (DocumentNode
   (ParenthesizedExpressionNode "("
-    (LiteralExpressionNode "1") "" !"')' expected") "#" !"Unexpected token" "(" !"Unexpected token" "2" !"Unexpected token" ")" !"Unexpected token" "")
+    (NumberLiteralExpressionNode "1") "" !"')' expected") "#" !"Unexpected token" "(" !"Unexpected token" "2" !"Unexpected token" ")" !"Unexpected token" "")

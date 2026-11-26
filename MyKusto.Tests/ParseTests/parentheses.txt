@@ -6,4 +6,4 @@
       (AddExpressionNode
         (NameReferenceNode "a") "+"
         (NameReferenceNode "b")) ")") "/"
-    (LiteralExpressionNode "2")) "")
+    (NumberLiteralExpressionNode "2")) "")

@@ -2,5 +2,5 @@
 ---
 (DocumentNode
   (AddExpressionNode
-    (LiteralExpressionNode "1") "+"
-    (LiteralExpressionNode "2")) "")
+    (NumberLiteralExpressionNode "1") "+"
+    (NumberLiteralExpressionNode "2")) "")

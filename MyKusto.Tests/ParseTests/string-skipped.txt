@@ -1,0 +1,5 @@
+("a" # "b c")
+---
+(DocumentNode
+  (ParenthesizedExpressionNode "("
+    (StringLiteralExpressionNode "\"a\"") "#" !"Unexpected token" "\"b c\"" !"Unexpected token" ")") "")
