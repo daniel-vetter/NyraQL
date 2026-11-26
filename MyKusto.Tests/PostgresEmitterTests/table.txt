@@ -1,0 +1,5 @@
+transactions
+---
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen")
+SELECT * FROM s0

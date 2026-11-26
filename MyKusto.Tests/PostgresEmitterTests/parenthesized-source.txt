@@ -1,0 +1,7 @@
+(transactions | where amount > 1) | project amount
+---
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT * FROM s0 WHERE ("amount" > 1)),
+s2 AS (SELECT "amount" AS "amount" FROM s1)
+SELECT * FROM s2

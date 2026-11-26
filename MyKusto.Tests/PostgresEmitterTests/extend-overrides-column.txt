@@ -1,0 +1,7 @@
+transactions | extend amount = amount * 2, len = strlen(text: purpose) | where len > 3
+---
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT ("amount" * 2) AS "amount", "purpose", "bookedAt", length("purpose") AS "len" FROM s0),
+s2 AS (SELECT * FROM s1 WHERE ("len" > 3))
+SELECT * FROM s2

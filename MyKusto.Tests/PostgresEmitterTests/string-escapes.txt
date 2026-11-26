@@ -1,0 +1,7 @@
+users | where name == "it's \"quoted\"\n"
+---
+WITH
+s0 AS (SELECT "name" AS "name" FROM "benutzer"),
+s1 AS (SELECT * FROM s0 WHERE ("name" = $1))
+SELECT * FROM s1
+-- $1 = "it's \"quoted\"\n"

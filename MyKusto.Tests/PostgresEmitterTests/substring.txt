@@ -1,0 +1,6 @@
+users | extend first = substring(text: name, start: 0, length: 1), rest = substring(text: name, start: 1)
+---
+WITH
+s0 AS (SELECT "name" AS "name" FROM "benutzer"),
+s1 AS (SELECT "name", substr("name", (0) + 1, 1) AS "first", substr("name", (1) + 1) AS "rest" FROM s0)
+SELECT * FROM s1

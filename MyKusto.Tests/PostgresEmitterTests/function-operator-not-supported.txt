@@ -1,0 +1,3 @@
+transactions | render(title: "x")
+---
+(not supported) 'render' cannot be translated to SQL

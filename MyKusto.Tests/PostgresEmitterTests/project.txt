@@ -1,0 +1,6 @@
+transactions | project amount, p = purpose
+---
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT "amount" AS "amount", "purpose" AS "p" FROM s0)
+SELECT * FROM s1
