@@ -1,0 +1,11 @@
+let factor = 10; let since = datetime(2026-01-01);
+transactions | where bookedAt >= since | summarize total = sum(value: amount) * factor, n = count() by purpose | sort by purpose
+---
+purpose | total | n
+"Miete Februar" | 12000 | 1
+"Miete Januar" | 24000 | 2
+"Supermarkt" | 549 | 1
+"Unbekannt" | null | 1
+"Versicherung 👍" | 2500 | 1
+"abo" | 99.9 | 1
+null | 755 | 1

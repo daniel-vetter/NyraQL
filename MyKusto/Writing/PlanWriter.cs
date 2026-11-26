@@ -39,6 +39,6 @@ namespace MyKusto
         private static string WriteColumns(IReadOnlyList<PlanColumn> columns) =>
             string.Join(", ", columns.Select(c => $"{c.Name} = {WriteExpression(c.Expression)}"));
 
-        private static string WriteExpression(SyntaxNode node) => CodeWriter.Write(node).Trim();
+        private static string WriteExpression(SyntaxNode node) => CodeWriter.Write(node).Trim() is var code && CodeFormatter.Format(code) is { } formatted ? formatted : code;
     }
 }

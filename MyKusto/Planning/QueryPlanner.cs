@@ -30,6 +30,9 @@ namespace MyKusto
         {
             switch (expression)
             {
+                case NameReferenceNode name when Scopes.FindLet(context, name) is { } let:
+                    AddStages(context, let.Expression, stages, subqueries);
+                    break;
                 case NameReferenceNode name:
                     var table = context.Model.FindTable(name.Identifier.Text) ?? throw new NotSupportedException($"Unknown table '{name.Identifier.Text}'");
                     stages.Add(new ScanStage(table));
@@ -51,21 +54,21 @@ namespace MyKusto
             var columns = Scopes.GetOutputColumns(context, pipe);
             return pipe.QueryOperator switch
             {
-                WhereOperatorNode where => [new FilterStage(where.Condition, columns)],
-                ProjectOperatorNode project => [new ProjectStage(GetColumns(project.Projections), columns)],
-                ExtendOperatorNode extend => CreateExtendStages(context, GetColumns(extend.Projections), input, columns),
+                WhereOperatorNode where => [new FilterStage(Resolve(context, where.Condition), columns)],
+                ProjectOperatorNode project => [new ProjectStage(GetColumns(context, project.Projections), columns)],
+                ExtendOperatorNode extend => CreateExtendStages(context, GetColumns(context, extend.Projections), input, columns),
                 FunctionCallOperatorNode call => [new FunctionStage(
                     context.Model.FindFunction(call.Call.Name.Text) ?? throw new NotSupportedException($"Unknown function '{call.Call.Name.Text}'"),
-                    call.Call,
+                    (FunctionCallExpressionNode)Resolve(context, call.Call),
                     Scopes.GetOutputType(context, pipe))],
                 SortOperatorNode sort => [new SortStage(GetSortKeys(context, sort.Keys, descendingByDefault: false), columns)],
-                TakeOperatorNode take => [new TakeStage(GetCount(take.Count, "take"), columns)],
-                TopOperatorNode top => [new SortStage(GetSortKeys(context, top.Keys, descendingByDefault: true), columns), new TakeStage(GetCount(top.Count, "top"), columns)],
+                TakeOperatorNode take => [new TakeStage(GetCount(context, take.Count, "take"), columns)],
+                TopOperatorNode top => [new SortStage(GetSortKeys(context, top.Keys, descendingByDefault: true), columns), new TakeStage(GetCount(context, top.Count, "top"), columns)],
                 SummarizeOperatorNode summarize => [new SummarizeStage(
-                    summarize.Groups == null ? [] : GetColumns(summarize.Groups),
-                    GetColumns(summarize.Aggregations, isAggregation: true),
+                    summarize.Groups == null ? [] : GetColumns(context, summarize.Groups),
+                    GetColumns(context, summarize.Aggregations, isAggregation: true),
                     columns)],
-                DistinctOperatorNode distinct => [new SummarizeStage(GetColumns(distinct.Columns), [], columns)],
+                DistinctOperatorNode distinct => [new SummarizeStage(GetColumns(context, distinct.Columns), [], columns)],
                 CountOperatorNode => [new SummarizeStage([], [new PlanColumn("count", CountCall())], columns)],
                 JoinOperatorNode join => [CreateJoin(context, join, input, columns, subqueries)],
                 ProjectAwayOperatorNode or ProjectRenameOperatorNode => [new ProjectStage(CreateRenaming(pipe.QueryOperator, input, columns), columns)],
@@ -136,19 +139,25 @@ namespace MyKusto
         }
 
         private static IReadOnlyList<SortKey> GetSortKeys(AnalysisContext context, SortKeyListNode keys, bool descendingByDefault) =>
-            keys.Keys.Select(k => new SortKey(k.Expression, k.Direction == null ? descendingByDefault : k.IsDescending, Types.GetType(context, k.Expression))).ToList();
+            keys.Keys.Select(k => new SortKey(Resolve(context, k.Expression), k.Direction == null ? descendingByDefault : k.IsDescending, Types.GetType(context, k.Expression))).ToList();
 
-        private static long GetCount(ExpressionNode count, string keyword) =>
-            count is NumberLiteralExpressionNode number ? long.Parse(number.Token.Text, CultureInfo.InvariantCulture) : throw new NotSupportedException($"'{keyword}' expects a whole number");
+        private static long GetCount(AnalysisContext context, ExpressionNode count, string keyword) =>
+            Scopes.ResolveConstant(context, count) is NumberLiteralExpressionNode number ? long.Parse(number.Token.Text, CultureInfo.InvariantCulture) : throw new NotSupportedException($"'{keyword}' expects a whole number");
 
         private static FunctionCallExpressionNode CountCall() =>
             new(new TokenNode("", "count"), new TokenNode("", "("), new ArgumentListNode([], []), new TokenNode("", ")"));
 
-        private static IReadOnlyList<PlanColumn> GetColumns(ProjectionListNode projections, bool isAggregation = false) =>
+        private static IReadOnlyList<PlanColumn> GetColumns(AnalysisContext context, ProjectionListNode projections, bool isAggregation = false) =>
             projections.Projections
                 .Select(p => new PlanColumn(
                     Scopes.GetProjectionName(p, isAggregation) ?? throw new NotSupportedException("Computed columns need a name"),
-                    Scopes.GetProjectionExpression(p)))
+                    Resolve(context, Scopes.GetProjectionExpression(p))))
                 .ToList();
+
+        private static ExpressionNode Resolve(AnalysisContext context, ExpressionNode expression) =>
+            ExpressionRewriter.Replace(expression, node =>
+                node is NameReferenceNode name && !Scopes.IsColumn(context, name) && Scopes.FindScalarLet(context, name) is { } let
+                    ? ExpressionRewriter.Wrap(Resolve(context, let.Expression))
+                    : null);
     }
 }

@@ -48,7 +48,7 @@ namespace MyKusto
         {
             if (node is FunctionCallExpressionNode call && IsAggregate(context, call))
                 yield break;
-            if (node is NameReferenceNode name)
+            if (node is NameReferenceNode name && (Scopes.IsColumn(context, name) || Scopes.FindScalarLet(context, name) == null))
                 yield return name;
             foreach (var child in node.GetChildren())
             {

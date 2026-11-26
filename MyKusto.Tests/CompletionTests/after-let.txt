@@ -1,0 +1,7 @@
+let n = 5; let t = categories; $
+---
+replace ""
+keyword let -> let 
+table transactions -> transactions
+table users -> users
+table categories -> categories

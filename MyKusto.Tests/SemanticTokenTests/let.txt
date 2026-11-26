@@ -1,0 +1,16 @@
+let n = 5; let t = categories; t | where budget > n
+---
+keyword "let"
+parameter "n"
+operator "="
+number "5"
+keyword "let"
+table "t"
+operator "="
+table "categories"
+table "t"
+operator "|"
+keyword "where"
+column "budget"
+operator ">"
+parameter "n"

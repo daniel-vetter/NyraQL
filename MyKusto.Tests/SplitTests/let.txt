@@ -1,0 +1,21 @@
+let minimum = @minAmount * 2; let big = transactions | where amount > minimum;
+big | union (big | where purpose contains "x") | project amount
+---
+[SQL]    Scan transactions
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[SQL]    Filter amount > (@minAmount * 2)
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[SQL]    Union (Scan transactions | Filter amount > (@minAmount * 2) | Filter purpose contains "x")
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[SQL]    Project amount = amount
+           -> amount: decimal
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT * FROM s0 WHERE ("amount" > (($1 * 2)))),
+s2 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s3 AS (SELECT * FROM s2 WHERE ("amount" > (($2 * 2)))),
+s4 AS (SELECT * FROM s3 WHERE (strpos(lower("purpose"), lower($3)) > 0)),
+s5 AS (SELECT "amount", "purpose", "bookedAt" FROM s1 UNION ALL SELECT "amount", "purpose", "bookedAt" FROM s4),
+s6 AS (SELECT "amount" AS "amount" FROM s5)
+SELECT * FROM s6

@@ -13,6 +13,10 @@ namespace MyKusto
 
         private DocumentNode ParseDocument()
         {
+            var lets = new List<LetStatementNode>();
+            while (TryParseKeyword("let", out var letKeyword))
+                lets.Add(ParseLetStatement(letKeyword));
+
             if (!TryParsePipeExpression(out var expression))
                 expression = ParsePipes(ExpressionNode.CreateMissing("Expression expected"));
 
@@ -21,7 +25,18 @@ namespace MyKusto
             while (!TryParseEndOfFile(out endOfFile))
                 skipped.Add(ParseUnexpectedToken());
 
-            return new DocumentNode(expression, WithSkippedBefore(endOfFile, skipped));
+            return new DocumentNode(lets, expression, WithSkippedBefore(endOfFile, skipped));
+        }
+
+        private LetStatementNode ParseLetStatement(TokenNode letKeyword)
+        {
+            if (!TryParseIdentifier(out var name))
+                name = TokenNode.CreateMissing("Name expected after 'let'");
+            var equalsToken = ParseExpectedToken("=", "'=' expected");
+            if (!TryParsePipeExpression(out var expression))
+                expression = ExpressionNode.CreateMissing("Expression expected");
+            var semicolon = ParseExpectedToken(";", "';' expected");
+            return new LetStatementNode(letKeyword, name, equalsToken, expression, semicolon);
         }
     }
 }

@@ -34,6 +34,7 @@ namespace MyKusto
             ["on"] = "Die Spalten, über die verknüpft wird: `spalte` oder `links == rechts`.",
             ["inner"] = "Nur Zeilen mit Treffer auf beiden Seiten (Standard).",
             ["left"] = "Alle Zeilen der linken Seite, ohne Treffer mit leeren Werten.",
+            ["let"] = "Gibt einem Wert oder einer Abfrage einen Namen, z. B. `let minimum = 100;` oder `let big = transactions | where amount > 100;`.",
         };
         private static readonly Dictionary<string, string> OperatorDocs = new()
         {
@@ -158,7 +159,11 @@ namespace MyKusto
                 BoolLiteralExpressionNode or NullLiteralExpressionNode => SemanticTokenKind.Keyword,
                 ParameterReferenceNode => SemanticTokenKind.Parameter,
                 InExpressionNode @in when @in.OperatorToken == token => SemanticTokenKind.Keyword,
-                NameReferenceNode name => Scopes.IsTablePosition(context, name) ? SemanticTokenKind.Table : SemanticTokenKind.Column,
+                NameReferenceNode name when Scopes.IsTablePosition(context, name) => SemanticTokenKind.Table,
+                NameReferenceNode name => Scopes.IsColumn(context, name) || Scopes.FindScalarLet(context, name) == null ? SemanticTokenKind.Column : SemanticTokenKind.Parameter,
+                LetStatementNode let when let.Name == token => Scopes.IsTabular(context, let.Expression) ? SemanticTokenKind.Table : SemanticTokenKind.Parameter,
+                LetStatementNode let when let.LetKeyword == token => SemanticTokenKind.Keyword,
+                LetStatementNode let when let.EqualsToken == token => SemanticTokenKind.Operator,
                 FunctionCallExpressionNode call when call.Name == token => SemanticTokenKind.Function,
                 ArgumentNode argument when argument.Name == token => SemanticTokenKind.Parameter,
                 NamedProjectionNode projection when projection.Name == token => SemanticTokenKind.Column,
@@ -192,6 +197,12 @@ namespace MyKusto
             var parent = context.Index.GetParent(token);
             switch (parent)
             {
+                case NameReferenceNode name when Scopes.IsTablePosition(context, name) && Scopes.FindLet(context, name) is { } let:
+                    return DescribeLet(context, let);
+                case NameReferenceNode name when !Scopes.IsColumn(context, name) && Scopes.FindScalarLet(context, name) is { } let:
+                    return DescribeLet(context, let);
+                case LetStatementNode let when let.Name == token:
+                    return DescribeLet(context, let);
                 case NameReferenceNode name when Scopes.IsTablePosition(context, name):
                 {
                     var table = _model.FindTable(token.Text);
@@ -223,7 +234,7 @@ namespace MyKusto
                     return $"**@{definition.Name}**: {FormatType(definition.Type)} (Parameter der Anwendung)" + (definition.Description == null ? "" : $"\n\n{definition.Description}");
                 case NamedProjectionNode projection when projection.Name == token:
                     return $"**{token.Text}**: {FormatType(Types.GetType(context, projection.Expression))} (berechnete Spalte)";
-                case WhereOperatorNode or ProjectOperatorNode or ExtendOperatorNode or SortOperatorNode or TakeOperatorNode or SummarizeOperatorNode or SortKeyNode or DateTimeLiteralExpressionNode or TopOperatorNode or DistinctOperatorNode or CountOperatorNode or JoinOperatorNode or ProjectAwayOperatorNode or ProjectRenameOperatorNode or UnionOperatorNode
+                case WhereOperatorNode or ProjectOperatorNode or ExtendOperatorNode or SortOperatorNode or TakeOperatorNode or SummarizeOperatorNode or SortKeyNode or DateTimeLiteralExpressionNode or TopOperatorNode or DistinctOperatorNode or CountOperatorNode or JoinOperatorNode or ProjectAwayOperatorNode or ProjectRenameOperatorNode or UnionOperatorNode or LetStatementNode
                     when QueryOperatorDocs.TryGetValue(token.Text, out var queryDoc) || KeywordDocs.TryGetValue(token.Text, out queryDoc):
                     return $"**{token.Text}**\n\n{queryDoc}";
                 case TimeSpanLiteralExpressionNode when Literals.TryParseTimeSpan(token.Text, out var span):
@@ -289,7 +300,7 @@ namespace MyKusto
         private IEnumerable<CompletionItem> GetCandidates(AnalysisContext context, TokenNode? previous)
         {
             if (previous == null)
-                return Tables();
+                return [Keyword("let"), .. Tables(context, previous)];
 
             var parent = context.Index.GetParent(previous);
             var inAggregation = IsInAggregation(context, previous, parent);
@@ -298,12 +309,15 @@ namespace MyKusto
                 ("|", PipeExpressionNode) => QueryOperators(),
                 ("(", FunctionCallExpressionNode call) => Parameters(context, call),
                 (",", ArgumentListNode list) when context.Index.GetParent(list) is FunctionCallExpressionNode call => Parameters(context, call),
-                ("(", ParenthesizedExpressionNode parenthesized) when Scopes.IsTablePosition(context, parenthesized) => Tables(),
+                ("(", ParenthesizedExpressionNode parenthesized) when Scopes.IsTablePosition(context, parenthesized) => Tables(context, previous),
                 ("sort", SortOperatorNode) => [Keyword("by")],
-                ("join", JoinOperatorNode) => [Keyword("left"), Keyword("inner"), .. Tables()],
-                ("inner" or "left", JoinOperatorNode) => Tables(),
-                ("union", UnionOperatorNode) => Tables(),
-                ("(", InExpressionNode) => [.. ExpressionItems(context, previous, inAggregation), .. Tables()],
+                ("join", JoinOperatorNode) => [Keyword("left"), Keyword("inner"), .. Tables(context, previous)],
+                ("inner" or "left", JoinOperatorNode) => Tables(context, previous),
+                ("union", UnionOperatorNode) => Tables(context, previous),
+                ("let", LetStatementNode) => [],
+                ("=", LetStatementNode) => [.. ExpressionItems(context, previous, inAggregation), .. Tables(context, previous)],
+                (";", LetStatementNode) => [Keyword("let"), .. Tables(context, previous)],
+                ("(", InExpressionNode) => [.. ExpressionItems(context, previous, inAggregation), .. Tables(context, previous)],
                 ("on" or ",", JoinOperatorNode or JoinConditionListNode) => JoinColumns(context, previous, left: true),
                 ("==", JoinConditionNode) => JoinColumns(context, previous, left: false),
                 (_, JoinConditionNode) => [],
@@ -366,9 +380,22 @@ namespace MyKusto
             _ => false,
         };
 
-        private IEnumerable<CompletionItem> Tables() =>
-            _model.Tables.Select(t => Item(t.Name, CompletionKind.Table, $"Tabelle, {t.Columns.Count} Spalten",
-                string.Join("\n", t.Columns.Select(c => $"- `{c.Name}`: {FormatType(c.Type)}"))));
+        private IEnumerable<CompletionItem> Tables(AnalysisContext context, SyntaxNode? position)
+        {
+            var lets = position == null ? [] : Scopes.GetVisibleLets(context, position).Where(l => Scopes.IsTabular(context, l.Expression)).ToList();
+            foreach (var let in lets.DistinctBy(l => l.Name.Text))
+                yield return Item(let.Name.Text, CompletionKind.Table, "let, Tabelle", DescribeLet(context, let));
+            foreach (var table in _model.Tables)
+                yield return Item(table.Name, CompletionKind.Table, $"Tabelle, {table.Columns.Count} Spalten", DescribeColumns(table.Columns));
+        }
+
+        private static string DescribeColumns(IEnumerable<ColumnDefinition> columns) =>
+            string.Join("\n", columns.Select(c => $"- `{c.Name}`: {FormatType(c.Type)}"));
+
+        private static string DescribeLet(AnalysisContext context, LetStatementNode let) =>
+            Scopes.IsTabular(context, let.Expression)
+                ? $"**{let.Name.Text}** (let, Tabelle)\n\n{DescribeColumns(Scopes.GetOutputColumns(context, let.Expression) ?? [])}"
+                : $"**{let.Name.Text}**: {FormatType(Types.GetType(context, let.Expression))} (let)";
 
         private IEnumerable<CompletionItem> QueryOperators()
         {
@@ -397,6 +424,8 @@ namespace MyKusto
                 yield return Item("@" + parameter.Name, CompletionKind.Parameter, FormatType(parameter.Type), parameter.Description);
             foreach (var column in Scopes.GetColumnsInScope(context, previous) ?? [])
                 yield return Item(column.Name, CompletionKind.Column, FormatType(column.Type), null);
+            foreach (var let in Scopes.GetVisibleLets(context, previous).Where(l => !Scopes.IsTabular(context, l.Expression)).DistinctBy(l => l.Name.Text))
+                yield return Item(let.Name.Text, CompletionKind.Parameter, FormatType(Types.GetType(context, let.Expression)) + " (let)", null);
             foreach (var function in _model.Functions.Where(f => !f.HasTableInput && !f.IsAggregate).OrderBy(f => f.Name))
                 yield return FunctionItem(function);
             yield return Item("not", CompletionKind.Keyword, "Operator", OperatorDocs["not"], "not ");

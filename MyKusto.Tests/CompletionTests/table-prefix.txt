@@ -1,6 +1,7 @@
 tra$
 ---
 replace "tra"
+keyword let -> let 
 table transactions -> transactions
 table users -> users
 table categories -> categories

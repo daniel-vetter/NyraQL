@@ -1,0 +1,6 @@
+let = 5 let b 1; T
+---
+(DocumentNode
+  (LetStatementNode "let" "" !"Name expected after 'let'" "="
+    (NumberLiteralExpressionNode "5") "let" !"Unexpected token" "b" !"Unexpected token" "1" !"Unexpected token" ";")
+  (NameReferenceNode "T") "")

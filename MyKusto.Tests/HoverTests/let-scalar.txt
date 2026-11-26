@@ -1,0 +1,4 @@
+let n = 5; transactions | where amount > $n
+---
+on "n"
+**n**: long (let)

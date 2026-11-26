@@ -15,7 +15,7 @@ namespace MyKusto
 
         private ExpressionNode ParsePipes(ExpressionNode source)
         {
-            while (TryParseTokenSkipping("|", out var pipe, ")", ","))
+            while (TryParseTokenSkipping("|", out var pipe, ")", ",", ";"))
             {
                 if (!TryParseQueryOperator(out var queryOperator))
                     queryOperator = QueryOperatorNode.CreateMissing("Query operator expected");

@@ -1,0 +1,6 @@
+let amount = 1;
+transactions | where amount > amount - 1 | project purpose, amount, x = amount | take 2
+---
+purpose | amount | x
+"Miete Januar" | 1200 | 1200
+"Supermarkt" | 54.9 | 54.9

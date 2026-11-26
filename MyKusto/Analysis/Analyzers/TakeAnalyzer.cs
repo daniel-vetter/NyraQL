@@ -10,7 +10,7 @@ namespace MyKusto
             {
                 if (count.Error != null)
                     continue;
-                if (count is not NumberLiteralExpressionNode number || number.Token.Text.Contains('.'))
+                if (Scopes.ResolveConstant(context, count) is not NumberLiteralExpressionNode number || number.Token.Text.Contains('.'))
                     yield return new Diagnostic(count, $"'{keyword}' expects a whole number, e.g. {keyword} 10");
             }
         }

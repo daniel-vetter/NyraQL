@@ -46,7 +46,8 @@ namespace MyKusto
         }
 
         private static Func<NameReferenceNode, ScalarType> ColumnsInScope(AnalysisContext context) =>
-            name => Scopes.GetColumnsInScope(context, name)?.FirstOrDefault(c => c.Name == name.Identifier.Text)?.Type ?? ScalarType.Unknown;
+            name => Scopes.GetColumnsInScope(context, name)?.FirstOrDefault(c => c.Name == name.Identifier.Text)?.Type
+                ?? (Scopes.FindScalarLet(context, name) is { } let ? GetType(context, let.Expression) : ScalarType.Unknown);
 
         public static string GetDisplayName(DataType type) => type switch
         {

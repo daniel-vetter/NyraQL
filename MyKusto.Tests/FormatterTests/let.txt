@@ -1,0 +1,7 @@
+let a=5;let t=transactions|where amount>a;   t|take a
+---
+let a = 5;
+let t = transactions
+| where amount > a;
+t
+| take a

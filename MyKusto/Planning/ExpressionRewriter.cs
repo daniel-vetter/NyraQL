@@ -28,7 +28,7 @@ namespace MyKusto
             };
         }
 
-        private static ExpressionNode Wrap(ExpressionNode replacement) => replacement switch
+        public static ExpressionNode Wrap(ExpressionNode replacement) => replacement switch
         {
             NameReferenceNode or LiteralExpressionNode or DateTimeLiteralExpressionNode or ParenthesizedExpressionNode or FunctionCallExpressionNode => replacement,
             _ => new ParenthesizedExpressionNode(new TokenNode("", "("), replacement, new TokenNode("", ")")),

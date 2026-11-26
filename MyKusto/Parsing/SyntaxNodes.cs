@@ -23,16 +23,38 @@ namespace MyKusto
 
     public sealed class DocumentNode : SyntaxNode
     {
-        public DocumentNode(ExpressionNode expression, TokenNode endOfFile)
+        public DocumentNode(IReadOnlyList<LetStatementNode> lets, ExpressionNode expression, TokenNode endOfFile)
         {
+            Lets = lets;
             Expression = expression;
             EndOfFile = endOfFile;
         }
 
+        public IReadOnlyList<LetStatementNode> Lets { get; }
         public ExpressionNode Expression { get; }
         public TokenNode EndOfFile { get; }
-        public override IEnumerable<SyntaxNode> GetChildren() => [Expression, EndOfFile];
-        public static DocumentNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing()) { Error = error };
+        public override IEnumerable<SyntaxNode> GetChildren() => [.. Lets, Expression, EndOfFile];
+        public static DocumentNode CreateMissing(string? error = null) => new([], ExpressionNode.CreateMissing(), TokenNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class LetStatementNode : SyntaxNode
+    {
+        public LetStatementNode(TokenNode letKeyword, TokenNode name, TokenNode equalsToken, ExpressionNode expression, TokenNode semicolon)
+        {
+            LetKeyword = letKeyword;
+            Name = name;
+            EqualsToken = equalsToken;
+            Expression = expression;
+            Semicolon = semicolon;
+        }
+
+        public TokenNode LetKeyword { get; }
+        public TokenNode Name { get; }
+        public TokenNode EqualsToken { get; }
+        public ExpressionNode Expression { get; }
+        public TokenNode Semicolon { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [LetKeyword, Name, EqualsToken, Expression, Semicolon];
+        public static LetStatementNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), TokenNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing(), TokenNode.CreateMissing()) { Error = error };
     }
 
     public closed class ExpressionNode : SyntaxNode

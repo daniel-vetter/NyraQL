@@ -7,6 +7,7 @@ namespace MyKusto
             return context.Index.GetParent(expression) switch
             {
                 DocumentNode => true,
+                LetStatementNode => IsTabular(context, expression),
                 PipeExpressionNode pipe => pipe.Source == expression,
                 ParenthesizedExpressionNode parenthesized => IsTablePosition(context, parenthesized),
                 JoinOperatorNode join => join.Right == expression,
@@ -14,6 +15,38 @@ namespace MyKusto
                 _ => false,
             };
         }
+
+        public static IEnumerable<LetStatementNode> GetVisibleLets(AnalysisContext context, SyntaxNode node)
+        {
+            var lets = context.Document.Lets;
+            var containing = node as LetStatementNode ?? context.Index.GetAncestors(node).OfType<LetStatementNode>().FirstOrDefault();
+            var visible = containing == null ? lets.Count : lets.ToList().IndexOf(containing);
+            return lets.Take(visible).Where(l => l.Name.Error == null).Reverse();
+        }
+
+        public static LetStatementNode? FindLet(AnalysisContext context, NameReferenceNode name) =>
+            GetVisibleLets(context, name).FirstOrDefault(l => l.Name.Text == name.Identifier.Text);
+
+        public static bool IsTabular(AnalysisContext context, ExpressionNode expression) => expression switch
+        {
+            PipeExpressionNode => true,
+            ParenthesizedExpressionNode parenthesized => IsTabular(context, parenthesized.Expression),
+            NameReferenceNode name => FindLet(context, name) is { } let ? IsTabular(context, let.Expression) : context.Model.FindTable(name.Identifier.Text) != null,
+            _ => false,
+        };
+
+        public static LetStatementNode? FindScalarLet(AnalysisContext context, NameReferenceNode name) =>
+            FindLet(context, name) is { } let && !IsTabular(context, let.Expression) ? let : null;
+
+        public static ExpressionNode ResolveConstant(AnalysisContext context, ExpressionNode expression) => expression switch
+        {
+            ParenthesizedExpressionNode parenthesized => ResolveConstant(context, parenthesized.Expression),
+            NameReferenceNode name when !IsColumn(context, name) && FindScalarLet(context, name) is { } let => ResolveConstant(context, let.Expression),
+            _ => expression,
+        };
+
+        public static bool IsColumn(AnalysisContext context, NameReferenceNode name) =>
+            GetColumnsInScope(context, name)?.Any(c => c.Name == name.Identifier.Text) ?? FindScalarLet(context, name) == null;
 
         public static HashSet<string> RemovedColumns(ProjectAwayOperatorNode away) =>
             away.Columns.Expressions.OfType<NameReferenceNode>().Select(n => n.Identifier.Text).ToHashSet();
@@ -54,6 +87,7 @@ namespace MyKusto
         {
             return tabular switch
             {
+                NameReferenceNode name when FindLet(context, name) is { } let => IsTabular(context, let.Expression) ? GetOutputType(context, let.Expression) : null,
                 NameReferenceNode name => context.Model.FindTable(name.Identifier.Text) is { } table ? DataType.Table(table.Columns) : null,
                 ParenthesizedExpressionNode parenthesized => GetOutputType(context, parenthesized.Expression),
                 PipeExpressionNode pipe => GetPipeOutputType(context, pipe),

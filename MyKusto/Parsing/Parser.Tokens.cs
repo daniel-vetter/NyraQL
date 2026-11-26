@@ -129,7 +129,7 @@ namespace MyKusto
 
         private TokenNode ParseExpectedToken(string text, string error)
         {
-            return TryParseTokenSkipping(text, out var token, "(", "|") ? token : TokenNode.CreateMissing(error);
+            return TryParseTokenSkipping(text, out var token, "(", "|", ";") ? token : TokenNode.CreateMissing(error);
         }
 
         private bool TryParseTokenSkipping(string text, [NotNullWhen(true)] out TokenNode? token, params string[] stopAt)

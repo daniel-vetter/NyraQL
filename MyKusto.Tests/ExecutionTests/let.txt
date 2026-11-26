@@ -1,0 +1,9 @@
+let minimum = 100; let factor = 2;
+let wohnen = categories | where category == "Wohnen" | project purpose, budget;
+let n = 3;
+transactions | where amount > minimum and purpose in (wohnen | project purpose) | join wohnen on purpose | extend doubled = amount * factor | take n
+---
+amount | purpose | bookedAt | purpose1 | budget | doubled
+1200 | "Miete Januar" | 2026-01-03 00:00:00 | "Miete Januar" | 1500 | 2400
+1200 | "Miete Februar" | 2026-02-03 00:00:00 | "Miete Februar" | 1500 | 2400
+1200 | "Miete Januar" | 2026-01-03 00:00:00 | "Miete Januar" | 1500 | 2400

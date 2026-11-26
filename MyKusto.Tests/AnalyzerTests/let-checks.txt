@@ -1,0 +1,10 @@
+let users = 1; let a = 5; let a = 6; let t = transactions | where amount > a; let c = d; let d = 1; let s = nope;
+a | where amount > s | join (a) on purpose | union (transactions | where amount > t and amount > d)
+---
+(1,5): 'users' is already a table
+(1,31): 'a' is already defined
+(1,87): Unknown name 'd'
+(1,109): Unknown name 'nope'
+(2,1): 'a' is a value, not a table
+(2,30): 'a' is a value, not a table
+(2,83): 't' is a table and cannot be used as a value

@@ -2,7 +2,7 @@ transactions | project len = strlen(text: purpose) + 1, score = fuzzy(text: purp
 ---
 [SQL]    Scan transactions
            -> purpose: string
-[SQL]    Filter ( strlen(text: purpose) + 1) > 5
+[SQL]    Filter (strlen(text: purpose) + 1) > 5
            -> purpose: string
 [Memory] Project len = strlen(text: purpose) + 1, score = fuzzy(text: purpose)
            -> len: long, score: real

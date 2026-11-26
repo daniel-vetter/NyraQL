@@ -56,9 +56,9 @@ namespace MyKusto
 
         private static string GetSeparator(SyntaxIndex index, TokenNode previous, TokenNode token)
         {
-            if (IsTopLevelPipe(index, token))
+            if (IsTopLevelPipe(index, token) || index.GetParent(previous) is LetStatementNode let && let.Semicolon == previous)
                 return "\n";
-            if (token.Text is ")" or "," || previous.Text == "(")
+            if (token.Text is ")" or "," or ";" || previous.Text == "(")
                 return "";
 
             var parent = index.GetParent(token);
@@ -73,6 +73,6 @@ namespace MyKusto
 
         private static bool IsTopLevelPipe(SyntaxIndex index, TokenNode token) =>
             index.GetParent(token) is PipeExpressionNode pipe && pipe.Pipe == token
-            && index.GetAncestors(pipe).All(node => node is PipeExpressionNode or DocumentNode);
+            && index.GetAncestors(pipe).All(node => node is PipeExpressionNode or LetStatementNode or DocumentNode);
     }
 }
