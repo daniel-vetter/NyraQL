@@ -6,3 +6,4 @@ keyword inner -> inner
 table transactions -> transactions
 table users -> users
 table categories -> categories
+function sequence -> sequence(${1})$0

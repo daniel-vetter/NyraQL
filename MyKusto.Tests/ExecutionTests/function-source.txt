@@ -1,0 +1,5 @@
+sequence(count: 5) | where value > 2 | extend double = value * 2 | join inner (sequence(count: 4) | project value) on value
+---
+value | double | value1
+3 | 6 | 3
+4 | 8 | 4

@@ -30,6 +30,29 @@ namespace MyKusto.Tests
                     }),
                 new FunctionDefinition("dedupe", [], c => c.InputType, HasTableInput: true,
                     Implementation: FunctionImplementation.Sync(i => i.Table with { Rows = i.Table.Rows.DistinctBy(r => string.Join("\u0001", r)) })),
+                new FunctionDefinition("kpis",
+                [
+                    ParameterDefinition.Table("first", description: "Erste Kennzahl, eine Zeile mit einer Spalte."),
+                    ParameterDefinition.Table("second", isRequired: false),
+                    ParameterDefinition.Table("third", isRequired: false),
+                ], DataType.Opaque("Kpis"),
+                    Implementation: FunctionImplementation.Sync(i => new KpiResult(
+                        ((IEnumerable<string>)["first", "second", "third"])
+                            .Where(i.Has)
+                            .Select(name => i.Get<TableData>(name)!)
+                            .Select(table => (table.Columns[0].Name, table.Rows.FirstOrDefault()?[0]))
+                            .ToList())))
+                {
+                    Validate = c => ((IEnumerable<string>)["first", "second", "third"])
+                        .Select(name => (name, columns: c.GetTableColumns(name)))
+                        .Where(t => t.columns is { Count: not 1 })
+                        .Select(t => $"'{t.name}' must have exactly one column")
+                        .FirstOrDefault(),
+                },
+                new FunctionDefinition("sequence", [new ParameterDefinition("count", ScalarType.Long)], DataType.Table([new ColumnDefinition("value", ScalarType.Long)]),
+                    Implementation: FunctionImplementation.Sync(i => new TableData(
+                        [new ColumnDefinition("value", ScalarType.Long)],
+                        Enumerable.Range(1, (int)(i.Get<long?>("count") ?? 0)).Select(n => (IReadOnlyList<object?>)[(long)n]).ToList()))),
                 new FunctionDefinition("fuzzy", [new ParameterDefinition("text", ScalarType.String)], DataType.Real,
                     Implementation: FunctionImplementation.Sync(i => i.Get<string>("text") is { Length: > 0 } text ? text.Count("aeiouAEIOU".Contains) / (double)text.Length : null)),
                 new FunctionDefinition("lookupUpper", [new ParameterDefinition("text", ScalarType.String)], DataType.String,

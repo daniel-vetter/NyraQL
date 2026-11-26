@@ -6,7 +6,8 @@ namespace MyKusto
         {
             return context.Index.GetParent(expression) switch
             {
-                DocumentNode => true,
+                DocumentNode => expression is not NameReferenceNode name || FindScalarLet(context, name) == null,
+                ArgumentNode argument => IsTableArgument(context, argument),
                 LetStatementNode => IsTabular(context, expression),
                 PipeExpressionNode pipe => pipe.Source == expression,
                 ParenthesizedExpressionNode parenthesized => IsTablePosition(context, parenthesized),
@@ -14,6 +15,17 @@ namespace MyKusto
                 UnionOperatorNode union => union.Right == expression,
                 _ => false,
             };
+        }
+
+        public static bool IsTableArgument(AnalysisContext context, ArgumentNode argument) =>
+            GetParameter(context, argument)?.IsTable ?? false;
+
+        public static ParameterDefinition? GetParameter(AnalysisContext context, ArgumentNode argument)
+        {
+            if (context.Index.GetParent(argument) is not ArgumentListNode list || context.Index.GetParent(list) is not FunctionCallExpressionNode call)
+                return null;
+            var function = context.Model.FindFunction(call.Name.Text);
+            return FunctionArguments.GetParameterName(argument, list, function) is { } name ? function?.Parameters.FirstOrDefault(p => p.Name == name) : null;
         }
 
         public static IEnumerable<LetStatementNode> GetVisibleLets(AnalysisContext context, SyntaxNode node)
@@ -32,6 +44,7 @@ namespace MyKusto
             PipeExpressionNode => true,
             ParenthesizedExpressionNode parenthesized => IsTabular(context, parenthesized.Expression),
             NameReferenceNode name => FindLet(context, name) is { } let ? IsTabular(context, let.Expression) : context.Model.FindTable(name.Identifier.Text) != null,
+            FunctionCallExpressionNode call => context.Model.FindFunction(call.Name.Text) is { HasTableInput: false } && Types.GetReturnType(context, call, null) is TableDataType,
             _ => false,
         };
 
@@ -91,6 +104,7 @@ namespace MyKusto
                 NameReferenceNode name => context.Model.FindTable(name.Identifier.Text) is { } table ? DataType.Table(table.Columns) : null,
                 ParenthesizedExpressionNode parenthesized => GetOutputType(context, parenthesized.Expression),
                 PipeExpressionNode pipe => GetPipeOutputType(context, pipe),
+                FunctionCallExpressionNode call when context.Model.FindFunction(call.Name.Text) is { HasTableInput: false } => Types.GetReturnType(context, call, null),
                 _ => null,
             };
         }

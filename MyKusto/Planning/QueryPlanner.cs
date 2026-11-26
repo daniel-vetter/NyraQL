@@ -6,12 +6,17 @@ namespace MyKusto
     {
         public static QueryPlan Build(AnalysisContext context)
         {
-            var subqueries = new Dictionary<PipeExpressionNode, QueryPlan>(ReferenceEqualityComparer.Instance);
+            var subqueries = new Dictionary<ExpressionNode, QueryPlan>(ReferenceEqualityComparer.Instance);
             var plan = Build(context, context.Document.Expression, subqueries);
             foreach (var @in in context.Index.GetAll<InExpressionNode>())
             {
                 if (GetSubquery(@in) is { } subquery)
                     subqueries[subquery] = Build(context, subquery, subqueries);
+            }
+            foreach (var argument in context.Index.GetAll<ArgumentNode>())
+            {
+                if (argument.Error == null && Scopes.IsTableArgument(context, argument))
+                    subqueries[argument.Value] = Build(context, argument.Value, subqueries);
             }
             return plan;
         }
@@ -19,14 +24,14 @@ namespace MyKusto
         public static PipeExpressionNode? GetSubquery(InExpressionNode @in) =>
             @in.Values.Expressions is [PipeExpressionNode pipe] ? pipe : null;
 
-        private static QueryPlan Build(AnalysisContext context, ExpressionNode expression, IReadOnlyDictionary<PipeExpressionNode, QueryPlan> subqueries)
+        private static QueryPlan Build(AnalysisContext context, ExpressionNode expression, IReadOnlyDictionary<ExpressionNode, QueryPlan> subqueries)
         {
             var stages = new List<PlanStage>();
             AddStages(context, expression, stages, subqueries);
             return new QueryPlan(context.Model, stages, subqueries);
         }
 
-        private static void AddStages(AnalysisContext context, ExpressionNode expression, List<PlanStage> stages, IReadOnlyDictionary<PipeExpressionNode, QueryPlan> subqueries)
+        private static void AddStages(AnalysisContext context, ExpressionNode expression, List<PlanStage> stages, IReadOnlyDictionary<ExpressionNode, QueryPlan> subqueries)
         {
             switch (expression)
             {
@@ -42,14 +47,20 @@ namespace MyKusto
                     break;
                 case PipeExpressionNode pipe:
                     AddStages(context, pipe.Source, stages, subqueries);
+                    if (stages[^1] is EvaluateStage)
+                        throw new NotSupportedException("A value cannot be the input of '|'");
                     stages.AddRange(CreateStages(context, pipe, stages[^1].Columns, subqueries));
                     break;
+                case FunctionCallExpressionNode call when context.Model.FindFunction(call.Name.Text) is { HasTableInput: false } function:
+                    stages.Add(new FunctionStage(function, (FunctionCallExpressionNode)Resolve(context, call), Types.GetReturnType(context, call, null)));
+                    break;
                 default:
-                    throw new NotSupportedException("A query must start with a table");
+                    stages.Add(new EvaluateStage(Resolve(context, expression)));
+                    break;
             }
         }
 
-        private static IEnumerable<PlanStage> CreateStages(AnalysisContext context, PipeExpressionNode pipe, IReadOnlyList<ColumnDefinition>? input, IReadOnlyDictionary<PipeExpressionNode, QueryPlan> subqueries)
+        private static IEnumerable<PlanStage> CreateStages(AnalysisContext context, PipeExpressionNode pipe, IReadOnlyList<ColumnDefinition>? input, IReadOnlyDictionary<ExpressionNode, QueryPlan> subqueries)
         {
             var columns = Scopes.GetOutputColumns(context, pipe);
             return pipe.QueryOperator switch
@@ -129,7 +140,7 @@ namespace MyKusto
 
         private static NameReferenceNode ColumnReference(string name) => new(new TokenNode("", name));
 
-        private static JoinStage CreateJoin(AnalysisContext context, JoinOperatorNode join, IReadOnlyList<ColumnDefinition>? input, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyDictionary<PipeExpressionNode, QueryPlan> subqueries)
+        private static JoinStage CreateJoin(AnalysisContext context, JoinOperatorNode join, IReadOnlyList<ColumnDefinition>? input, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyDictionary<ExpressionNode, QueryPlan> subqueries)
         {
             var right = Build(context, join.Right, subqueries);
             var rightColumns = right.Stages[^1].Columns ?? throw new NotSupportedException("The columns of the joined table are unknown");
@@ -156,7 +167,8 @@ namespace MyKusto
 
         private static ExpressionNode Resolve(AnalysisContext context, ExpressionNode expression) =>
             ExpressionRewriter.Replace(expression, node =>
-                node is NameReferenceNode name && !Scopes.IsColumn(context, name) && Scopes.FindScalarLet(context, name) is { } let
+                context.Index.GetParent(node) is ArgumentNode argument && Scopes.IsTableArgument(context, argument) ? node
+                : node is NameReferenceNode name && !Scopes.IsColumn(context, name) && Scopes.FindScalarLet(context, name) is { } let
                     ? ExpressionRewriter.Wrap(Resolve(context, let.Expression))
                     : null);
     }

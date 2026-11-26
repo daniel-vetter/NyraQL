@@ -5,3 +5,5 @@ keyword let -> let
 table transactions -> transactions
 table users -> users
 table categories -> categories
+function kpis -> kpis(first: ${1})$0
+function sequence -> sequence(${1})$0

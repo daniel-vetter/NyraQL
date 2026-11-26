@@ -1,6 +1,6 @@
 namespace MyKusto
 {
-    public sealed record QueryPlan(LanguageModel Model, IReadOnlyList<PlanStage> Stages, IReadOnlyDictionary<PipeExpressionNode, QueryPlan>? Subqueries = null);
+    public sealed record QueryPlan(LanguageModel Model, IReadOnlyList<PlanStage> Stages, IReadOnlyDictionary<ExpressionNode, QueryPlan>? Subqueries = null);
 
     public closed class PlanStage(IReadOnlyList<ColumnDefinition>? columns)
     {
@@ -32,6 +32,11 @@ namespace MyKusto
         public FunctionDefinition Function { get; } = function;
         public FunctionCallExpressionNode Call { get; } = call;
         public DataType? OutputType { get; } = outputType;
+    }
+
+    public sealed class EvaluateStage(ExpressionNode expression) : PlanStage(null)
+    {
+        public ExpressionNode Expression { get; } = expression;
     }
 
     public sealed class SortStage(IReadOnlyList<SortKey> keys, IReadOnlyList<ColumnDefinition>? columns) : PlanStage(columns)

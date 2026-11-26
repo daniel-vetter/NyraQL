@@ -56,7 +56,7 @@ namespace MyKusto
                 JoinStage join => output == null
                     ? null
                     : output.Where(name => join.LeftColumns.Any(c => c.Name == name)).Concat(join.Keys.Select(k => k.Left)).ToHashSet(),
-                FunctionStage or UnionStage => null,
+                FunctionStage or UnionStage or EvaluateStage => null,
             };
         }
 

@@ -1,0 +1,3 @@
+kpis(first: (transactions | where purpose !in (categories | project purpose) | count), second: (sequence(count: 4) | summarize s = sum(value: value)))
+---
+(KpiResult) count = 2, s = 10

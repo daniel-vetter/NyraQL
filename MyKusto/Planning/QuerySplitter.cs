@@ -5,7 +5,7 @@ namespace MyKusto
         private readonly LanguageModel _model;
         private readonly Func<FunctionDefinition, bool> _canTranslate;
         private readonly Func<ExpressionNode, bool> _canTranslateExpression;
-        private readonly IReadOnlyDictionary<PipeExpressionNode, QueryPlan>? _subqueries;
+        private readonly IReadOnlyDictionary<ExpressionNode, QueryPlan>? _subqueries;
 
         private QuerySplitter(QueryPlan plan, Func<FunctionDefinition, bool> canTranslate, Func<ExpressionNode, bool>? canTranslateExpression)
         {
@@ -62,7 +62,7 @@ namespace MyKusto
             SummarizeStage summarize => summarize.Groups.Concat(summarize.Aggregations).All(c => IsTranslatable(c.Expression)),
             JoinStage join => join.Right.Stages.All(IsTranslatable),
             UnionStage union => union.Right.Stages.All(IsTranslatable),
-            FunctionStage => false,
+            FunctionStage or EvaluateStage => false,
         };
 
         private bool IsTranslatable(SyntaxNode node) => node switch

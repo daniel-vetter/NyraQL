@@ -1,0 +1,6 @@
+let total = transactions | summarize total = sum(value: amount);
+let budget = categories | where budget > 100 | summarize budget = sum(value: budget);
+let people = users | count;
+kpis(first: total, second: budget, third: people)
+---
+(KpiResult) total = 3990.39, budget = 3400, count = 2

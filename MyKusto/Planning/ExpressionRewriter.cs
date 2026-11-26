@@ -15,6 +15,7 @@ namespace MyKusto
             return expression switch
             {
                 NameReferenceNode or ParameterReferenceNode or LiteralExpressionNode or DateTimeLiteralExpressionNode or MissingExpressionNode or PipeExpressionNode => expression,
+                ParenthesizedExpressionNode { Expression: PipeExpressionNode } => expression,
                 ParenthesizedExpressionNode parenthesized => new ParenthesizedExpressionNode(parenthesized.OpenParen, Rewrite(parenthesized.Expression), parenthesized.CloseParen),
                 NotExpressionNode not => new NotExpressionNode(not.NotKeyword, Rewrite(not.Operand)),
                 NegateExpressionNode negate => new NegateExpressionNode(negate.MinusToken, Rewrite(negate.Operand)),

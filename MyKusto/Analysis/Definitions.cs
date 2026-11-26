@@ -19,10 +19,18 @@ namespace MyKusto
 
     public sealed record QueryParameterDefinition(string Name, ScalarType Type, string? Description = null);
 
-    public sealed record ParameterDefinition(string Name, ScalarType Type, bool IsRequired = true, string? Description = null);
-
-    public sealed record ReturnTypeContext(IReadOnlyList<ColumnDefinition>? InputColumns, IReadOnlyDictionary<string, ScalarType> ArgumentTypes)
+    public sealed record ParameterDefinition(string Name, ScalarType Type, bool IsRequired = true, string? Description = null, bool IsTable = false)
     {
+        public static ParameterDefinition Table(string name, bool isRequired = true, string? description = null) =>
+            new(name, ScalarType.Unknown, isRequired, description, IsTable: true);
+    }
+
+    public sealed record ReturnTypeContext(
+        IReadOnlyList<ColumnDefinition>? InputColumns,
+        IReadOnlyDictionary<string, ScalarType> ArgumentTypes,
+        IReadOnlyDictionary<string, IReadOnlyList<ColumnDefinition>>? TableArguments = null)
+    {
+        public IReadOnlyList<ColumnDefinition>? GetTableColumns(string name) => TableArguments?.GetValueOrDefault(name);
         public TableDataType? InputType => InputColumns == null ? null : DataType.Table(InputColumns);
     }
 }

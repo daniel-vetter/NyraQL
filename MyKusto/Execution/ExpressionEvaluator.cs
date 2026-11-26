@@ -1,7 +1,9 @@
 namespace MyKusto
 {
-    public sealed class ExpressionEvaluator(LanguageModel model, IReadOnlyDictionary<string, object?>? parameters = null, IReadOnlyDictionary<PipeExpressionNode, SubqueryValues>? subqueries = null)
+    public sealed class ExpressionEvaluator(LanguageModel model, IReadOnlyDictionary<string, object?>? parameters = null, IReadOnlyDictionary<ExpressionNode, TableData>? tables = null)
     {
+        private readonly Dictionary<ExpressionNode, SubqueryValues> _subqueryValues = new(ReferenceEqualityComparer.Instance);
+
         public LanguageModel Model => model;
         public IReadOnlyDictionary<string, object?> Parameters { get; } = parameters ?? new Dictionary<string, object?>();
 
@@ -40,9 +42,29 @@ namespace MyKusto
             var implementation = function.Implementation ?? throw new NotSupportedException($"Function '{function.Name}' has no implementation");
             var arguments = new Dictionary<string, object?>();
             foreach (var (name, value) in FunctionArguments.Resolve(call, function))
-                arguments[name] = await EvaluateAsync(value, columns, row, cancellationToken);
+            {
+                arguments[name] = function.Parameters.FirstOrDefault(p => p.Name == name) is { IsTable: true }
+                    ? GetTable(value)
+                    : await EvaluateAsync(value, columns, row, cancellationToken);
+            }
             cancellationToken.ThrowIfCancellationRequested();
             return await implementation(new FunctionInvocation(input, arguments, cancellationToken));
+        }
+
+        private TableData GetTable(ExpressionNode expression) =>
+            tables != null && tables.TryGetValue(expression, out var table) ? table : throw new InvalidOperationException("The table argument was not loaded");
+
+        private SubqueryValues GetSubqueryValues(ExpressionNode subquery)
+        {
+            if (_subqueryValues.TryGetValue(subquery, out var cached))
+                return cached;
+            var table = GetTable(subquery);
+            if (table.Columns.Count != 1)
+                throw new InvalidOperationException("A subquery in 'in' must return exactly one column");
+            var values = new SubqueryValues();
+            foreach (var row in table.Rows)
+                values.Add(row[0]);
+            return _subqueryValues[subquery] = values;
         }
 
         private static object? Negate(object? value) => value switch
@@ -60,7 +82,7 @@ namespace MyKusto
             var left = await EvaluateAsync(@in.Left, columns, row, cancellationToken);
             if (QueryPlanner.GetSubquery(@in) is { } subquery)
             {
-                var values = subqueries != null && subqueries.TryGetValue(subquery, out var loaded) ? loaded : throw new InvalidOperationException("The subquery was not loaded");
+                var values = GetSubqueryValues(subquery);
                 return (left == null ? values.SawNull : values.Contains(left)) != @in.IsNegated;
             }
 

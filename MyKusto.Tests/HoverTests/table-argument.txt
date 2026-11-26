@@ -1,0 +1,6 @@
+let total = transactions | count; kpis(first: to$tal)
+---
+on "total"
+**total** (let, Tabelle)
+
+- `count`: long

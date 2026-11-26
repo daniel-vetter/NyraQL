@@ -1,0 +1,11 @@
+let a = kpis(first: 5);
+let b = kpis(first: transactions);
+let c = strlen(transactions | count);
+let x = 1;
+kpis(first: x, second: (users | count), third: nope)
+---
+(5,13): 'x' is a value, not a table
+(5,48): Unknown table 'nope'
+(1,21): Parameter 'first' of 'kpis' expects a table
+(2,9): 'first' must have exactly one column
+(3,16): Parameter 'text' of 'strlen' expects a value, not a table

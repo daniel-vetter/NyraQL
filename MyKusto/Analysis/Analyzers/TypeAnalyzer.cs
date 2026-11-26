@@ -92,15 +92,30 @@ namespace MyKusto
             var argumentTypes = new Dictionary<string, ScalarType>();
             foreach (var (name, value) in FunctionArguments.Resolve(call, function))
             {
+                var parameter = function.Parameters.FirstOrDefault(p => p.Name == name);
+                if (parameter is { IsTable: true })
+                {
+                    if (Unwrap(value) is not NameReferenceNode && !Scopes.IsTabular(context, value))
+                        return (value, $"Parameter '{name}' of '{function.Name}' expects a table");
+                    continue;
+                }
+                if (Unwrap(value) is PipeExpressionNode)
+                    return (value, $"Parameter '{name}' of '{function.Name}' expects a value, not a table");
+
                 var type = Types.GetType(context, value);
                 argumentTypes.TryAdd(name, type);
-                var parameter = function.Parameters.FirstOrDefault(p => p.Name == name);
                 if (parameter != null && !Types.Accepts(parameter.Type, type))
                     return (value, $"Parameter '{name}' of '{function.Name}' expects {ExpectedName(parameter.Type)}, got {Types.GetDisplayName(type)}");
             }
 
-            return function.Validate?.Invoke(new ReturnTypeContext(null, argumentTypes)) is { } message ? (call.Name, message) : null;
+            return function.Validate?.Invoke(new ReturnTypeContext(null, argumentTypes, Types.GetTableArguments(context, call))) is { } message ? (call.Name, message) : null;
         }
+
+        private static ExpressionNode Unwrap(ExpressionNode expression) => expression switch
+        {
+            ParenthesizedExpressionNode parenthesized => Unwrap(parenthesized.Expression),
+            _ => expression,
+        };
 
         private static string ExpectedName(ScalarType type) => type is ScalarType.Decimal or ScalarType.Real ? "a number" : Types.GetDisplayName(type);
 

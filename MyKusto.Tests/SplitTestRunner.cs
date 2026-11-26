@@ -13,8 +13,7 @@ namespace MyKusto.Tests
                 var query = new QueryEngine(TestModel.Model, TestModel.Mapping).Prepare(code);
                 Assert.Empty(query.Diagnostics);
                 Assert.NotNull(query.Plan);
-                Assert.NotNull(query.Sql);
-                return PlanWriter.Write(query.Plan) + "\n\n" + query.Sql.Sql;
+                return PlanWriter.Write(query.Plan) + "\n\n" + (query.Sql?.Sql ?? "(no SQL)");
             });
         }
     }

@@ -13,7 +13,7 @@ namespace MyKusto
         private readonly List<string> _stages = [];
         private readonly List<object?> _parameters = [];
         private readonly List<string> _parameterNames = [];
-        private readonly IReadOnlyDictionary<PipeExpressionNode, QueryPlan>? _subqueries;
+        private readonly IReadOnlyDictionary<ExpressionNode, QueryPlan>? _subqueries;
         private readonly Dictionary<PipeExpressionNode, (string Source, string Column)> _emittedSubqueries = new(ReferenceEqualityComparer.Instance);
         private IReadOnlyList<ColumnDefinition>? _inputColumns;
         private bool _ordered;
@@ -62,6 +62,7 @@ namespace MyKusto
                 JoinStage join => EmitJoin(join, input),
                 UnionStage union => EmitUnion(union, input),
                 FunctionStage function => throw new NotSupportedException($"'{function.Function.Name}' cannot be translated to SQL"),
+                EvaluateStage => throw new NotSupportedException("A value cannot be translated to SQL"),
             };
         }
 

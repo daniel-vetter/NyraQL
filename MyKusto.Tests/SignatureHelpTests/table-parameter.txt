@@ -1,0 +1,4 @@
+kpis(first: users, $
+---
+kpis(first: table, second?: table, third?: table) → Kpis
+active: second?: table

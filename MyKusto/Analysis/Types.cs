@@ -6,7 +6,19 @@ namespace MyKusto
             Infer(context.Model, ColumnsInScope(context), expression);
 
         public static DataType? GetReturnType(AnalysisContext context, FunctionCallExpressionNode call, IReadOnlyList<ColumnDefinition>? inputColumns) =>
-            GetReturnType(context.Model, ColumnsInScope(context), call, inputColumns);
+            GetReturnType(context.Model, ColumnsInScope(context), call, inputColumns, GetTableArguments(context, call));
+
+        public static IReadOnlyDictionary<string, IReadOnlyList<ColumnDefinition>> GetTableArguments(AnalysisContext context, FunctionCallExpressionNode call)
+        {
+            var result = new Dictionary<string, IReadOnlyList<ColumnDefinition>>();
+            var function = context.Model.FindFunction(call.Name.Text);
+            foreach (var (name, value) in FunctionArguments.Resolve(call, function))
+            {
+                if (function?.Parameters.FirstOrDefault(p => p.Name == name) is { IsTable: true } && Scopes.GetOutputColumns(context, value) is { } columns)
+                    result.TryAdd(name, columns);
+            }
+            return result;
+        }
 
         public static Func<NameReferenceNode, ScalarType> ColumnsOf(IReadOnlyList<ColumnDefinition>? columns) =>
             name => columns?.FirstOrDefault(c => c.Name == name.Identifier.Text)?.Type ?? ScalarType.Unknown;
@@ -33,7 +45,7 @@ namespace MyKusto
             };
         }
 
-        public static DataType? GetReturnType(LanguageModel model, Func<NameReferenceNode, ScalarType> column, FunctionCallExpressionNode call, IReadOnlyList<ColumnDefinition>? inputColumns)
+        public static DataType? GetReturnType(LanguageModel model, Func<NameReferenceNode, ScalarType> column, FunctionCallExpressionNode call, IReadOnlyList<ColumnDefinition>? inputColumns, IReadOnlyDictionary<string, IReadOnlyList<ColumnDefinition>>? tableArguments = null)
         {
             var function = model.FindFunction(call.Name.Text);
             if (function == null)
@@ -41,8 +53,11 @@ namespace MyKusto
 
             var argumentTypes = new Dictionary<string, ScalarType>();
             foreach (var (name, value) in FunctionArguments.Resolve(call, function))
-                argumentTypes.TryAdd(name, Infer(model, column, value));
-            return function.GetReturnType(new ReturnTypeContext(inputColumns, argumentTypes));
+            {
+                if (function.Parameters.FirstOrDefault(p => p.Name == name) is not { IsTable: true })
+                    argumentTypes.TryAdd(name, Infer(model, column, value));
+            }
+            return function.GetReturnType(new ReturnTypeContext(inputColumns, argumentTypes, tableArguments));
         }
 
         private static Func<NameReferenceNode, ScalarType> ColumnsInScope(AnalysisContext context) =>

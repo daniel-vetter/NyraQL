@@ -4,7 +4,7 @@ namespace MyKusto
 {
     public static class InMemoryExecutor
     {
-        public static async ValueTask<object?> ExecuteAsync(LanguageModel model, IReadOnlyList<PlanStage> stages, object? input, Func<TableDefinition, TableStream>? tables = null, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, object?>? parameters = null, Func<QueryPlan, CancellationToken, ValueTask<object?>>? subquery = null, IReadOnlyDictionary<PipeExpressionNode, QueryPlan>? subqueries = null)
+        public static async ValueTask<object?> ExecuteAsync(LanguageModel model, IReadOnlyList<PlanStage> stages, object? input, Func<TableDefinition, TableStream>? tables = null, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, object?>? parameters = null, Func<QueryPlan, CancellationToken, ValueTask<object?>>? subquery = null, IReadOnlyDictionary<ExpressionNode, QueryPlan>? subqueries = null)
         {
             subquery ??= (plan, token) => ExecuteAsync(model, plan.Stages, null, tables, token, parameters, subqueries: plan.Subqueries);
             var values = await LoadSubqueriesAsync(stages, subqueries, subquery, cancellationToken);
@@ -15,23 +15,18 @@ namespace MyKusto
             return current;
         }
 
-        private static async ValueTask<IReadOnlyDictionary<PipeExpressionNode, SubqueryValues>?> LoadSubqueriesAsync(IReadOnlyList<PlanStage> stages, IReadOnlyDictionary<PipeExpressionNode, QueryPlan>? subqueries, Func<QueryPlan, CancellationToken, ValueTask<object?>> subquery, CancellationToken cancellationToken)
+        private static async ValueTask<IReadOnlyDictionary<ExpressionNode, TableData>?> LoadSubqueriesAsync(IReadOnlyList<PlanStage> stages, IReadOnlyDictionary<ExpressionNode, QueryPlan>? subqueries, Func<QueryPlan, CancellationToken, ValueTask<object?>> subquery, CancellationToken cancellationToken)
         {
             if (subqueries == null || subqueries.Count == 0)
                 return null;
 
-            var result = new Dictionary<PipeExpressionNode, SubqueryValues>(ReferenceEqualityComparer.Instance);
-            foreach (var pipe in stages.SelectMany(GetExpressions).SelectMany(GetSubqueries))
+            var result = new Dictionary<ExpressionNode, TableData>(ReferenceEqualityComparer.Instance);
+            foreach (var expression in stages.SelectMany(GetExpressions).SelectMany(e => GetSubqueries(e, subqueries)))
             {
-                if (result.ContainsKey(pipe) || !subqueries.TryGetValue(pipe, out var plan))
+                if (result.ContainsKey(expression))
                     continue;
-                var table = await subquery(plan, cancellationToken) as TableStream ?? throw new InvalidOperationException("The subquery must return a table");
-                if (table.Columns.Count != 1)
-                    throw new InvalidOperationException("A subquery in 'in' must return exactly one column");
-                var values = new SubqueryValues();
-                await foreach (var row in table.Rows.WithCancellation(cancellationToken))
-                    values.Add(row[0]);
-                result[pipe] = values;
+                var table = await subquery(subqueries[expression], cancellationToken) as TableStream ?? throw new InvalidOperationException("The subquery must return a table");
+                result[expression] = await table.ToTableDataAsync(cancellationToken);
             }
             return result;
         }
@@ -44,18 +39,22 @@ namespace MyKusto
             SortStage sort => sort.Keys.Select(k => k.Expression),
             SummarizeStage summarize => summarize.Groups.Concat(summarize.Aggregations).Select(c => c.Expression),
             FunctionStage function => [function.Call],
+            EvaluateStage evaluate => [evaluate.Expression],
             ScanStage or TakeStage or JoinStage or UnionStage => [],
         };
 
-        private static IEnumerable<PipeExpressionNode> GetSubqueries(SyntaxNode node)
+        private static IEnumerable<ExpressionNode> GetSubqueries(SyntaxNode node, IReadOnlyDictionary<ExpressionNode, QueryPlan> subqueries)
         {
-            if (node is InExpressionNode @in && QueryPlanner.GetSubquery(@in) is { } subquery)
-                yield return subquery;
+            if (node is ExpressionNode expression && subqueries.ContainsKey(expression))
+            {
+                yield return expression;
+                yield break;
+            }
             if (node is PipeExpressionNode)
                 yield break;
             foreach (var child in node.GetChildren())
             {
-                foreach (var nested in GetSubqueries(child))
+                foreach (var nested in GetSubqueries(child, subqueries))
                     yield return nested;
             }
         }
@@ -97,7 +96,7 @@ namespace MyKusto
                 }
                 case FunctionStage function:
                 {
-                    var result = await evaluator.CallAsync(function.Call, AsTable(input), null, null, cancellationToken);
+                    var result = await evaluator.CallAsync(function.Call, function.Function.HasTableInput ? AsTable(input) : null, null, null, cancellationToken);
                     if (result is TableData data)
                         result = data.ToStream();
                     if (function.OutputType is TableDataType expected)
@@ -108,6 +107,8 @@ namespace MyKusto
                     }
                     return result;
                 }
+                case EvaluateStage evaluate:
+                    return await evaluator.EvaluateAsync(evaluate.Expression, null, null, cancellationToken);
                 case SortStage sort:
                 {
                     var table = AsTable(input);

@@ -36,7 +36,7 @@ namespace MyKusto
             try
             {
                 var plan = QuerySplitter.Split(LimitResult(QueryPlanner.Build(context)), _dialect);
-                var sql = _dialect.Emit(plan.SqlPlan, _mapping);
+                var sql = plan.SqlStageCount == 0 ? null : _dialect.Emit(plan.SqlPlan, _mapping);
                 return new PreparedQuery(context, diagnostics, plan, sql, null);
             }
             catch (NotSupportedException e)
@@ -52,7 +52,7 @@ namespace MyKusto
             IReadOnlyDictionary<string, object?>? context = null,
             CancellationToken cancellationToken = default)
         {
-            if (query.Plan == null || query.Sql == null)
+            if (query.Plan == null || !query.CanExecute)
                 throw new InvalidOperationException(query.Error ?? "The query cannot be executed");
 
             var values = QueryParameters.Normalize(_model, parameters);
@@ -124,15 +124,19 @@ namespace MyKusto
         private QueryLimitException TimedOut(Exception e) =>
             new($"The query took longer than {_limits.Timeout}; narrow the query, e.g. with where or take", e);
 
-        private async ValueTask<object?> RunAsync(SplitPlan plan, SqlQuery sql, DbConnection connection, IReadOnlyDictionary<string, object?> values, IReadOnlyDictionary<string, object?>? context, CancellationToken cancellationToken)
+        private async ValueTask<object?> RunAsync(SplitPlan plan, SqlQuery? sql, DbConnection connection, IReadOnlyDictionary<string, object?> values, IReadOnlyDictionary<string, object?>? context, CancellationToken cancellationToken)
         {
-            var columns = plan.SqlStages[^1].Columns ?? throw new InvalidOperationException("The columns of the SQL part are unknown");
-            var data = SqlReader.Read(connection, sql.Bind(values, context), columns, cancellationToken, _limits.MaxDatabaseRows, _limits.Timeout);
+            TableStream? data = null;
+            if (sql != null)
+            {
+                var columns = plan.SqlStages[^1].Columns ?? throw new InvalidOperationException("The columns of the SQL part are unknown");
+                data = SqlReader.Read(connection, sql.Bind(values, context), columns, cancellationToken, _limits.MaxDatabaseRows, _limits.Timeout);
+            }
             return await InMemoryExecutor.ExecuteAsync(_model, plan.InMemoryStages, data, cancellationToken: cancellationToken, parameters: values,
                 subquery: (subplan, token) =>
                 {
                     var split = QuerySplitter.Split(subplan, _dialect);
-                    return RunAsync(split, _dialect.Emit(split.SqlPlan, _mapping), connection, values, context, token);
+                    return RunAsync(split, split.SqlStageCount == 0 ? null : _dialect.Emit(split.SqlPlan, _mapping), connection, values, context, token);
                 },
                 subqueries: plan.Plan.Subqueries);
         }

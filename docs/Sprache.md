@@ -1,7 +1,10 @@
 # MyKusto – Sprachbeschreibung
 
-MyKusto ist eine Abfragesprache nach dem Vorbild von KQL (Kusto Query Language). Eine Abfrage beginnt mit
-einer Tabelle. Ihre Zeilen fließen dann durch eine Kette von Operatoren, getrennt durch `|`:
+MyKusto ist eine Abfragesprache nach dem Vorbild von KQL (Kusto Query Language). Ein Skript besteht aus
+beliebig vielen [`let`](#let)-Zeilen und einem letzten Ausdruck. Der Wert dieses Ausdrucks ist das
+Ergebnis: meist eine Tabelle, aber auch ein einzelner Wert oder das Ergebnis einer
+[Funktion der Anwendung](#funktionen-der-anwendung), etwa ein Diagramm. Typisch ist eine Abfrage, die
+mit einer Tabelle beginnt. Deren Zeilen fließen dann durch eine Kette von Operatoren, getrennt durch `|`:
 
 ```mykusto
 transactions
@@ -433,6 +436,38 @@ transactions
 
 Eine solche Funktion kann eine Tabelle liefern, dann darf es danach weitergehen. Sie kann aber auch ein
 Ergebnis eigener Art liefern, etwa ein Diagramm. Dann muss sie am Ende stehen.
+
+### Tabellen als Argumente
+
+Parameter einer Funktion können auch **Tabellen** erwarten. Als Argument steht dann ein `let`-Name, eine
+Tabelle oder eine Abfrage in Klammern. So lassen sich mehrere Abfragen in einem Aufruf zusammenführen,
+zum Beispiel für Kennzahlen auf einem Dashboard:
+
+```mykusto
+let total = transactions | summarize total = sum(value: amount);
+let budget = categories | summarize budget = sum(value: budget);
+kpis(first: total, second: budget, third: (users | count))
+```
+
+Jede dieser Abfragen läuft so weit wie möglich als SQL. Die Funktion bekommt die fertigen Tabellen. Was
+sie zurückgibt, ist das Ergebnis des Skripts. Welche Tabellen sie annimmt, etwa genau eine Spalte, prüft
+sie schon beim Schreiben. Fehler erscheinen dann direkt im Editor.
+
+### Funktionen als Quelle
+
+Eine Funktion, die eine Tabelle liefert, kann auch am Anfang stehen, wie eine Tabelle:
+
+```mykusto
+sequence(count: 10)
+| where value % 2 == 0
+```
+
+Ein Skript darf auch mit einem einfachen Wert enden. Sein Ergebnis ist dann dieser Wert:
+
+```mykusto
+let minimum = 100;
+minimum * 2
+```
 
 ## Ausführung
 

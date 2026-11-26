@@ -232,7 +232,7 @@ namespace MyKusto
                     if (parameter == null)
                         return null;
                     var optional = parameter.IsRequired ? "" : ", optional";
-                    return $"**{parameter.Name}**: {FormatType(parameter.Type)} (Parameter{optional})" + (parameter.Description == null ? "" : $"\n\n{parameter.Description}");
+                    return $"**{parameter.Name}**: {FormatParameterType(parameter)} (Parameter{optional})" + (parameter.Description == null ? "" : $"\n\n{parameter.Description}");
                 }
                 case ParameterReferenceNode parameter when _model.FindParameter(parameter.Name) is { } definition:
                     return $"**@{definition.Name}**: {FormatType(definition.Type)} (Parameter der Anwendung)" + (definition.Description == null ? "" : $"\n\n{definition.Description}");
@@ -304,7 +304,7 @@ namespace MyKusto
         private IEnumerable<CompletionItem> GetCandidates(AnalysisContext context, TokenNode? previous)
         {
             if (previous == null)
-                return [Keyword("let"), .. Tables(context, previous)];
+                return [Keyword("let"), .. Tables(context, previous, includeResults: true)];
 
             var parent = context.Index.GetParent(previous);
             var inAggregation = IsInAggregation(context, previous, parent);
@@ -312,6 +312,7 @@ namespace MyKusto
             {
                 ("|", PipeExpressionNode) => QueryOperators(),
                 ("(", FunctionCallExpressionNode call) => Parameters(context, call),
+                (":", ArgumentNode argument) when Scopes.IsTableArgument(context, argument) => Tables(context, previous),
                 (",", ArgumentListNode list) when context.Index.GetParent(list) is FunctionCallExpressionNode call => Parameters(context, call),
                 ("(", ParenthesizedExpressionNode parenthesized) when Scopes.IsTablePosition(context, parenthesized) => Tables(context, previous),
                 ("sort", SortOperatorNode) => [Keyword("by")],
@@ -320,7 +321,7 @@ namespace MyKusto
                 ("union", UnionOperatorNode) => Tables(context, previous),
                 ("let", LetStatementNode) => [],
                 ("=", LetStatementNode) => [.. ExpressionItems(context, previous, inAggregation), .. Tables(context, previous)],
-                (";", LetStatementNode) => [Keyword("let"), .. Tables(context, previous)],
+                (";", LetStatementNode) => [Keyword("let"), .. Tables(context, previous, includeResults: true)],
                 ("(", InExpressionNode) => [.. ExpressionItems(context, previous, inAggregation), .. Tables(context, previous)],
                 ("on" or ",", JoinOperatorNode or JoinConditionListNode) => JoinColumns(context, previous, left: true),
                 ("==", JoinConditionNode) => JoinColumns(context, previous, left: false),
@@ -384,14 +385,22 @@ namespace MyKusto
             _ => false,
         };
 
-        private IEnumerable<CompletionItem> Tables(AnalysisContext context, SyntaxNode? position)
+        private IEnumerable<CompletionItem> Tables(AnalysisContext context, SyntaxNode? position, bool includeResults = false)
         {
             var lets = position == null ? [] : Scopes.GetVisibleLets(context, position).Where(l => Scopes.IsTabular(context, l.Expression)).ToList();
             foreach (var let in lets.DistinctBy(l => l.Name.Text))
                 yield return Item(let.Name.Text, CompletionKind.Table, "let, Tabelle", DescribeLet(context, let));
             foreach (var table in _model.Tables)
                 yield return Item(table.Name, CompletionKind.Table, $"Tabelle, {table.Columns.Count} Spalten", DescribeColumns(table.Columns));
+            foreach (var function in _model.Functions.Where(f => !f.HasTableInput && !f.IsAggregate).OrderBy(f => f.Name))
+            {
+                if (StaticReturnType(function) is TableDataType || includeResults && StaticReturnType(function) is OpaqueDataType)
+                    yield return FunctionItem(function);
+            }
         }
+
+        private static DataType? StaticReturnType(FunctionDefinition function) =>
+            function.GetReturnType(new ReturnTypeContext(null, new Dictionary<string, ScalarType>()));
 
         private static string DescribeColumns(IEnumerable<ColumnDefinition> columns) =>
             string.Join("\n", columns.Select(c => $"- `{c.Name}`: {FormatType(c.Type)}"));
@@ -430,7 +439,7 @@ namespace MyKusto
                 yield return Item(column.Name, CompletionKind.Column, FormatType(column.Type), null);
             foreach (var let in Scopes.GetVisibleLets(context, previous).Where(l => !Scopes.IsTabular(context, l.Expression)).DistinctBy(l => l.Name.Text))
                 yield return Item(let.Name.Text, CompletionKind.Parameter, FormatType(Types.GetType(context, let.Expression)) + " (let)", null);
-            foreach (var function in _model.Functions.Where(f => !f.HasTableInput && !f.IsAggregate).OrderBy(f => f.Name))
+            foreach (var function in _model.Functions.Where(f => !f.HasTableInput && !f.IsAggregate && StaticReturnType(f) is not (TableDataType or OpaqueDataType)).OrderBy(f => f.Name))
                 yield return FunctionItem(function);
             yield return Item("not", CompletionKind.Keyword, "Operator", OperatorDocs["not"], "not ");
         }
@@ -443,7 +452,7 @@ namespace MyKusto
 
             var given = call.Arguments.Arguments.Where(FunctionArguments.IsNamed).Select(a => a.Name.Text).ToHashSet();
             foreach (var parameter in function.Parameters.Where(p => !given.Contains(p.Name)))
-                yield return Item(parameter.Name, CompletionKind.Parameter, FormatType(parameter.Type) + (parameter.IsRequired ? "" : " (optional)"), parameter.Description, parameter.Name + ": ");
+                yield return Item(parameter.Name, CompletionKind.Parameter, FormatParameterType(parameter) + (parameter.IsRequired ? "" : " (optional)"), parameter.Description, parameter.Name + ": ");
         }
 
         private static CompletionItem FunctionItem(FunctionDefinition function)
@@ -485,7 +494,9 @@ namespace MyKusto
         }
 
         private static string FormatParameter(ParameterDefinition parameter) =>
-            $"{parameter.Name}{(parameter.IsRequired ? "" : "?")}: {FormatType(parameter.Type)}";
+            $"{parameter.Name}{(parameter.IsRequired ? "" : "?")}: {FormatParameterType(parameter)}";
+
+        private static string FormatParameterType(ParameterDefinition parameter) => parameter.IsTable ? "table" : FormatType(parameter.Type);
 
         private static CompletionItem Item(string label, CompletionKind kind, string? detail, string? documentation, string? insertText = null) =>
             new(label, kind, detail, documentation, insertText ?? label, false, 0, 0);

@@ -18,6 +18,7 @@ namespace MyKusto
                 ProjectStage project => $"Project {WriteColumns(project.Projections)}",
                 ExtendStage extend => $"Extend {WriteColumns(extend.Projections)}",
                 FunctionStage function => $"Function {WriteExpression(function.Call)}",
+                EvaluateStage evaluate => $"Evaluate {WriteExpression(evaluate.Expression)}",
                 SortStage sort => $"Sort {string.Join(", ", sort.Keys.Select(k => WriteExpression(k.Expression) + (k.Descending ? " desc" : "")))}",
                 TakeStage take => $"Take {take.Count}",
                 SummarizeStage summarize => $"Summarize {WriteColumns(summarize.Aggregations)}" + (summarize.Groups.Count == 0 ? "" : $" by {WriteColumns(summarize.Groups)}"),
