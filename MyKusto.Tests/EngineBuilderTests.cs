@@ -21,8 +21,9 @@ namespace MyKusto.Tests
         ]);
 
         private static QueryEngineBuilder Configure(SqlDialect dialect) => QueryEngine.Create(dialect)
-            .AddTable("transactions", new SqlTableSource
+            .AddTable(new SqlTableSource
             {
+                Name = "transactions",
                 Table = "tbl_buchungen",
                 Columns =
                 [
@@ -31,8 +32,9 @@ namespace MyKusto.Tests
                     new SqlColumn { Name = "bookedAt", Type = DataType.DateTime, SqlName = "gebucht_am" },
                 ],
             })
-            .AddTable("labels", new InMemoryTableSource
+            .AddTable(new InMemoryTableSource
             {
+                Name = "labels",
                 Columns = LabelColumns,
                 Load = context => Labels.ToStream() with { Rows = Labels.Rows.Where(r => !context.Values.TryGetValue("tenant", out var tenant) || Equals(r[2], tenant)).ToAsyncEnumerable() },
             })
@@ -137,8 +139,8 @@ namespace MyKusto.Tests
             Assert.Contains("transactions", error.Message);
 
             QueryEngine.Create(SqlDialect.Sqlite)
-                .AddTable("transactions", new SqlTableSource { Sql = "SELECT * FROM tbl_buchungen WHERE mandant = {tenant}", Columns = [new SqlColumn { Name = "amount", Type = DataType.Decimal }] })
-                .AddTable("users", new SqlTableSource { Table = "benutzer", Columns = [new SqlColumn { Name = "name", Type = DataType.String }], IsGlobal = true })
+                .AddTable(new SqlTableSource { Name = "transactions", Sql = "SELECT * FROM tbl_buchungen WHERE mandant = {tenant}", Columns = [new SqlColumn { Name = "amount", Type = DataType.Decimal }] })
+                .AddTable(new SqlTableSource { Name = "users", Table = "benutzer", Columns = [new SqlColumn { Name = "name", Type = DataType.String }], IsGlobal = true })
                 .RequireContext()
                 .Build();
         }
@@ -147,9 +149,9 @@ namespace MyKusto.Tests
         public void TestRejectsInvalidSqlSource()
         {
             Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite)
-                .AddTable("both", new SqlTableSource { Table = "t", Sql = "SELECT 1", Columns = [new SqlColumn { Name = "x", Type = DataType.Long }] }));
+                .AddTable(new SqlTableSource { Name = "both", Table = "t", Sql = "SELECT 1", Columns = [new SqlColumn { Name = "x", Type = DataType.Long }] }));
             Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite)
-                .AddTable("neither", new SqlTableSource { Columns = [new SqlColumn { Name = "x", Type = DataType.Long }] }));
+                .AddTable(new SqlTableSource { Name = "neither", Columns = [new SqlColumn { Name = "x", Type = DataType.Long }] }));
         }
 
         [Fact]
@@ -157,7 +159,7 @@ namespace MyKusto.Tests
         {
             var builder = Configure(SqlDialect.Sqlite);
             var engine = builder.Build();
-            builder.AddTable("later", InMemoryTableSource.From(Labels));
+            builder.AddTable(InMemoryTableSource.From("later", Labels));
 
             Assert.Null(engine.Model.FindTable("later"));
             Assert.NotNull(builder.Build().Model.FindTable("later"));

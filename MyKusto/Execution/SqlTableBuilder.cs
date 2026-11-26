@@ -37,7 +37,7 @@ namespace MyKusto
         {
             if (_columns.Count == 0)
                 throw new ArgumentException($"Table '{name}' needs at least one column");
-            return new SqlTableSource { Table = _table, Sql = _sql, Columns = _columns.ToList(), IsGlobal = _isGlobal };
+            return new SqlTableSource { Name = name, Table = _table, Sql = _sql, Columns = _columns.ToList(), IsGlobal = _isGlobal };
         }
     }
 }

@@ -19,13 +19,13 @@ namespace MyKusto
             _dialect = dialect;
         }
 
-        public QueryEngineBuilder AddTable(string name, TableSource source)
+        public QueryEngineBuilder AddTable(TableSource source)
         {
-            if (_tables.Any(t => t.Table.Name == name))
-                throw new ArgumentException($"Table '{name}' is already defined", nameof(name));
+            if (_tables.Any(t => t.Table.Name == source.Name))
+                throw new ArgumentException($"Table '{source.Name}' is already defined", nameof(source));
             if (source is SqlTableSource sql)
-                sql.ToMapping(name);
-            _tables.Add((new TableDefinition(name, source.Schema.ToList()), source));
+                sql.ToMapping();
+            _tables.Add((new TableDefinition(source.Name, source.Schema.ToList()), source));
             return this;
         }
 
@@ -34,7 +34,7 @@ namespace MyKusto
             var table = new SqlTableBuilder(name);
             if (!ReferenceEquals(configure(table), table))
                 throw new ArgumentException($"The configuration of table '{name}' must return the table builder", nameof(configure));
-            return AddTable(name, table.Build());
+            return AddTable(table.Build());
         }
 
         public QueryEngineBuilder AddMemoryTable(string name, Func<IMemoryTableBuilder, IMemoryTable> configure)
@@ -42,7 +42,7 @@ namespace MyKusto
             var table = new MemoryTableBuilder(name);
             if (!ReferenceEquals(configure(table), table))
                 throw new ArgumentException($"The configuration of table '{name}' must return the table builder", nameof(configure));
-            return AddTable(name, table.Build());
+            return AddTable(table.Build());
         }
 
         public QueryEngineBuilder AddFunction(string name, Action<FunctionBuilder> configure)
@@ -126,7 +126,7 @@ namespace MyKusto
             foreach (var (name, translate) in _translations)
                 functions[model.FindFunction(name)!] = translate;
             var sqlTables = _tables.Where(t => t.Source is SqlTableSource).ToList();
-            var mapping = new SqlMapping(sqlTables.Select(t => ((SqlTableSource)t.Source).ToMapping(t.Table.Name)));
+            var mapping = new SqlMapping(sqlTables.Select(t => ((SqlTableSource)t.Source).ToMapping()));
             var problems = mapping.Validate(new LanguageModel(sqlTables.Select(t => t.Table), []), _requireContext).ToList();
             if (problems.Count > 0)
                 throw new ArgumentException(string.Join("\n", problems));

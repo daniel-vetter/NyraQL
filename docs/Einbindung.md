@@ -71,9 +71,20 @@ die Spalten. Ohne Quelle kommt man gar nicht an `AddColumn`:
 - SQL- und Speicher-Tabellen lassen sich in einer Abfrage mischen. Was nur SQL-Tabellen betrifft, läuft in
   der Datenbank, der Rest im Speicher.
 
-Statt des Lambdas lässt sich auch eine fertige Quelle übergeben: `AddTable(name, new SqlTableSource { … })`
-oder `AddTable(name, InMemoryTableSource.From(tableData))`. Das ist praktisch, wenn mehrere Engines
-dieselbe Tabelle nutzen.
+Die Builder sind eine Bequemlichkeit. Eine fertige Quelle geht genauso, etwa wenn mehrere Engines
+dieselbe Tabelle nutzen:
+
+```csharp
+.AddTable(new SqlTableSource
+{
+    Name = "users",
+    Table = "benutzer",
+    Columns = [new SqlColumn { Name = "name", Type = DataType.String }],
+    IsGlobal = true,
+})
+.AddTable(new InMemoryTableSource { Name = "labels", Columns = [...], Load = ctx => … })
+.AddTable(InMemoryTableSource.From("fixed", tableData))
+```
 
 ## Ausführen
 

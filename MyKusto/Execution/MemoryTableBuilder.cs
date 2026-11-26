@@ -30,7 +30,7 @@ namespace MyKusto
         {
             if (_columns.Count == 0)
                 throw new ArgumentException($"Table '{name}' needs at least one column");
-            return new InMemoryTableSource { Columns = _columns.ToList(), Load = _load! };
+            return new InMemoryTableSource { Name = name, Columns = _columns.ToList(), Load = _load! };
         }
     }
 }

@@ -22,8 +22,9 @@ namespace MyKusto.Tests
         };
 
         private static QueryEngineBuilder Configure() => QueryEngine.Create(SqlDialect.Sqlite)
-            .AddTable("transactions", new SqlTableSource
+            .AddTable(new SqlTableSource
             {
+                Name = "transactions",
                 Table = "tbl_buchungen",
                 Columns =
                 [

@@ -8,12 +8,12 @@ namespace MyKusto
         public bool IsGlobal { get; init; }
         public override IReadOnlyList<ColumnDefinition> Schema => Columns.Select(c => new ColumnDefinition(c.Name, c.Type)).ToList();
 
-        internal TableMapping ToMapping(string name)
+        internal TableMapping ToMapping()
         {
             if ((Table == null) == (Sql == null))
-                throw new ArgumentException($"Table '{name}' needs either Table or Sql");
+                throw new ArgumentException($"Table '{Name}' needs either Table or Sql");
             var columns = Columns.Select(c => new ColumnMapping(c.Name, c.SqlName ?? c.Name, c.Storage, c.TimeZone)).ToList();
-            return new TableMapping(name, Table, columns, IsGlobal, Sql);
+            return new TableMapping(Name, Table, columns, IsGlobal, Sql);
         }
     }
 }
