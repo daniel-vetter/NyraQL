@@ -12,6 +12,7 @@ namespace MyKusto
         private readonly ExecutionLimits _limits;
         private readonly IReadOnlyList<Func<AnalysisContext, IEnumerable<Diagnostic>>> _analyzers;
         private readonly IReadOnlyDictionary<string, InMemoryTableSource> _memoryTables;
+        private readonly IReadOnlyDictionary<FunctionDefinition, Func<SqlCall, string>> _functions;
 
         public QueryEngine(
             LanguageModel model,
@@ -19,7 +20,7 @@ namespace MyKusto
             IEnumerable<Func<AnalysisContext, IEnumerable<Diagnostic>>>? analyzers = null,
             SqlDialect? dialect = null,
             ExecutionLimits? limits = null)
-            : this(model, mapping, analyzers, dialect ?? SqlDialect.Postgres, limits, new Dictionary<string, InMemoryTableSource>())
+            : this(model, mapping, analyzers, dialect ?? SqlDialect.Postgres, limits, new Dictionary<string, InMemoryTableSource>(), null)
         {
         }
 
@@ -29,8 +30,10 @@ namespace MyKusto
             IEnumerable<Func<AnalysisContext, IEnumerable<Diagnostic>>>? analyzers,
             SqlDialect dialect,
             ExecutionLimits? limits,
-            IReadOnlyDictionary<string, InMemoryTableSource> memoryTables)
+            IReadOnlyDictionary<string, InMemoryTableSource> memoryTables,
+            IReadOnlyDictionary<FunctionDefinition, Func<SqlCall, string>>? functions)
         {
+            _functions = functions ?? dialect.Functions;
             _model = model;
             _mapping = mapping;
             _analyzers = analyzers?.ToList() ?? [];
@@ -57,7 +60,7 @@ namespace MyKusto
             try
             {
                 var plan = Split(LimitResult(QueryPlanner.Build(context)));
-                var sql = plan.SqlStageCount == 0 ? null : _dialect.Emit(plan.SqlPlan, _mapping);
+                var sql = plan.SqlStageCount == 0 ? null : _dialect.Emit(plan.SqlPlan, _mapping, _functions);
                 return new PreparedQuery(context, diagnostics, plan, sql, null);
             }
             catch (NotSupportedException e)
@@ -129,7 +132,8 @@ namespace MyKusto
             return await GuardAsync(() => InMemoryExecutor.ExecuteAsync(_model, query.Plan.Plan.Stages, null, load, timeout.Token, values, subqueries: query.Plan.Plan.Subqueries), timeout, cancellationToken);
         }
 
-        private SplitPlan Split(QueryPlan plan) => QuerySplitter.Split(plan, _dialect, table => !_memoryTables.ContainsKey(table.Name));
+        private SplitPlan Split(QueryPlan plan) =>
+            QuerySplitter.Split(plan, _functions.ContainsKey, _dialect.CanTranslate, table => !_memoryTables.ContainsKey(table.Name));
 
         private TableStream LoadMemoryTable(TableDefinition table, IReadOnlyDictionary<string, object?>? context, CancellationToken cancellationToken) =>
             _memoryTables.TryGetValue(table.Name, out var source)
@@ -209,7 +213,7 @@ namespace MyKusto
                 subquery: (subplan, token) =>
                 {
                     var split = Split(subplan);
-                    return RunAsync(split, split.SqlStageCount == 0 ? null : _dialect.Emit(split.SqlPlan, _mapping), database, values, token);
+                    return RunAsync(split, split.SqlStageCount == 0 ? null : _dialect.Emit(split.SqlPlan, _mapping, _functions), database, values, token);
                 },
                 subqueries: plan.Plan.Subqueries);
         }

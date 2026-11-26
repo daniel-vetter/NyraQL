@@ -18,17 +18,20 @@ namespace MyKusto
         private IReadOnlyList<ColumnDefinition>? _inputColumns;
         private bool _ordered;
 
-        private SqlEmitter(SqlDialect dialect, QueryPlan plan, SqlMapping mapping)
+        private readonly IReadOnlyDictionary<FunctionDefinition, Func<SqlCall, string>> _functions;
+
+        private SqlEmitter(SqlDialect dialect, QueryPlan plan, SqlMapping mapping, IReadOnlyDictionary<FunctionDefinition, Func<SqlCall, string>> functions)
         {
+            _functions = functions;
             _dialect = dialect;
             _model = plan.Model;
             _mapping = mapping;
             _subqueries = plan.Subqueries;
         }
 
-        public static SqlQuery Emit(SqlDialect dialect, QueryPlan plan, SqlMapping mapping)
+        public static SqlQuery Emit(SqlDialect dialect, QueryPlan plan, SqlMapping mapping, IReadOnlyDictionary<FunctionDefinition, Func<SqlCall, string>>? functions = null)
         {
-            var emitter = new SqlEmitter(dialect, plan, mapping);
+            var emitter = new SqlEmitter(dialect, plan, mapping, functions ?? dialect.Functions);
             var result = "";
             foreach (var stage in plan.Stages)
             {
@@ -280,7 +283,7 @@ namespace MyKusto
         private string EmitFunctionCall(FunctionCallExpressionNode call)
         {
             var function = _model.FindFunction(call.Name.Text);
-            if (function == null || !_dialect.Functions.TryGetValue(function, out var translate))
+            if (function == null || !_functions.TryGetValue(function, out var translate))
                 throw new NotSupportedException($"Function '{call.Name.Text}' cannot be translated to {_dialect.Name}");
 
             var arguments = FunctionArguments.Resolve(call, function).ToList();

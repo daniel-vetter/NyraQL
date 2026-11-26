@@ -4,6 +4,23 @@ namespace MyKusto
 {
     public static class SqlTemplate
     {
+        public static Func<SqlCall, string> Translation(string template)
+        {
+            GetPlaceholders(template);
+            return call => Render(template, name => call[name]);
+        }
+
+        public static void ValidateTranslation(string template, FunctionDefinition function)
+        {
+            foreach (var name in GetPlaceholders(template))
+            {
+                var parameter = function.Parameters.FirstOrDefault(p => p.Name == name)
+                    ?? throw new ArgumentException($"The SQL for '{function.Name}' uses {{{name}}}, but the function has no such parameter");
+                if (!parameter.IsRequired)
+                    throw new ArgumentException($"The SQL for '{function.Name}' uses the optional parameter {{{name}}}; translate it with code to handle a missing argument");
+            }
+        }
+
         public static IReadOnlyList<string> GetPlaceholders(string sql)
         {
             var placeholders = new List<string>();

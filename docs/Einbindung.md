@@ -1,0 +1,106 @@
+# MyKusto einbinden
+
+Diese Seite beschreibt die C#-Seite: wie eine Anwendung eine Engine baut, Tabellen und Funktionen
+bereitstellt und Skripte ausführt. Die Sprache selbst beschreibt [Sprache.md](Sprache.md).
+
+## Engine bauen
+
+Eine Engine wird einmal beim Start konfiguriert. `Build()` liefert ein unveränderliches Objekt, das
+sich gefahrlos zwischen Threads und Requests teilen lässt, etwa als Singleton:
+
+```csharp
+services.AddSingleton(QueryEngine.Create(SqlDialect.Postgres)
+    .AddTable("transactions",
+        [new("amount", DataType.Decimal), new("purpose", DataType.String), new("bookedAt", DataType.DateTime)],
+        new SqlTableSource("SELECT betrag AS amount, zweck AS purpose, gebucht_am AS \"bookedAt\" FROM buchungen WHERE mandant = {tenant}"))
+    .AddTable("users", [new("name", DataType.String)], SqlTableSource.Table("benutzer", isGlobal: true))
+    .AddFunction(renderBarChart)
+    .AddParameter("since", DataType.DateTime, "Beginn des Zeitraums")
+    .WithLimits(new ExecutionLimits(MaxResultRows: 10_000, Timeout: TimeSpan.FromSeconds(30)))
+    .RequireContext()
+    .Build());
+```
+
+`SqlDialect.Detect(connection)` erkennt den Dialekt an einer Verbindung von Npgsql oder SQLite.
+
+Der Builder selbst ist nicht threadsicher. Er wird auf einem Thread befüllt, danach nur noch die Engine
+benutzt. Spätere Änderungen am Builder ändern eine bereits gebaute Engine nicht.
+
+## Tabellen
+
+Jede Tabelle hat Spalten mit Typen und eine Quelle:
+
+| Quelle | Bedeutung |
+|---|---|
+| `SqlTableSource.Table("tbl", columns)` | eine Tabelle der Datenbank |
+| `new SqlTableSource("SELECT … {tenant}")` | eine SQL-Abfrage, `{name}` wird beim Ausführen aus dem Kontext gebunden |
+| `new InMemoryTableSource(ctx => …)` | Daten aus dem Speicher, `ctx.Values` enthält den Kontext |
+
+- Spalten ohne `ColumnMapping` heißen in SQL so wie in der Sprache. Ein `ColumnMapping` legt einen
+  anderen Namen und die Speicherart von Zeitpunkten fest (UTC, mit Zeitzone oder lokale Zeit).
+- `RequireContext()` prüft beim Bauen, dass jede SQL-Tabelle einen Kontextwert wie `{tenant}` nutzt oder
+  mit `isGlobal: true` ausdrücklich für alle freigegeben ist.
+- SQL- und Speicher-Tabellen lassen sich in einer Abfrage mischen. Was nur SQL-Tabellen betrifft, läuft in
+  der Datenbank, der Rest im Speicher.
+
+## Ausführen
+
+```csharp
+var result = await engine.RunAsync(code, connection,
+    parameters: new() { ["since"] = DateTime.UtcNow.AddDays(-30) },
+    context: new() { ["tenant"] = tenantId },
+    transaction: currentTransaction);
+
+if (!result.IsSuccess)
+    ShowErrors(result.Diagnostics, result.Error);   // Diagnostics: Start, Length, Message
+else
+    Render(result.Value);                           // TableData, eigenes DTO oder einfacher Wert
+```
+
+- `result.Value` ist der Wert des letzten Ausdrucks im Skript, bei Tabellen bereits vollständig geladen.
+- Fehler im Skript, Laufzeitfehler wie Division durch 0 und überschrittene Grenzen kommen als Ergebnis
+  zurück. Programmfehler bleiben Ausnahmen, etwa eine fehlende Verbindung, obwohl die Abfrage die
+  Datenbank braucht. Fehler der Datenbank selbst kommen ebenfalls als Ausnahme.
+- Eine geschlossene Verbindung öffnet die Engine selbst und schließt sie danach wieder. Eine laufende
+  Transaktion wird an jeden Befehl weitergegeben.
+- Eine `DbConnection` ist nicht threadsicher. Gleichzeitige Ausführungen brauchen eigene Verbindungen.
+
+Für den Editor liefert `engine.LanguageService` Fehlermarkierungen, Vervollständigung, Hover,
+Signaturhilfe und Hervorhebung. Eine Datenbank braucht er dafür nicht.
+
+## Funktionen
+
+Jede Funktion hat eine C#-Implementierung. Optional kommt eine Übersetzung nach SQL dazu. Dann kann der
+Teil der Abfrage, in dem sie vorkommt, in der Datenbank laufen. Ohne Übersetzung läuft er im Speicher.
+
+```csharp
+.AddFunction(isSuspicious, sql: "({text} ~* 'casino|lotto|wette')")
+.AddFunction(shout, sql: c => $"({c["text"]} || {c.Or("suffix", "'!'")})")
+.AddFunction(renderBarChart)
+```
+
+- In einer Vorlage stehen `{name}` für die bereits übersetzten Argumente. Unbekannte Namen und optionale
+  Parameter sind beim Bauen ein Fehler. Für optionale Argumente oder typabhängiges SQL nimmt man die
+  Code-Form mit `SqlCall`.
+- SQL und C# müssen dasselbe Ergebnis liefern. Sonst hängt das Ergebnis davon ab, wo der Teil der
+  Abfrage ausgeführt wird.
+
+### Eingebaute Funktionen ersetzen
+
+`ReplaceFunction` ersetzt eine eingebaute Funktion samt Implementierung und SQL:
+
+```csharp
+.ReplaceFunction(BuiltinFunctions.ToLower, sql: "lower({text})")
+.ReplaceFunction(BuiltinFunctions.Trim)
+.ReplaceFunction(BuiltinFunctions.Trim with { Implementation = FunctionImplementation.Sync(i => i.Get<string>("text")?.Trim()) },
+    sql: "btrim({text}, E' \\t\\n')")
+```
+
+- Wer eine eingebaute Definition übergibt, behält deren C#-Implementierung und ändert nur das SQL. Das
+  passt, wenn sich die Bedeutung nicht ändert, etwa für einen Index oder eine Datenbank, der eine
+  Funktion fehlt.
+- Wer die Bedeutung ändert, muss C# und SQL gemeinsam ändern.
+- Ohne `sql:` läuft die ersetzte Funktion im Speicher. Die alte Übersetzung wird nie übernommen.
+- Aggregationen (`count`, `sum`, `avg`, `min`, `max`, `dcount`) lassen sich nicht ersetzen.
+
+Die eingebauten Übersetzungen der Dialekte nutzen dieselben Vorlagen und dieselbe Code-Form.

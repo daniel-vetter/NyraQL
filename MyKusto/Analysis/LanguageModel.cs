@@ -8,10 +8,18 @@ namespace MyKusto
         private readonly FrozenDictionary<string, FunctionDefinition> _functions;
         private readonly FrozenDictionary<string, QueryParameterDefinition> _parameters;
 
-        public LanguageModel(IEnumerable<TableDefinition> tables, IEnumerable<FunctionDefinition> functions, IEnumerable<QueryParameterDefinition>? parameters = null)
+        public LanguageModel(IEnumerable<TableDefinition> tables, IEnumerable<FunctionDefinition> functions, IEnumerable<QueryParameterDefinition>? parameters = null, IEnumerable<FunctionDefinition>? replacements = null)
         {
             _tables = tables.ToFrozenDictionary(t => t.Name);
             var allFunctions = BuiltinFunctions.All.ToDictionary(f => f.Name);
+            foreach (var replacement in replacements ?? [])
+            {
+                if (!allFunctions.TryGetValue(replacement.Name, out var builtin))
+                    throw new ArgumentException($"'{replacement.Name}' is not a built-in function; add it with AddFunction", nameof(replacements));
+                if (builtin.IsAggregate)
+                    throw new ArgumentException($"The aggregation '{replacement.Name}' cannot be replaced", nameof(replacements));
+                allFunctions[replacement.Name] = replacement;
+            }
             foreach (var function in functions)
             {
                 if (!allFunctions.TryAdd(function.Name, function))

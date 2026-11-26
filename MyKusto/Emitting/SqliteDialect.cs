@@ -14,39 +14,39 @@ namespace MyKusto
             _asciiCaseFolding = asciiCaseFolding;
             _translations = new Dictionary<FunctionDefinition, Func<SqlCall, string>>(ReferenceEqualityComparer.Instance)
             {
-                [BuiltinFunctions.Strlen] = c => $"length({c["text"]})",
+                [BuiltinFunctions.Strlen] = SqlTemplate.Translation("length({text})"),
                 [BuiltinFunctions.Substring] = Substring,
                 [BuiltinFunctions.Now] = _ => "datetime('now')",
-                [BuiltinFunctions.Ago] = c => $"datetime('now', printf('%+.3f seconds', -({c["value"]})))",
+                [BuiltinFunctions.Ago] = SqlTemplate.Translation("datetime('now', printf('%+.3f seconds', -({value})))"),
                 [BuiltinFunctions.Count] = _ => "count(*)",
-                [BuiltinFunctions.Sum] = c => $"sum({c["value"]})",
-                [BuiltinFunctions.Avg] = c => $"avg({c["value"]})",
-                [BuiltinFunctions.Min] = c => $"min({c["value"]})",
-                [BuiltinFunctions.Max] = c => $"max({c["value"]})",
-                [BuiltinFunctions.DistinctCount] = c => $"count(DISTINCT {c["value"]})",
-                [BuiltinFunctions.IsNull] = c => $"({c["value"]} IS NULL)",
-                [BuiltinFunctions.IsNotNull] = c => $"({c["value"]} IS NOT NULL)",
-                [BuiltinFunctions.IsEmpty] = c => $"(coalesce({c["value"]}, '') = '')",
-                [BuiltinFunctions.IsNotEmpty] = c => $"(coalesce({c["value"]}, '') <> '')",
-                [BuiltinFunctions.Coalesce] = c => $"coalesce({c["value"]}, {c["otherwise"]})",
-                [BuiltinFunctions.Iff] = c => $"(CASE WHEN {c["condition"]} THEN {c["then"]} ELSE {c["else"]} END)",
-                [BuiltinFunctions.Trim] = c => $"trim({c["text"]}, ' ')",
-                [BuiltinFunctions.Replace] = c => $"replace({c["text"]}, {c["find"]}, {c["with"]})",
-                [BuiltinFunctions.Abs] = c => $"abs({c["value"]})",
+                [BuiltinFunctions.Sum] = SqlTemplate.Translation("sum({value})"),
+                [BuiltinFunctions.Avg] = SqlTemplate.Translation("avg({value})"),
+                [BuiltinFunctions.Min] = SqlTemplate.Translation("min({value})"),
+                [BuiltinFunctions.Max] = SqlTemplate.Translation("max({value})"),
+                [BuiltinFunctions.DistinctCount] = SqlTemplate.Translation("count(DISTINCT {value})"),
+                [BuiltinFunctions.IsNull] = SqlTemplate.Translation("({value} IS NULL)"),
+                [BuiltinFunctions.IsNotNull] = SqlTemplate.Translation("({value} IS NOT NULL)"),
+                [BuiltinFunctions.IsEmpty] = SqlTemplate.Translation("(coalesce({value}, '') = '')"),
+                [BuiltinFunctions.IsNotEmpty] = SqlTemplate.Translation("(coalesce({value}, '') <> '')"),
+                [BuiltinFunctions.Coalesce] = SqlTemplate.Translation("coalesce({value}, {otherwise})"),
+                [BuiltinFunctions.Iff] = SqlTemplate.Translation("(CASE WHEN {condition} THEN {then} ELSE {else} END)"),
+                [BuiltinFunctions.Trim] = SqlTemplate.Translation("trim({text}, ' ')"),
+                [BuiltinFunctions.Replace] = SqlTemplate.Translation("replace({text}, {find}, {with})"),
+                [BuiltinFunctions.Abs] = SqlTemplate.Translation("abs({value})"),
                 [DateFunctions.Bin] = Bin,
-                [DateFunctions.StartOfDay] = c => $"datetime({c["value"]}, 'start of day')",
-                [DateFunctions.StartOfWeek] = c => $"datetime({c["value"]}, 'start of day', '-6 days', 'weekday 1')",
-                [DateFunctions.StartOfMonth] = c => $"datetime({c["value"]}, 'start of month')",
-                [DateFunctions.StartOfYear] = c => $"datetime({c["value"]}, 'start of year')",
+                [DateFunctions.StartOfDay] = SqlTemplate.Translation("datetime({value}, 'start of day')"),
+                [DateFunctions.StartOfWeek] = SqlTemplate.Translation("datetime({value}, 'start of day', '-6 days', 'weekday 1')"),
+                [DateFunctions.StartOfMonth] = SqlTemplate.Translation("datetime({value}, 'start of month')"),
+                [DateFunctions.StartOfYear] = SqlTemplate.Translation("datetime({value}, 'start of year')"),
                 [DateFunctions.FormatDateTime] = c => $"strftime({Quote(FormatPattern(c))}, {c["value"]})",
-                [DateFunctions.GetYear] = c => $"CAST(strftime('%Y', {c["value"]}) AS INTEGER)",
-                [DateFunctions.GetMonth] = c => $"CAST(strftime('%m', {c["value"]}) AS INTEGER)",
-                [DateFunctions.DayOfMonth] = c => $"CAST(strftime('%d', {c["value"]}) AS INTEGER)",
+                [DateFunctions.GetYear] = SqlTemplate.Translation("CAST(strftime('%Y', {value}) AS INTEGER)"),
+                [DateFunctions.GetMonth] = SqlTemplate.Translation("CAST(strftime('%m', {value}) AS INTEGER)"),
+                [DateFunctions.DayOfMonth] = SqlTemplate.Translation("CAST(strftime('%d', {value}) AS INTEGER)"),
             };
             if (asciiCaseFolding)
             {
-                _translations[BuiltinFunctions.ToLower] = c => $"lower({c["text"]})";
-                _translations[BuiltinFunctions.ToUpper] = c => $"upper({c["text"]})";
+                _translations[BuiltinFunctions.ToLower] = SqlTemplate.Translation("lower({text})");
+                _translations[BuiltinFunctions.ToUpper] = SqlTemplate.Translation("upper({text})");
             }
         }
 

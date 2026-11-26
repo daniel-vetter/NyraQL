@@ -32,7 +32,8 @@ namespace MyKusto
         public abstract string NullSafeEquals(string left, string right);
         public abstract string NullSafeNotEquals(string left, string right);
         public abstract string Binary(BinaryExpressionNode binary, string left, string right, ScalarType leftType, ScalarType rightType);
-        public SqlQuery Emit(QueryPlan plan, SqlMapping mapping) => SqlEmitter.Emit(this, plan, mapping);
+        public SqlQuery Emit(QueryPlan plan, SqlMapping mapping, IReadOnlyDictionary<FunctionDefinition, Func<SqlCall, string>>? functions = null) =>
+            SqlEmitter.Emit(this, plan, mapping, functions ?? Functions);
         public SqlQuery Emit(AnalysisContext context, SqlMapping mapping) => Emit(QueryPlanner.Build(context), mapping);
     }
 }
