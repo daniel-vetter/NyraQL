@@ -9,5 +9,6 @@ namespace MyKusto
         Bool,
         DateTime,
         TimeSpan,
+        Unknown,
     }
 }

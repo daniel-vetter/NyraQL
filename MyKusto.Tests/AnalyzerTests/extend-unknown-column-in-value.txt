@@ -1,0 +1,3 @@
+transactions | extend x = nope + 1
+---
+(1,27): Unknown column 'nope'

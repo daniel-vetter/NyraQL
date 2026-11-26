@@ -1,0 +1,3 @@
+transactions | project amount, nope
+---
+(1,32): Unknown column 'nope'

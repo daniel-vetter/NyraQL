@@ -1,0 +1,8 @@
+a or b and c
+---
+(DocumentNode
+  (OrExpressionNode
+    (NameReferenceNode "a") "or"
+    (AndExpressionNode
+      (NameReferenceNode "b") "and"
+      (NameReferenceNode "c"))) "")

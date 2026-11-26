@@ -1,0 +1,18 @@
+T | where amount > 1 and purpose contains "x" or not bookedAt < 2
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (WhereOperatorNode "where"
+      (OrExpressionNode
+        (AndExpressionNode
+          (GreaterThanExpressionNode
+            (NameReferenceNode "amount") ">"
+            (NumberLiteralExpressionNode "1")) "and"
+          (ContainsExpressionNode
+            (NameReferenceNode "purpose") "contains"
+            (StringLiteralExpressionNode "\"x\""))) "or"
+        (NotExpressionNode "not"
+          (LessThanExpressionNode
+            (NameReferenceNode "bookedAt") "<"
+            (NumberLiteralExpressionNode "2")))))) "")

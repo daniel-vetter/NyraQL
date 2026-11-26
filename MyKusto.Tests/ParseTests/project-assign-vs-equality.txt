@@ -1,0 +1,15 @@
+T | project same = a == b, ci = a =~ b
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (ProjectOperatorNode "project"
+      (ProjectionListNode
+        (NamedProjectionNode "same" "="
+          (EqualsExpressionNode
+            (NameReferenceNode "a") "=="
+            (NameReferenceNode "b"))) ","
+        (NamedProjectionNode "ci" "="
+          (CaseInsensitiveEqualsExpressionNode
+            (NameReferenceNode "a") "=~"
+            (NameReferenceNode "b")))))) "")

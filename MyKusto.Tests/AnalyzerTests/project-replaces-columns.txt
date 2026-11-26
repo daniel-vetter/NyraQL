@@ -1,0 +1,6 @@
+transactions
+| project amount, p = purpose
+| where p == "x"
+| where bookedAt > 1
+---
+(4,9): Unknown column 'bookedAt'

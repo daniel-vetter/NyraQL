@@ -1,0 +1,9 @@
+T | project
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (ProjectOperatorNode "project"
+      (ProjectionListNode
+        (ExpressionProjectionNode !"Column expected"
+          (MissingExpressionNode))))) "")

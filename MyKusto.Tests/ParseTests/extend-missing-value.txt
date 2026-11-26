@@ -1,0 +1,9 @@
+T | extend total =
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (ExtendOperatorNode "extend"
+      (ProjectionListNode
+        (NamedProjectionNode "total" "="
+          (MissingExpressionNode !"Expression expected after 'total ='"))))) "")

@@ -6,6 +6,8 @@ namespace MyKusto
     {
         private delegate BinaryExpressionNode BinaryFactory(ExpressionNode left, TokenNode operatorToken, ExpressionNode right);
 
+        private const int OrPrecedence = 1;
+        private const int AndPrecedence = 2;
         private const int NotPrecedence = 3;
         private const int ComparisonPrecedence = 4;
         private const int AdditivePrecedence = 5;
@@ -29,6 +31,8 @@ namespace MyKusto
             ("contains", ComparisonPrecedence, (l, op, r) => new ContainsExpressionNode(l, op, r)),
             ("startswith", ComparisonPrecedence, (l, op, r) => new StartsWithExpressionNode(l, op, r)),
             ("endswith", ComparisonPrecedence, (l, op, r) => new EndsWithExpressionNode(l, op, r)),
+            ("and", AndPrecedence, (l, op, r) => new AndExpressionNode(l, op, r)),
+            ("or", OrPrecedence, (l, op, r) => new OrExpressionNode(l, op, r)),
         ];
 
         private bool TryParseExpression([NotNullWhen(true)] out ExpressionNode? expression, int parentPrecedence = 0)

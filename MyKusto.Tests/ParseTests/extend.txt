@@ -1,0 +1,18 @@
+T | extend total = amount * 2, label = "x" | where total > 10
+---
+(DocumentNode
+  (PipeExpressionNode
+    (PipeExpressionNode
+      (NameReferenceNode "T") "|"
+      (ExtendOperatorNode "extend"
+        (ProjectionListNode
+          (NamedProjectionNode "total" "="
+            (MultiplyExpressionNode
+              (NameReferenceNode "amount") "*"
+              (NumberLiteralExpressionNode "2"))) ","
+          (NamedProjectionNode "label" "="
+            (StringLiteralExpressionNode "\"x\""))))) "|"
+    (WhereOperatorNode "where"
+      (GreaterThanExpressionNode
+        (NameReferenceNode "total") ">"
+        (NumberLiteralExpressionNode "10")))) "")

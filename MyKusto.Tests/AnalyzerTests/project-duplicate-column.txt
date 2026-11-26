@@ -1,0 +1,3 @@
+transactions | project amount, amount = strlen(text: purpose)
+---
+(1,32): Column 'amount' is defined more than once

@@ -1,0 +1,3 @@
+transactions | project amount * 2
+---
+(1,24): Computed columns need a name: name = expression

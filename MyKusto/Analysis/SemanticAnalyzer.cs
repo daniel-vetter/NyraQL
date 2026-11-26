@@ -6,6 +6,7 @@ namespace MyKusto
         [
             SyntaxErrorAnalyzer.Analyze,
             NameAnalyzer.Analyze,
+            ProjectionAnalyzer.Analyze,
             FunctionCallAnalyzer.Analyze,
         ];
 

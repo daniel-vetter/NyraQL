@@ -1,0 +1,9 @@
+T | where a and
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (WhereOperatorNode "where"
+      (AndExpressionNode
+        (NameReferenceNode "a") "and"
+        (MissingExpressionNode !"Expression expected after 'and'")))) "")

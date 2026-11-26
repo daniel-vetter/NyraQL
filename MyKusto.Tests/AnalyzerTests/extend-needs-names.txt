@@ -1,0 +1,4 @@
+transactions | extend amount, amount * 2
+---
+(1,23): Columns in 'extend' need a name: name = expression
+(1,31): Columns in 'extend' need a name: name = expression

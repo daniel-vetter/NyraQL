@@ -1,0 +1,8 @@
+transactions
+| extend doubled = amount * 2, len = strlen(text: purpose)
+| where doubled > 10
+| where len > 3
+| where purpose == "x"
+| where nope == 1
+---
+(6,9): Unknown column 'nope'

@@ -190,6 +190,16 @@ namespace MyKusto
         public static new EndsWithExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
     }
 
+    public sealed class AndExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
+    {
+        public static new AndExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class OrExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
+    {
+        public static new OrExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
     public sealed class NotExpressionNode : ExpressionNode
     {
         public NotExpressionNode(TokenNode notKeyword, ExpressionNode operand)
@@ -243,6 +253,89 @@ namespace MyKusto
         public ExpressionNode Condition { get; }
         public override IEnumerable<SyntaxNode> GetChildren() => [WhereKeyword, Condition];
         public static new WhereOperatorNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class ProjectOperatorNode : QueryOperatorNode
+    {
+        public ProjectOperatorNode(TokenNode projectKeyword, ProjectionListNode projections)
+        {
+            ProjectKeyword = projectKeyword;
+            Projections = projections;
+        }
+
+        public TokenNode ProjectKeyword { get; }
+        public ProjectionListNode Projections { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [ProjectKeyword, Projections];
+        public static new ProjectOperatorNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), ProjectionListNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class ExtendOperatorNode : QueryOperatorNode
+    {
+        public ExtendOperatorNode(TokenNode extendKeyword, ProjectionListNode projections)
+        {
+            ExtendKeyword = extendKeyword;
+            Projections = projections;
+        }
+
+        public TokenNode ExtendKeyword { get; }
+        public ProjectionListNode Projections { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [ExtendKeyword, Projections];
+        public static new ExtendOperatorNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), ProjectionListNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class ProjectionListNode : SyntaxNode
+    {
+        public ProjectionListNode(IReadOnlyList<ProjectionNode> projections, IReadOnlyList<TokenNode> commas)
+        {
+            Projections = projections;
+            Commas = commas;
+        }
+
+        public IReadOnlyList<ProjectionNode> Projections { get; }
+        public IReadOnlyList<TokenNode> Commas { get; }
+        public override IEnumerable<SyntaxNode> GetChildren()
+        {
+            for (var i = 0; i < Projections.Count; i++)
+            {
+                yield return Projections[i];
+                if (i < Commas.Count)
+                    yield return Commas[i];
+            }
+        }
+        public static ProjectionListNode CreateMissing(string? error = null) => new([], []) { Error = error };
+    }
+
+    public closed class ProjectionNode : SyntaxNode
+    {
+        public static ProjectionNode CreateMissing(string? error = null) => ExpressionProjectionNode.CreateMissing(error);
+    }
+
+    public sealed class ExpressionProjectionNode : ProjectionNode
+    {
+        public ExpressionProjectionNode(ExpressionNode expression)
+        {
+            Expression = expression;
+        }
+
+        public ExpressionNode Expression { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [Expression];
+        public static new ExpressionProjectionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class NamedProjectionNode : ProjectionNode
+    {
+        public NamedProjectionNode(TokenNode name, TokenNode equals, ExpressionNode expression)
+        {
+            Name = name;
+            EqualsToken = equals;
+            Expression = expression;
+        }
+
+        public TokenNode Name { get; }
+        public TokenNode EqualsToken { get; }
+        public ExpressionNode Expression { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [Name, EqualsToken, Expression];
+        public static new NamedProjectionNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
     }
 
     public sealed class FunctionCallOperatorNode : QueryOperatorNode

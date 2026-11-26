@@ -1,0 +1,14 @@
+T | project a, | where x
+---
+(DocumentNode
+  (PipeExpressionNode
+    (PipeExpressionNode
+      (NameReferenceNode "T") "|"
+      (ProjectOperatorNode "project"
+        (ProjectionListNode
+          (ExpressionProjectionNode
+            (NameReferenceNode "a")) ","
+          (ExpressionProjectionNode !"Column expected"
+            (MissingExpressionNode))))) "|"
+    (WhereOperatorNode "where"
+      (NameReferenceNode "x"))) "")

@@ -1,0 +1,15 @@
+T | project a, total = b + 1, c
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (ProjectOperatorNode "project"
+      (ProjectionListNode
+        (ExpressionProjectionNode
+          (NameReferenceNode "a")) ","
+        (NamedProjectionNode "total" "="
+          (AddExpressionNode
+            (NameReferenceNode "b") "+"
+            (NumberLiteralExpressionNode "1"))) ","
+        (ExpressionProjectionNode
+          (NameReferenceNode "c"))))) "")
