@@ -1,22 +1,8 @@
 namespace MyKusto
 {
-    internal sealed class MemoryTableBuilder(string name) : IMemoryTableBuilder, IMemoryTableColumns
+    internal sealed class MemoryTableBuilder(string name, Func<TableSourceContext, TableStream> load, IEnumerable<ColumnDefinition>? columns = null) : IMemoryTableColumns
     {
-        private readonly List<ColumnDefinition> _columns = [];
-        private Func<TableSourceContext, TableStream>? _load;
-
-        public IMemoryTableColumns Load(Func<TableSourceContext, TableStream> load)
-        {
-            _load = load;
-            return this;
-        }
-
-        public IMemoryTable Data(TableData data)
-        {
-            _columns.AddRange(data.Columns);
-            _load = _ => data.ToStream();
-            return this;
-        }
+        private readonly List<ColumnDefinition> _columns = [.. columns ?? []];
 
         public IMemoryTableColumns Column(string columnName, ScalarType type)
         {
@@ -30,7 +16,7 @@ namespace MyKusto
         {
             if (_columns.Count == 0)
                 throw new ArgumentException($"Table '{name}' needs at least one column");
-            return new InMemoryTableSource { Name = name, Columns = _columns.ToList(), Load = _load! };
+            return new InMemoryTableSource { Name = name, Columns = _columns.ToList(), Load = load };
         }
     }
 }

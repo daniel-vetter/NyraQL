@@ -65,16 +65,16 @@ namespace MyKusto.Playground
         public static TableStream GetData(TableDefinition table) => Data[table.Name].ToStream();
 
         private static QueryEngineBuilder Configure(SqlDialect dialect) => QueryEngine.Create(dialect)
-            .AddSqlTable("transactions", t => t
+            .AddTable("transactions", t => t
                 .Sql("SELECT * FROM tbl_buchungen")
                 .Column("amount", DataType.Decimal, sqlName: "betrag")
                 .Column("purpose", DataType.String, sqlName: "zweck")
                 .Column("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
-            .AddSqlTable("users", t => t
+            .AddTable("users", t => t
                 .Sql("SELECT * FROM benutzer")
                 .Column("name", DataType.String)
                 .Column("email", DataType.String, sqlName: "e_mail"))
-            .AddSqlTable("categories", t => t
+            .AddTable("categories", t => t
                 .Sql("SELECT * FROM kategorien")
                 .Column("purpose", DataType.String, sqlName: "zweck")
                 .Column("category", DataType.String, sqlName: "kategorie"))

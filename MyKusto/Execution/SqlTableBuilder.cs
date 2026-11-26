@@ -1,15 +1,8 @@
 namespace MyKusto
 {
-    internal sealed class SqlTableBuilder(string name) : ISqlTableBuilder, ISqlTableColumns
+    internal sealed class SqlTableBuilder(string name, string sql) : ISqlTableColumns
     {
         private readonly List<SqlColumn> _columns = [];
-        private string? _sql;
-
-        public ISqlTableColumns Sql(string sql)
-        {
-            _sql = sql;
-            return this;
-        }
 
         public ISqlTableColumns Column(string columnName, ScalarType type, string? sqlName = null, DateTimeStorage storage = DateTimeStorage.Utc, string? timeZone = null)
         {
@@ -23,7 +16,7 @@ namespace MyKusto
         {
             if (_columns.Count == 0)
                 throw new ArgumentException($"Table '{name}' needs at least one column");
-            return new SqlTableSource { Name = name, Sql = _sql!, Columns = _columns.ToList() };
+            return new SqlTableSource { Name = name, Sql = sql, Columns = _columns.ToList() };
         }
     }
 }

@@ -5,7 +5,7 @@ using Spectre.Console;
 await using var connection = await SampleDatabase.CreateAsync();
 
 var engine = QueryEngine.Create(SqlDialect.Detect(connection))
-    .AddSqlTable("transactions", t => t
+    .AddTable("transactions", t => t
         .Sql("SELECT * FROM buchungen WHERE mandant = {tenant}")
         .Column("amount", DataType.Decimal, sqlName: "betrag")
         .Column("purpose", DataType.String, sqlName: "zweck")

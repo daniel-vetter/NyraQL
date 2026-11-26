@@ -3,7 +3,7 @@ namespace MyKusto.Tests
     public class FluentBuilderTests
     {
         private static QueryEngineBuilder Configure() => QueryEngine.Create(SqlDialect.Sqlite)
-            .AddSqlTable("transactions", t => t
+            .AddTable("transactions", t => t
                 .Sql("SELECT * FROM tbl_buchungen")
                 .Column("amount", DataType.Decimal, sqlName: "betrag")
                 .Column("purpose", DataType.String, sqlName: "zweck")
@@ -21,7 +21,7 @@ namespace MyKusto.Tests
         public async Task TestBuildsTablesAndFunctions()
         {
             var engine = Configure()
-                .AddMemoryTable("labels", t => t
+                .AddTable("labels", t => t
                     .Load(_ => new TableData(
                         [new ColumnDefinition("purpose", DataType.String), new ColumnDefinition("label", DataType.String)],
                         [["Supermarkt", "Essen"]]).ToStream())
@@ -45,7 +45,7 @@ namespace MyKusto.Tests
         public async Task TestDataTakesTheColumns()
         {
             var data = new TableData([new ColumnDefinition("n", DataType.Long)], [[1L], [2L]]);
-            var engine = QueryEngine.Create(SqlDialect.Sqlite).AddMemoryTable("numbers", t => t.Data(data)).Build();
+            var engine = QueryEngine.Create(SqlDialect.Sqlite).AddTable("numbers", t => t.Data(data)).Build();
             var result = await engine.RunAsync("numbers | summarize total = sum(value: n)");
             Assert.Equal("total\n3", ResultWriter.Write(result.Value));
         }
@@ -88,9 +88,15 @@ namespace MyKusto.Tests
         [Fact]
         public void TestRejectsIncompleteDefinitions()
         {
-            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddSqlTable("t", t => t.Sql("SELECT * FROM a")));
-            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddSqlTable("t", t => t.Sql("SELECT * FROM a").Column("x", DataType.Long).Column("x", DataType.Long)));
-            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddMemoryTable("t", t => t.Load(_ => null!)));
+            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddTable("t", t => t.Sql("SELECT * FROM a")));
+            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddTable("t", t => t.Sql("SELECT * FROM a").Column("x", DataType.Long).Column("x", DataType.Long)));
+            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddTable("t", t => t.Load(_ => null!)));
+            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddTable("t", t =>
+            {
+                var sql = t.Sql("SELECT 1 AS x").Column("x", DataType.Long);
+                t.Load(_ => null!).Column("x", DataType.Long);
+                return sql;
+            }));
             Assert.Throws<ArgumentException>(() => Configure().AddFunction("f", f => f.Implementation(_ => 1L)));
             Assert.Throws<ArgumentException>(() => Configure().AddFunction("f", f => f.Returns(DataType.Long)));
             Assert.Throws<ArgumentException>(() => Configure().AddFunction("f", f => f.Parameter("x", DataType.Long).Parameter("x", DataType.Long)));

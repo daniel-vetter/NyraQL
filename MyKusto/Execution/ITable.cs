@@ -1,6 +1,6 @@
 namespace MyKusto
 {
-    public interface IMemoryTable
+    public interface ITable
     {
     }
 }

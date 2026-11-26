@@ -28,20 +28,10 @@ namespace MyKusto
             return this;
         }
 
-        public QueryEngineBuilder AddSqlTable(string name, Func<ISqlTableBuilder, ISqlTable> configure)
+        public QueryEngineBuilder AddTable(string name, Func<ITableBuilder, ITable> configure)
         {
-            var table = new SqlTableBuilder(name);
-            if (!ReferenceEquals(configure(table), table))
-                throw new ArgumentException($"The configuration of table '{name}' must return the table builder", nameof(configure));
-            return AddTable(table.Build());
-        }
-
-        public QueryEngineBuilder AddMemoryTable(string name, Func<IMemoryTableBuilder, IMemoryTable> configure)
-        {
-            var table = new MemoryTableBuilder(name);
-            if (!ReferenceEquals(configure(table), table))
-                throw new ArgumentException($"The configuration of table '{name}' must return the table builder", nameof(configure));
-            return AddTable(table.Build());
+            var table = new TableBuilder(name);
+            return AddTable(table.Build(configure(table)));
         }
 
         public QueryEngineBuilder AddFunction(string name, Action<FunctionBuilder> configure)

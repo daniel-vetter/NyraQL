@@ -10,12 +10,12 @@ sich gefahrlos zwischen Threads und Requests teilen lässt, etwa als Singleton:
 
 ```csharp
 services.AddSingleton(QueryEngine.Create(SqlDialect.Postgres)
-    .AddSqlTable("transactions", t => t
+    .AddTable("transactions", t => t
         .Sql("SELECT * FROM buchungen WHERE mandant = {tenant}")
         .Column("amount", DataType.Decimal, sqlName: "betrag")
         .Column("purpose", DataType.String, sqlName: "zweck")
         .Column("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
-    .AddSqlTable("users", t => t
+    .AddTable("users", t => t
         .Sql("SELECT * FROM benutzer")
         .Column("name", DataType.String))
     .AddFunction("net", f => f
@@ -36,20 +36,21 @@ benutzt. Spätere Änderungen am Builder ändern eine bereits gebaute Engine nic
 
 ## Tabellen
 
-SQL-Tabellen und Tabellen aus dem Speicher werden getrennt angelegt. Zuerst kommt die Quelle, danach
-die Spalten. Ohne Quelle kommt man gar nicht an `Column`:
+`AddTable(name, t => …)` legt eine Tabelle an. Die erste Methode wählt die Art der Quelle, danach kommen
+die Spalten. Ohne Quelle kommt man gar nicht an `Column`, und nach `Sql` bietet der Builder nur noch an,
+was zu SQL-Tabellen passt:
 
 ```csharp
-.AddSqlTable("transactions", t => t
+.AddTable("transactions", t => t
     .Sql("SELECT * FROM buchungen WHERE mandant = {tenant}")
     .Column("amount", DataType.Decimal, sqlName: "betrag"))
-.AddSqlTable("users", t => t
+.AddTable("users", t => t
     .Sql("SELECT * FROM benutzer")
     .Column("name", DataType.String))
-.AddMemoryTable("labels", t => t
+.AddTable("labels", t => t
     .Load(ctx => LoadLabels(ctx.Values["tenant"]))
     .Column("label", DataType.String))
-.AddMemoryTable("fixed", t => t.Data(tableData))
+.AddTable("fixed", t => t.Data(tableData))
 ```
 
 | Quelle | Bedeutung |
