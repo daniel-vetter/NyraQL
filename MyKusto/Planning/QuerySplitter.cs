@@ -6,20 +6,23 @@ namespace MyKusto
         private readonly Func<FunctionDefinition, bool> _canTranslate;
         private readonly Func<ExpressionNode, bool> _canTranslateExpression;
         private readonly IReadOnlyDictionary<ExpressionNode, QueryPlan>? _subqueries;
+        private readonly Func<TableDefinition, bool> _canScan;
 
-        private QuerySplitter(QueryPlan plan, Func<FunctionDefinition, bool> canTranslate, Func<ExpressionNode, bool>? canTranslateExpression)
+        private QuerySplitter(QueryPlan plan, Func<FunctionDefinition, bool> canTranslate, Func<ExpressionNode, bool>? canTranslateExpression, Func<TableDefinition, bool>? canScan)
         {
+            _canScan = canScan ?? (_ => true);
             _model = plan.Model;
             _subqueries = plan.Subqueries;
             _canTranslate = canTranslate;
             _canTranslateExpression = canTranslateExpression ?? (_ => true);
         }
 
-        public static SplitPlan Split(QueryPlan plan, SqlDialect dialect) => Split(plan, dialect.CanTranslate, dialect.CanTranslate);
+        public static SplitPlan Split(QueryPlan plan, SqlDialect dialect, Func<TableDefinition, bool>? canScan = null) =>
+            Split(plan, dialect.CanTranslate, dialect.CanTranslate, canScan);
 
-        public static SplitPlan Split(QueryPlan plan, Func<FunctionDefinition, bool> canTranslate, Func<ExpressionNode, bool>? canTranslateExpression = null)
+        public static SplitPlan Split(QueryPlan plan, Func<FunctionDefinition, bool> canTranslate, Func<ExpressionNode, bool>? canTranslateExpression = null, Func<TableDefinition, bool>? canScan = null)
         {
-            var splitter = new QuerySplitter(plan, canTranslate, canTranslateExpression);
+            var splitter = new QuerySplitter(plan, canTranslate, canTranslateExpression, canScan);
             var stages = new List<PlanStage>();
             foreach (var stage in plan.Stages)
                 stages.AddRange(splitter.Decompose(stage, stages.LastOrDefault()?.Columns, !stages.All(splitter.IsTranslatable)));
@@ -53,7 +56,7 @@ namespace MyKusto
 
         public bool IsTranslatable(PlanStage stage) => stage switch
         {
-            ScanStage => true,
+            ScanStage scan => _canScan(scan.Table),
             FilterStage filter => IsTranslatable(filter.Condition),
             ProjectStage project => project.Projections.All(c => IsTranslatable(c.Expression)),
             ExtendStage extend => extend.Projections.All(c => IsTranslatable(c.Expression)),

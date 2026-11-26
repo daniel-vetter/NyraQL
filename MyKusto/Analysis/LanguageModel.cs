@@ -1,21 +1,24 @@
+using System.Collections.Frozen;
+
 namespace MyKusto
 {
     public sealed class LanguageModel
     {
-        private readonly Dictionary<string, TableDefinition> _tables;
-        private readonly Dictionary<string, FunctionDefinition> _functions;
-        private readonly Dictionary<string, QueryParameterDefinition> _parameters;
+        private readonly FrozenDictionary<string, TableDefinition> _tables;
+        private readonly FrozenDictionary<string, FunctionDefinition> _functions;
+        private readonly FrozenDictionary<string, QueryParameterDefinition> _parameters;
 
         public LanguageModel(IEnumerable<TableDefinition> tables, IEnumerable<FunctionDefinition> functions, IEnumerable<QueryParameterDefinition>? parameters = null)
         {
-            _tables = tables.ToDictionary(t => t.Name);
-            _functions = BuiltinFunctions.All.ToDictionary(f => f.Name);
+            _tables = tables.ToFrozenDictionary(t => t.Name);
+            var allFunctions = BuiltinFunctions.All.ToDictionary(f => f.Name);
             foreach (var function in functions)
             {
-                if (!_functions.TryAdd(function.Name, function))
+                if (!allFunctions.TryAdd(function.Name, function))
                     throw new ArgumentException($"Function '{function.Name}' is already defined", nameof(functions));
             }
-            _parameters = (parameters ?? []).ToDictionary(p => p.Name);
+            _functions = allFunctions.ToFrozenDictionary();
+            _parameters = (parameters ?? []).ToFrozenDictionary(p => p.Name);
         }
 
         public IEnumerable<TableDefinition> Tables => _tables.Values;

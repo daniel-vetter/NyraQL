@@ -5,6 +5,13 @@ namespace MyKusto
         public static readonly SqlDialect Postgres = new PostgresDialect();
         public static readonly SqlDialect Sqlite = new SqliteDialect();
 
+        public static SqlDialect Detect(System.Data.Common.DbConnection connection) => connection.GetType().FullName switch
+        {
+            "Npgsql.NpgsqlConnection" => Postgres,
+            "Microsoft.Data.Sqlite.SqliteConnection" or "System.Data.SQLite.SQLiteConnection" => Sqlite,
+            var other => throw new NotSupportedException($"The SQL dialect of '{other}' is unknown; use SqlDialect.Postgres or SqlDialect.Sqlite"),
+        };
+
         public abstract string Name { get; }
         public abstract IReadOnlyDictionary<FunctionDefinition, Func<SqlCall, string>> Functions { get; }
         public abstract string Collate { get; }

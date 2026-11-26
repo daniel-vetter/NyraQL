@@ -22,10 +22,8 @@ namespace MyKusto.Playground
             new ColumnDefinition("purpose", DataType.String),
             new ColumnDefinition("category", DataType.String),
         ]);
-        public static readonly LanguageModel Model = new(
-            tables: [Transactions, Users, Categories],
-            functions:
-            [
+        private static readonly FunctionDefinition[] Functions =
+        [
                 new FunctionDefinition("renderBarChart",
                 [
                     new ParameterDefinition("title", DataType.String, IsRequired: false, Description: "Überschrift über dem Diagramm."),
@@ -39,39 +37,15 @@ namespace MyKusto.Playground
                 ], DataType.Bool, Description: "Prüft asynchron (simulierter Dienstaufruf), ob ein Verwendungszweck verdächtig aussieht.", Implementation: IsSuspiciousAsync),
                 new FunctionDefinition("dedupe", [], c => c.InputType, HasTableInput: true, Description: "Entfernt doppelte Zeilen.",
                     Implementation: FunctionImplementation.Sync(i => i.Table with { Rows = i.Table.Rows.DistinctBy(r => string.Join("\u0001", r)) })),
-            ],
-            parameters:
-            [
-                new QueryParameterDefinition("minAmount", DataType.Decimal, "Mindestbetrag, den die Anwendung vorgibt."),
-                new QueryParameterDefinition("since", DataType.DateTime, "Beginn des Zeitraums, den die Anwendung vorgibt."),
-            ]);
+        ];
         public static readonly IReadOnlyDictionary<string, object?> ParameterValues = new Dictionary<string, object?>
         {
             ["minAmount"] = 100m,
             ["since"] = new DateTime(2026, 1, 1),
         };
-        public static readonly SqlMapping Mapping = new(
-        [
-            new TableMapping("transactions", "tbl_buchungen",
-            [
-                new ColumnMapping("amount", "betrag"),
-                new ColumnMapping("purpose", "zweck"),
-                new ColumnMapping("bookedAt", "gebucht_am"),
-            ]),
-            new TableMapping("users", "benutzer",
-            [
-                new ColumnMapping("name", "name"),
-                new ColumnMapping("email", "e_mail"),
-            ]),
-            new TableMapping("categories", "kategorien",
-            [
-                new ColumnMapping("purpose", "zweck"),
-                new ColumnMapping("category", "kategorie"),
-            ]),
-        ]);
-        public static readonly QueryEngine Engine = new(Model, Mapping);
-        public static readonly QueryEngine SqliteEngine = new(Model, Mapping, dialect: SqlDialect.Sqlite);
-        public static readonly LanguageService Language = new(Model);
+        public static readonly QueryEngine Engine = Configure(SqlDialect.Postgres).Build();
+        public static readonly QueryEngine SqliteEngine = Configure(SqlDialect.Sqlite).Build();
+        public static LanguageService Language => Engine.LanguageService;
         private static readonly Dictionary<string, TableData> Data = new()
         {
             ["transactions"] = new(Transactions.Columns,
@@ -105,6 +79,28 @@ namespace MyKusto.Playground
         };
 
         public static TableStream GetData(TableDefinition table) => Data[table.Name].ToStream();
+
+        private static QueryEngineBuilder Configure(SqlDialect dialect)
+        {
+            var builder = QueryEngine.Create(dialect)
+                .AddTable("transactions", Transactions.Columns, SqlTableSource.Table("tbl_buchungen",
+                [
+                    new ColumnMapping("amount", "betrag"),
+                    new ColumnMapping("purpose", "zweck"),
+                    new ColumnMapping("bookedAt", "gebucht_am"),
+                ]))
+                .AddTable("users", Users.Columns, SqlTableSource.Table("benutzer", [new ColumnMapping("email", "e_mail")]))
+                .AddTable("categories", Categories.Columns, SqlTableSource.Table("kategorien",
+                [
+                    new ColumnMapping("purpose", "zweck"),
+                    new ColumnMapping("category", "kategorie"),
+                ]))
+                .AddParameter("minAmount", DataType.Decimal, "Mindestbetrag, den die Anwendung vorgibt.")
+                .AddParameter("since", DataType.DateTime, "Beginn des Zeitraums, den die Anwendung vorgibt.");
+            foreach (var function in Functions)
+                builder.AddFunction(function);
+            return builder;
+        }
 
         private static async ValueTask<object?> IsSuspiciousAsync(FunctionInvocation invocation)
         {

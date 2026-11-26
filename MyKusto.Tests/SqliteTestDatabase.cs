@@ -4,9 +4,9 @@ namespace MyKusto.Tests
 {
     internal static class SqliteTestDatabase
     {
-        public static async Task<SqliteConnection> CreateAsync()
+        public static async Task<SqliteConnection> CreateAsync(string connectionString = "Data Source=:memory:")
         {
-            var connection = new SqliteConnection("Data Source=:memory:");
+            var connection = new SqliteConnection(connectionString);
             await connection.OpenAsync();
             await using (var create = connection.CreateCommand())
             {

@@ -6,13 +6,14 @@ namespace MyKusto
 {
     public static class SqlReader
     {
-        public static TableStream Read(DbConnection connection, SqlQuery query, IReadOnlyList<ColumnDefinition> columns, CancellationToken cancellationToken = default, long? maxRows = null, TimeSpan? timeout = null) =>
-            new(columns, ReadRowsAsync(connection, query, columns, maxRows, timeout, cancellationToken));
+        public static TableStream Read(DbConnection connection, SqlQuery query, IReadOnlyList<ColumnDefinition> columns, CancellationToken cancellationToken = default, long? maxRows = null, TimeSpan? timeout = null, DbTransaction? transaction = null) =>
+            new(columns, ReadRowsAsync(connection, query, columns, maxRows, timeout, transaction, cancellationToken));
 
-        private static async IAsyncEnumerable<IReadOnlyList<object?>> ReadRowsAsync(DbConnection connection, SqlQuery query, IReadOnlyList<ColumnDefinition> columns, long? maxRows, TimeSpan? timeout, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        private static async IAsyncEnumerable<IReadOnlyList<object?>> ReadRowsAsync(DbConnection connection, SqlQuery query, IReadOnlyList<ColumnDefinition> columns, long? maxRows, TimeSpan? timeout, DbTransaction? transaction, [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             await using var command = connection.CreateCommand();
             command.CommandText = query.Sql;
+            command.Transaction = transaction;
             if (timeout is { } limit)
                 command.CommandTimeout = Math.Max(1, (int)Math.Ceiling(limit.TotalSeconds));
             for (var i = 0; i < query.Parameters.Count; i++)

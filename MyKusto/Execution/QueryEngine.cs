@@ -1,3 +1,4 @@
+using System.Data;
 using System.Data.Common;
 using System.Runtime.CompilerServices;
 
@@ -10,6 +11,7 @@ namespace MyKusto
         private readonly SqlDialect _dialect;
         private readonly ExecutionLimits _limits;
         private readonly IReadOnlyList<Func<AnalysisContext, IEnumerable<Diagnostic>>> _analyzers;
+        private readonly IReadOnlyDictionary<string, InMemoryTableSource> _memoryTables;
 
         public QueryEngine(
             LanguageModel model,
@@ -17,13 +19,32 @@ namespace MyKusto
             IEnumerable<Func<AnalysisContext, IEnumerable<Diagnostic>>>? analyzers = null,
             SqlDialect? dialect = null,
             ExecutionLimits? limits = null)
+            : this(model, mapping, analyzers, dialect ?? SqlDialect.Postgres, limits, new Dictionary<string, InMemoryTableSource>())
+        {
+        }
+
+        internal QueryEngine(
+            LanguageModel model,
+            SqlMapping mapping,
+            IEnumerable<Func<AnalysisContext, IEnumerable<Diagnostic>>>? analyzers,
+            SqlDialect dialect,
+            ExecutionLimits? limits,
+            IReadOnlyDictionary<string, InMemoryTableSource> memoryTables)
         {
             _model = model;
             _mapping = mapping;
             _analyzers = analyzers?.ToList() ?? [];
-            _dialect = dialect ?? SqlDialect.Postgres;
+            _dialect = dialect;
             _limits = limits ?? new ExecutionLimits();
+            _memoryTables = memoryTables;
+            LanguageService = new LanguageService(model, _analyzers);
         }
+
+        public static QueryEngineBuilder Create(SqlDialect dialect) => new(dialect);
+
+        public LanguageModel Model => _model;
+        public SqlDialect Dialect => _dialect;
+        public LanguageService LanguageService { get; }
 
         public PreparedQuery Prepare(string code)
         {
@@ -35,7 +56,7 @@ namespace MyKusto
 
             try
             {
-                var plan = QuerySplitter.Split(LimitResult(QueryPlanner.Build(context)), _dialect);
+                var plan = Split(LimitResult(QueryPlanner.Build(context)));
                 var sql = plan.SqlStageCount == 0 ? null : _dialect.Emit(plan.SqlPlan, _mapping);
                 return new PreparedQuery(context, diagnostics, plan, sql, null);
             }
@@ -45,11 +66,47 @@ namespace MyKusto
             }
         }
 
-        public async ValueTask<object?> ExecuteAsync(
-            PreparedQuery query,
-            DbConnection connection,
+        public async Task<QueryResult> RunAsync(
+            string code,
+            DbConnection? connection = null,
             IReadOnlyDictionary<string, object?>? parameters = null,
             IReadOnlyDictionary<string, object?>? context = null,
+            DbTransaction? transaction = null,
+            CancellationToken cancellationToken = default)
+        {
+            var query = Prepare(code);
+            if (!query.CanExecute)
+                return QueryResult.Failed(query.Diagnostics.Select(d => ToLanguageDiagnostic(query, d)).ToList(), query.Error);
+
+            var opened = false;
+            if (connection is { State: not ConnectionState.Open })
+            {
+                await connection.OpenAsync(cancellationToken);
+                opened = true;
+            }
+
+            try
+            {
+                var value = await ExecuteAsync(query, connection, parameters, context, transaction, cancellationToken);
+                return QueryResult.Succeeded(await TableStream.MaterializeAsync(value, cancellationToken));
+            }
+            catch (Exception e) when (e is QueryRuntimeException or QueryLimitException)
+            {
+                return QueryResult.Failed([], e.Message);
+            }
+            finally
+            {
+                if (opened)
+                    await connection!.CloseAsync();
+            }
+        }
+
+        public async ValueTask<object?> ExecuteAsync(
+            PreparedQuery query,
+            DbConnection? connection,
+            IReadOnlyDictionary<string, object?>? parameters = null,
+            IReadOnlyDictionary<string, object?>? context = null,
+            DbTransaction? transaction = null,
             CancellationToken cancellationToken = default)
         {
             if (query.Plan == null || !query.CanExecute)
@@ -57,17 +114,32 @@ namespace MyKusto
 
             var values = QueryParameters.Normalize(_model, parameters);
             var timeout = StartTimeout(cancellationToken);
-            return await GuardAsync(() => RunAsync(query.Plan, query.Sql, connection, values, context, timeout.Token), timeout, cancellationToken);
+            var database = new Database(connection, transaction, context);
+            return await GuardAsync(() => RunAsync(query.Plan, query.Sql, database, values, timeout.Token), timeout, cancellationToken);
         }
 
-        public async ValueTask<object?> ExecuteInMemoryAsync(PreparedQuery query, Func<TableDefinition, TableStream> tables, IReadOnlyDictionary<string, object?>? parameters = null, CancellationToken cancellationToken = default)
+        public async ValueTask<object?> ExecuteInMemoryAsync(PreparedQuery query, Func<TableDefinition, TableStream>? tables = null, IReadOnlyDictionary<string, object?>? parameters = null, CancellationToken cancellationToken = default)
         {
             if (query.Plan == null)
                 throw new InvalidOperationException(query.Error ?? "The query cannot be executed");
 
             var values = QueryParameters.Normalize(_model, parameters);
             var timeout = StartTimeout(cancellationToken);
-            return await GuardAsync(() => InMemoryExecutor.ExecuteAsync(_model, query.Plan.Plan.Stages, null, tables, timeout.Token, values, subqueries: query.Plan.Plan.Subqueries), timeout, cancellationToken);
+            var load = tables ?? (table => LoadMemoryTable(table, null, timeout.Token));
+            return await GuardAsync(() => InMemoryExecutor.ExecuteAsync(_model, query.Plan.Plan.Stages, null, load, timeout.Token, values, subqueries: query.Plan.Plan.Subqueries), timeout, cancellationToken);
+        }
+
+        private SplitPlan Split(QueryPlan plan) => QuerySplitter.Split(plan, _dialect, table => !_memoryTables.ContainsKey(table.Name));
+
+        private TableStream LoadMemoryTable(TableDefinition table, IReadOnlyDictionary<string, object?>? context, CancellationToken cancellationToken) =>
+            _memoryTables.TryGetValue(table.Name, out var source)
+                ? source.Load(new TableSourceContext(context ?? new Dictionary<string, object?>(), cancellationToken))
+                : throw new InvalidOperationException($"Table '{table.Name}' is read from the database, but no connection was given");
+
+        private static LanguageDiagnostic ToLanguageDiagnostic(PreparedQuery query, Diagnostic diagnostic)
+        {
+            var span = query.Context.Index.GetSpan(diagnostic.Node);
+            return new LanguageDiagnostic(span.Start, span.Length, diagnostic.Message);
         }
 
         private QueryPlan LimitResult(QueryPlan plan)
@@ -124,21 +196,24 @@ namespace MyKusto
         private QueryLimitException TimedOut(Exception e) =>
             new($"The query took longer than {_limits.Timeout}; narrow the query, e.g. with where or take", e);
 
-        private async ValueTask<object?> RunAsync(SplitPlan plan, SqlQuery? sql, DbConnection connection, IReadOnlyDictionary<string, object?> values, IReadOnlyDictionary<string, object?>? context, CancellationToken cancellationToken)
+        private async ValueTask<object?> RunAsync(SplitPlan plan, SqlQuery? sql, Database database, IReadOnlyDictionary<string, object?> values, CancellationToken cancellationToken)
         {
             TableStream? data = null;
             if (sql != null)
             {
+                var connection = database.Connection ?? throw new InvalidOperationException("This query reads from the database, but no connection was given");
                 var columns = plan.SqlStages[^1].Columns ?? throw new InvalidOperationException("The columns of the SQL part are unknown");
-                data = SqlReader.Read(connection, sql.Bind(values, context), columns, cancellationToken, _limits.MaxDatabaseRows, _limits.Timeout);
+                data = SqlReader.Read(connection, sql.Bind(values, database.Context), columns, cancellationToken, _limits.MaxDatabaseRows, _limits.Timeout, database.Transaction);
             }
-            return await InMemoryExecutor.ExecuteAsync(_model, plan.InMemoryStages, data, cancellationToken: cancellationToken, parameters: values,
+            return await InMemoryExecutor.ExecuteAsync(_model, plan.InMemoryStages, data, table => LoadMemoryTable(table, database.Context, cancellationToken), cancellationToken, values,
                 subquery: (subplan, token) =>
                 {
-                    var split = QuerySplitter.Split(subplan, _dialect);
-                    return RunAsync(split, split.SqlStageCount == 0 ? null : _dialect.Emit(split.SqlPlan, _mapping), connection, values, context, token);
+                    var split = Split(subplan);
+                    return RunAsync(split, split.SqlStageCount == 0 ? null : _dialect.Emit(split.SqlPlan, _mapping), database, values, token);
                 },
                 subqueries: plan.Plan.Subqueries);
         }
+
+        private sealed record Database(DbConnection? Connection, DbTransaction? Transaction, IReadOnlyDictionary<string, object?>? Context);
     }
 }
