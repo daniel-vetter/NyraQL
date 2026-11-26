@@ -1,0 +1,5 @@
+transactions
+| where amount > 1
+| where name == "x"
+---
+(3,9): Unknown column 'name'

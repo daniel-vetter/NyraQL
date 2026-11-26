@@ -1,4 +1,4 @@
-T
-| where substring(text: name) == "a"
+transactions
+| where substring(text: purpose) == "a"
 ---
 (2,9): Missing argument 'start' for function 'substring'

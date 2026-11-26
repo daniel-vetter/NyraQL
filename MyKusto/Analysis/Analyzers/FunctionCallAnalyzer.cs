@@ -9,7 +9,7 @@ namespace MyKusto
                 if (call.Error != null || call.Name.Error != null)
                     continue;
 
-                var function = context.Functions.Find(call.Name.Text);
+                var function = context.Model.FindFunction(call.Name.Text);
                 if (function == null)
                 {
                     yield return new Diagnostic(call.Name, $"Unknown function '{call.Name.Text}'");

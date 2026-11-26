@@ -1,4 +1,4 @@
-T | where (a +
+transactions | where (amount +
 ---
-(1,15): Expression expected after '+'
-(1,15): ')' expected
+(1,31): Expression expected after '+'
+(1,31): ')' expected

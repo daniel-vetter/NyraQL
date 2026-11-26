@@ -5,6 +5,7 @@ namespace MyKusto
         private static readonly Func<AnalysisContext, IEnumerable<Diagnostic>>[] Analyzers =
         [
             SyntaxErrorAnalyzer.Analyze,
+            NameAnalyzer.Analyze,
             FunctionCallAnalyzer.Analyze,
         ];
 

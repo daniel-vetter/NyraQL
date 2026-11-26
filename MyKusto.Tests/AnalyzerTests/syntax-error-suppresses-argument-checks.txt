@@ -1,3 +1,3 @@
-substring(text: a, 1)
+users | where substring(text: name, 1) == "a"
 ---
-(1,19): Argument name expected
+(1,36): Argument name expected

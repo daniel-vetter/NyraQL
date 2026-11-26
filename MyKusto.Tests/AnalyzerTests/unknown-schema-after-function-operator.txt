@@ -1,0 +1,3 @@
+transactions | render() | where anything == 1
+---
+(no diagnostics)

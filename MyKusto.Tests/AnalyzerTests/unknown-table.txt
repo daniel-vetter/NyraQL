@@ -1,0 +1,3 @@
+transaktions | where amount > 1
+---
+(1,1): Unknown table 'transaktions'

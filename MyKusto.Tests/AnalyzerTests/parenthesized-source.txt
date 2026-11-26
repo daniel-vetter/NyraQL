@@ -1,0 +1,3 @@
+(transactions | where amount > 1) | where purpose == "x" | where nope == 1
+---
+(1,66): Unknown column 'nope'

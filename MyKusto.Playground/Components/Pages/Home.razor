@@ -33,14 +33,40 @@
 </div>
 
 @code {
-    private static readonly FunctionCatalog Functions = new(
-    [
-        new FunctionDefinition("strlen", [new ParameterDefinition("text")]),
-        new FunctionDefinition("substring", [new ParameterDefinition("text"), new ParameterDefinition("start"), new ParameterDefinition("length", IsRequired: false)]),
-        new FunctionDefinition("renderBarChart", [new ParameterDefinition("title", IsRequired: false)]),
-    ]);
+    private static readonly LanguageModel Model = new(
+        tables:
+        [
+            new TableDefinition("transactions",
+            [
+                new ColumnDefinition("amount", ScalarType.Decimal),
+                new ColumnDefinition("purpose", ScalarType.String),
+                new ColumnDefinition("bookedAt", ScalarType.DateTime),
+            ]),
+            new TableDefinition("users",
+            [
+                new ColumnDefinition("name", ScalarType.String),
+                new ColumnDefinition("email", ScalarType.String),
+            ]),
+        ],
+        functions:
+        [
+            new FunctionDefinition("strlen",
+            [
+                new ParameterDefinition("text", ScalarType.String, Description: "Der Text, dessen Länge bestimmt wird."),
+            ], ScalarType.Long, "Liefert die Anzahl der Zeichen eines Texts."),
+            new FunctionDefinition("substring",
+            [
+                new ParameterDefinition("text", ScalarType.String, Description: "Der Text, aus dem ausgeschnitten wird."),
+                new ParameterDefinition("start", ScalarType.Long, Description: "Position des ersten Zeichens, beginnend bei 0."),
+                new ParameterDefinition("length", ScalarType.Long, IsRequired: false, Description: "Anzahl der Zeichen. Ohne Angabe bis zum Ende des Texts."),
+            ], ScalarType.String, "Schneidet einen Teil aus einem Text aus."),
+            new FunctionDefinition("renderBarChart",
+            [
+                new ParameterDefinition("title", ScalarType.String, IsRequired: false, Description: "Überschrift über dem Diagramm."),
+            ], Description: "Zeigt das Ergebnis der Query als Balkendiagramm an."),
+        ]);
 
-    private string _code = "someTable\n| where not name contains \"x\" // Kommentar\n| where strlen(text: name) > 3\n| renderBarChart(title: \"Woob\")";
+    private string _code = "transactions\n| where not purpose contains \"x\" // Kommentar\n| where strlen(text: purpose) > 3\n| renderBarChart(title: \"Woob\")";
 
     private string Code
     {
@@ -64,7 +90,7 @@
         var index = SyntaxIndex.Build(document);
         Tree = TreeWriter.WriteSegments(document);
         RoundtripOk = index.Text == _code;
-        Problems = SemanticAnalyzer.Analyze(new AnalysisContext(document, index, Functions))
+        Problems = SemanticAnalyzer.Analyze(new AnalysisContext(document, index, Model))
             .Select(d =>
             {
                 var position = index.GetLinePosition(index.GetSpan(d.Node).Start);
