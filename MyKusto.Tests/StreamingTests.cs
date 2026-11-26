@@ -26,7 +26,7 @@ namespace MyKusto.Tests
         {
             using var cancellation = new CancellationTokenSource();
             var query = Engine.Prepare("transactions | extend upper = lookupUpper(text: purpose)");
-            var result = (TableStream)(await Engine.ExecuteInMemoryAsync(query, TestModel.GetData, cancellation.Token))!;
+            var result = (TableStream)(await Engine.ExecuteInMemoryAsync(query, TestModel.GetData, cancellationToken: cancellation.Token))!;
 
             var read = 0;
             await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>

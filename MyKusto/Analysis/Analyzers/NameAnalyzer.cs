@@ -22,6 +22,12 @@ namespace MyKusto
                 if (columns.All(c => c.Name != name))
                     yield return new Diagnostic(reference, $"Unknown column '{name}'");
             }
+
+            foreach (var parameter in context.Index.GetAll<ParameterReferenceNode>())
+            {
+                if (parameter.Token.Error == null && context.Model.FindParameter(parameter.Name) == null)
+                    yield return new Diagnostic(parameter, $"Unknown parameter '@{parameter.Name}'");
+            }
         }
     }
 }

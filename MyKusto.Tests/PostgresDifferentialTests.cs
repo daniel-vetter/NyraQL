@@ -29,8 +29,8 @@ namespace MyKusto.Tests
             await connection.OpenAsync();
             await CreateTablesAsync(connection);
 
-            var viaSql = await TableStream.MaterializeAsync(await engine.ExecuteAsync(query, connection));
-            var inMemory = await TableStream.MaterializeAsync(await engine.ExecuteInMemoryAsync(query, TestModel.GetData));
+            var viaSql = await TableStream.MaterializeAsync(await engine.ExecuteAsync(query, connection, TestModel.ParameterValues));
+            var inMemory = await TableStream.MaterializeAsync(await engine.ExecuteInMemoryAsync(query, TestModel.GetData, TestModel.ParameterValues));
             var ordered = query.Plan!.Plan.Stages.LastOrDefault(s => s is SortStage or SummarizeStage or FunctionStage) is SortStage;
             Assert.Equal(Normalize(inMemory, ordered), Normalize(viaSql, ordered));
         }

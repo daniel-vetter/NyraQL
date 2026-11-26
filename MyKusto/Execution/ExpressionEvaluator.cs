@@ -1,8 +1,9 @@
 namespace MyKusto
 {
-    public sealed class ExpressionEvaluator(LanguageModel model)
+    public sealed class ExpressionEvaluator(LanguageModel model, IReadOnlyDictionary<string, object?>? parameters = null)
     {
         public LanguageModel Model => model;
+        public IReadOnlyDictionary<string, object?> Parameters { get; } = parameters ?? new Dictionary<string, object?>();
 
         public async ValueTask<object?> EvaluateAsync(ExpressionNode expression, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyList<object?>? row, CancellationToken cancellationToken)
         {
@@ -12,6 +13,7 @@ namespace MyKusto
                 StringLiteralExpressionNode text => Literals.Unescape(text.Token.Text),
                 BoolLiteralExpressionNode flag => flag.Value,
                 NullLiteralExpressionNode => null,
+                ParameterReferenceNode parameter => QueryParameters.GetValue(Parameters, parameter.Name),
                 InExpressionNode @in => await EvaluateInAsync(@in, columns, row, cancellationToken),
                 TimeSpanLiteralExpressionNode timeSpan => Literals.ParseTimeSpan(timeSpan.Token.Text),
                 DateTimeLiteralExpressionNode dateTime => Literals.ParseDateTime(dateTime.Value.Text) ?? throw new InvalidOperationException("Invalid date"),

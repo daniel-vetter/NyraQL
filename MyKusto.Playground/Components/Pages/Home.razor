@@ -54,6 +54,7 @@
                 }
             </ol>
             <h3>SQL <span class="hint">läuft in Postgres</span></h3>
+            <div class="parameters">Parameter der Anwendung: @foreach (var (name, value) in PlaygroundModel.ParameterValues){<code>@("@" + name) = @ResultWriter.FormatValue(value)</code>}</div>
             <pre class="sql">@Sql</pre>
             <h3>Ergebnis <span class="hint">Beispieldaten, SQL-Teil hier in-memory nachgestellt</span></h3>
             @switch (Result)
@@ -99,7 +100,7 @@
 </div>
 
 @code {
-    private string _code = "transactions\n| where bookedAt > ago(365d)\n| extend suspicious = isSuspicious(purpose)\n| where amount > 100 and not suspicious\n| summarize n = count(), total = sum(value: amount) by purpose\n| sort by total desc\n| take 3";
+    private string _code = "transactions\n| where bookedAt > ago(365d)\n| extend suspicious = isSuspicious(purpose)\n| where amount > @minAmount and not suspicious\n| summarize n = count(), total = sum(value: amount) by purpose\n| sort by total desc\n| take 3";
 
     private ElementReference _editorElement;
     private DotNetObjectReference<Home>? _self;
@@ -219,7 +220,7 @@
         try
         {
             var result = await TableStream.MaterializeAsync(
-                await PlaygroundModel.Engine.ExecuteInMemoryAsync(query, PlaygroundModel.GetData, execution.Token),
+                await PlaygroundModel.Engine.ExecuteInMemoryAsync(query, PlaygroundModel.GetData, PlaygroundModel.ParameterValues, execution.Token),
                 execution.Token);
             if (execution.IsCancellationRequested)
                 return;

@@ -279,3 +279,14 @@ pre {
     text-align: right;
     font-family: Consolas, "Cascadia Code", monospace;
 }
+
+.parameters {
+    font-size: 12px;
+    color: #8a8a8a;
+    margin-bottom: 0.4rem;
+}
+
+.parameters code {
+    margin-left: 0.5rem;
+    color: #6e7781;
+}

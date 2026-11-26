@@ -4,9 +4,9 @@ namespace MyKusto
 {
     public static class InMemoryExecutor
     {
-        public static async ValueTask<object?> ExecuteAsync(LanguageModel model, IReadOnlyList<PlanStage> stages, object? input, Func<TableDefinition, TableStream>? tables = null, CancellationToken cancellationToken = default)
+        public static async ValueTask<object?> ExecuteAsync(LanguageModel model, IReadOnlyList<PlanStage> stages, object? input, Func<TableDefinition, TableStream>? tables = null, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, object?>? parameters = null)
         {
-            var evaluator = new ExpressionEvaluator(model);
+            var evaluator = new ExpressionEvaluator(model, parameters);
             var current = input;
             foreach (var stage in stages)
                 current = await ExecuteStageAsync(evaluator, stage, current, tables, cancellationToken);

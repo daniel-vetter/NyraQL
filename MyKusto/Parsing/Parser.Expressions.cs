@@ -158,6 +158,12 @@ namespace MyKusto
                 return true;
             }
 
+            if (TryParseParameter(out var parameter))
+            {
+                expression = new ParameterReferenceNode(parameter);
+                return true;
+            }
+
             if (TryParseKeyword("true", out var literal) || TryParseKeyword("false", out literal))
             {
                 expression = new BoolLiteralExpressionNode(literal);

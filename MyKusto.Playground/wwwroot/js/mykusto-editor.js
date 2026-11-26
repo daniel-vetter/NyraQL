@@ -80,7 +80,7 @@ function register(monaco) {
     });
 
     monaco.languages.registerCompletionItemProvider("mykusto", {
-        triggerCharacters: ["|", "(", ",", " "],
+        triggerCharacters: ["|", "(", ",", " ", "@"],
         async provideCompletionItems(model, position) {
             const service = serviceFor(model);
             if (!service)

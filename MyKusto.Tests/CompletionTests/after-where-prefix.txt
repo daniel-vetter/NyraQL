@@ -1,6 +1,10 @@
 transactions | where am$
 ---
 replace "am"
+parameter @minAmount -> @minAmount
+parameter @pattern -> @pattern
+parameter @since -> @since
+parameter @window -> @window
 column amount -> amount
 column purpose -> purpose
 column bookedAt -> bookedAt

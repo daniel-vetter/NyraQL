@@ -144,6 +144,19 @@ namespace MyKusto
         public static new DateTimeLiteralExpressionNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), TokenNode.CreateMissing(), TokenNode.CreateMissing(), TokenNode.CreateMissing()) { Error = error };
     }
 
+    public sealed class ParameterReferenceNode : ExpressionNode
+    {
+        public ParameterReferenceNode(TokenNode token)
+        {
+            Token = token;
+        }
+
+        public TokenNode Token { get; }
+        public string Name => Token.Text.TrimStart('@');
+        public override IEnumerable<SyntaxNode> GetChildren() => [Token];
+        public static new ParameterReferenceNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing()) { Error = error };
+    }
+
     public sealed class NameReferenceNode : ExpressionNode
     {
         public NameReferenceNode(TokenNode identifier)

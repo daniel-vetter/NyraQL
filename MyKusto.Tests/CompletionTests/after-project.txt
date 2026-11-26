@@ -1,6 +1,10 @@
 transactions | project amount | where $
 ---
 replace ""
+parameter @minAmount -> @minAmount
+parameter @pattern -> @pattern
+parameter @since -> @since
+parameter @window -> @window
 column amount -> amount
 function abs -> abs(${1})$0
 function ago -> ago(${1})$0

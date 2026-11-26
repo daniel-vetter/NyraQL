@@ -1,0 +1,5 @@
+transactions | where amount >= @minAmount and bookedAt >= @since and (purpose contains @pattern or bookedAt < @since + @window) | extend floor = @minAmount | project purpose, amount, floor
+---
+purpose | amount | floor
+"Versicherung 👍" | 250 | 100
+"Miete Februar" | 1200 | 100

@@ -31,7 +31,17 @@ namespace MyKusto.Playground
                 ], DataType.Bool, Description: "Prüft asynchron (simulierter Dienstaufruf), ob ein Verwendungszweck verdächtig aussieht.", Implementation: IsSuspiciousAsync),
                 new FunctionDefinition("dedupe", [], c => c.InputType, HasTableInput: true, Description: "Entfernt doppelte Zeilen.",
                     Implementation: FunctionImplementation.Sync(i => i.Table with { Rows = i.Table.Rows.DistinctBy(r => string.Join("\u0001", r)) })),
+            ],
+            parameters:
+            [
+                new QueryParameterDefinition("minAmount", ScalarType.Decimal, "Mindestbetrag, den die Anwendung vorgibt."),
+                new QueryParameterDefinition("since", ScalarType.DateTime, "Beginn des Zeitraums, den die Anwendung vorgibt."),
             ]);
+        public static readonly IReadOnlyDictionary<string, object?> ParameterValues = new Dictionary<string, object?>
+        {
+            ["minAmount"] = 100m,
+            ["since"] = new DateTime(2026, 1, 1),
+        };
         public static readonly SqlMapping Mapping = new(
         [
             new TableMapping("transactions", "tbl_buchungen",

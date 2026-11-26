@@ -20,7 +20,7 @@ namespace MyKusto.Tests
             "=~", "!~", "<", "<=", ">", ">=", "+", "-", "*", "/", "%", "1", "2.5", "90d", "1.5h", "99999999999999999999", "9223372036854775807", "99999999999999999d", "0.000000000000000000000000001ms", "\"a\"", "'b'", "\"", "datetime(",
             "2026-01-01", "strlen(", "substring(", "ago(", "now()", "count()", "sum(", "value:", "text:", "start:", "render(", "dedupe()",
             "in", "!in", "true", "false", "null", "iff(", "coalesce(", "round(", "tostring(", "tolong(", "isnull(", "replace(", "condition:",
-            "then:", "else:", "// c\n", "\n", " ", "  ",
+            "then:", "else:", "@minAmount", "@since", "@window", "@", "@nope", "// c\n", "\n", " ", "  ",
         ];
         private static readonly string Alphabet = "abcxyz_019 \t\n\r|()=,:<>!~+-*/%\"'.\\#@äß👍";
 
@@ -110,7 +110,7 @@ namespace MyKusto.Tests
             PlanWriter.Write(query.Plan!);
             try
             {
-                var result = query.Plan!.Plan.Stages.Count == 0 ? null : InMemoryExecutor.ExecuteAsync(TestModel.Model, query.Plan.Plan.Stages, null, TestModel.GetData).AsTask().GetAwaiter().GetResult();
+                var result = query.Plan!.Plan.Stages.Count == 0 ? null : InMemoryExecutor.ExecuteAsync(TestModel.Model, query.Plan.Plan.Stages, null, TestModel.GetData, parameters: QueryParameters.Normalize(TestModel.Model, TestModel.ParameterValues)).AsTask().GetAwaiter().GetResult();
                 TableStream.MaterializeAsync(result).AsTask().GetAwaiter().GetResult();
             }
             catch (QueryRuntimeException)

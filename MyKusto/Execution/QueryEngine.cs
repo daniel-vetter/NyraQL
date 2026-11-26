@@ -35,21 +35,22 @@ namespace MyKusto
             }
         }
 
-        public async ValueTask<object?> ExecuteAsync(PreparedQuery query, DbConnection connection, CancellationToken cancellationToken = default)
+        public async ValueTask<object?> ExecuteAsync(PreparedQuery query, DbConnection connection, IReadOnlyDictionary<string, object?>? parameters = null, CancellationToken cancellationToken = default)
         {
             if (query.Plan == null || query.Sql == null)
                 throw new InvalidOperationException(query.Error ?? "The query cannot be executed");
 
+            var values = QueryParameters.Normalize(_model, parameters);
             var columns = query.Plan.SqlStages[^1].Columns ?? throw new InvalidOperationException("The columns of the SQL part are unknown");
-            var data = SqlReader.Read(connection, query.Sql, columns, cancellationToken);
-            return await InMemoryExecutor.ExecuteAsync(_model, query.Plan.InMemoryStages, data, cancellationToken: cancellationToken);
+            var data = SqlReader.Read(connection, query.Sql.Bind(values), columns, cancellationToken);
+            return await InMemoryExecutor.ExecuteAsync(_model, query.Plan.InMemoryStages, data, cancellationToken: cancellationToken, parameters: values);
         }
 
-        public async ValueTask<object?> ExecuteInMemoryAsync(PreparedQuery query, Func<TableDefinition, TableStream> tables, CancellationToken cancellationToken = default)
+        public async ValueTask<object?> ExecuteInMemoryAsync(PreparedQuery query, Func<TableDefinition, TableStream> tables, IReadOnlyDictionary<string, object?>? parameters = null, CancellationToken cancellationToken = default)
         {
             if (query.Plan == null)
                 throw new InvalidOperationException(query.Error ?? "The query cannot be executed");
-            return await InMemoryExecutor.ExecuteAsync(_model, query.Plan.Plan.Stages, null, tables, cancellationToken);
+            return await InMemoryExecutor.ExecuteAsync(_model, query.Plan.Plan.Stages, null, tables, cancellationToken, QueryParameters.Normalize(_model, parameters));
         }
     }
 }

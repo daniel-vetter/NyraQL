@@ -50,6 +50,23 @@ namespace MyKusto
             }, out token);
         }
 
+        private bool TryParseParameter([NotNullWhen(true)] out TokenNode? token)
+        {
+            var named = true;
+            var success = TryParseToken(() =>
+            {
+                if (_reader.Peek() != '@')
+                    return false;
+                _reader.Read();
+                named = IsIdentifierStart(_reader.Peek()) && SkipWhile(IsIdentifierPart);
+                return true;
+            }, out token);
+
+            if (success && !named)
+                token = new TokenNode(token!.LeadingTrivia, token.Text) { Error = "Parameter name expected after '@'" };
+            return success;
+        }
+
         private bool TryParseDateTimeValue([NotNullWhen(true)] out TokenNode? token)
         {
             return TryParseToken(() =>

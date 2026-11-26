@@ -17,6 +17,8 @@ namespace MyKusto
         public Func<ReturnTypeContext, string?>? Validate { get; init; }
     }
 
+    public sealed record QueryParameterDefinition(string Name, ScalarType Type, string? Description = null);
+
     public sealed record ParameterDefinition(string Name, ScalarType Type, bool IsRequired = true, string? Description = null);
 
     public sealed record ReturnTypeContext(IReadOnlyList<ColumnDefinition>? InputColumns, IReadOnlyDictionary<string, ScalarType> ArgumentTypes)

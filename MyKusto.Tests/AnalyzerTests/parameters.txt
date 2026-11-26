@@ -1,0 +1,4 @@
+transactions | where amount > @minAmount and bookedAt > @since and purpose contains @pattern and amount > @unknown and purpose > @minAmount
+---
+(1,107): Unknown parameter '@unknown'
+(1,128): Operator '>' cannot be applied to string and decimal

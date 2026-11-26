@@ -1,6 +1,6 @@
-transactions | where substring(text: purpose, len$gth: 2) == "x"
+transactions | where amount > @min$Amount
 ---
-on "length"
-**length**: long (Parameter, optional)
+on "@minAmount"
+**@minAmount**: decimal (Parameter der Anwendung)
 
-Anzahl der Zeichen. Ohne Angabe bis zum Ende des Texts.
+Mindestbetrag

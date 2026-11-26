@@ -1,0 +1,10 @@
+transactions | where amount > @minAmount and purpose contains @pattern | extend p = @pattern
+---
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT * FROM s0 WHERE (("amount" > $1) AND (strpos(lower("purpose"), lower($2)) > 0))),
+s2 AS (SELECT "amount", "purpose", "bookedAt", $3 AS "p" FROM s1)
+SELECT * FROM s2
+-- $1 = @minAmount
+-- $2 = @pattern
+-- $3 = @pattern

@@ -110,6 +110,7 @@ namespace MyKusto
                 StringLiteralExpressionNode text => AddParameter(Literals.Unescape(text.Token.Text)),
                 BoolLiteralExpressionNode flag => flag.Value ? "TRUE" : "FALSE",
                 NullLiteralExpressionNode => "NULL",
+                ParameterReferenceNode parameter => AddParameter(new QueryParameterPlaceholder(parameter.Name)),
                 InExpressionNode @in => $"({EmitExpression(@in.Left)} {(@in.IsNegated ? "NOT IN" : "IN")} ({string.Join(", ", @in.Values.Expressions.Select(EmitExpression))}))",
                 TimeSpanLiteralExpressionNode timeSpan => EmitInterval(Literals.ParseTimeSpan(timeSpan.Token.Text)),
                 DateTimeLiteralExpressionNode dateTime => EmitTimestamp(Literals.ParseDateTime(dateTime.Value.Text) ?? throw new NotSupportedException("Invalid date")),

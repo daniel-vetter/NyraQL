@@ -32,7 +32,21 @@ namespace MyKusto.Tests
                         await Task.Delay(1, i.CancellationToken);
                         return i.Get<string>("text")?.ToUpperInvariant();
                     }),
+            ],
+            parameters:
+            [
+                new QueryParameterDefinition("minAmount", ScalarType.Decimal, "Mindestbetrag"),
+                new QueryParameterDefinition("since", ScalarType.DateTime, "Beginn des Zeitraums"),
+                new QueryParameterDefinition("pattern", ScalarType.String, "Suchtext"),
+                new QueryParameterDefinition("window", ScalarType.TimeSpan, "Zeitfenster"),
             ]);
+        public static readonly IReadOnlyDictionary<string, object?> ParameterValues = new Dictionary<string, object?>
+        {
+            ["minAmount"] = 100,
+            ["since"] = new DateTime(2026, 1, 10),
+            ["pattern"] = "miete",
+            ["window"] = TimeSpan.FromDays(10),
+        };
         public static readonly SqlMapping Mapping = new(
         [
             new TableMapping("transactions", "tbl_buchungen",

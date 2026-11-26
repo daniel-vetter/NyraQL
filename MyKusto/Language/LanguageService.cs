@@ -101,6 +101,8 @@ namespace MyKusto
             var start = offset;
             while (start > 0 && (char.IsLetterOrDigit(code[start - 1]) || code[start - 1] == '_'))
                 start--;
+            if (start > 0 && code[start - 1] == '@')
+                start--;
 
             var previous = FindPreviousToken(context.Index, start);
             return GetCandidates(context, previous)
@@ -144,6 +146,7 @@ namespace MyKusto
                 DateTimeLiteralExpressionNode literal when literal.Value == token => SemanticTokenKind.Number,
                 NegateExpressionNode => SemanticTokenKind.Operator,
                 BoolLiteralExpressionNode or NullLiteralExpressionNode => SemanticTokenKind.Keyword,
+                ParameterReferenceNode => SemanticTokenKind.Parameter,
                 InExpressionNode @in when @in.OperatorToken == token => SemanticTokenKind.Keyword,
                 NameReferenceNode name => Scopes.IsTablePosition(context, name) ? SemanticTokenKind.Table : SemanticTokenKind.Column,
                 FunctionCallExpressionNode call when call.Name == token => SemanticTokenKind.Function,
@@ -204,6 +207,8 @@ namespace MyKusto
                     var optional = parameter.IsRequired ? "" : ", optional";
                     return $"**{parameter.Name}**: {FormatType(parameter.Type)} (Parameter{optional})" + (parameter.Description == null ? "" : $"\n\n{parameter.Description}");
                 }
+                case ParameterReferenceNode parameter when _model.FindParameter(parameter.Name) is { } definition:
+                    return $"**@{definition.Name}**: {FormatType(definition.Type)} (Parameter der Anwendung)" + (definition.Description == null ? "" : $"\n\n{definition.Description}");
                 case NamedProjectionNode projection when projection.Name == token:
                     return $"**{token.Text}**: {FormatType(Types.GetType(context, projection.Expression))} (berechnete Spalte)";
                 case WhereOperatorNode or ProjectOperatorNode or ExtendOperatorNode or SortOperatorNode or TakeOperatorNode or SummarizeOperatorNode or SortKeyNode or DateTimeLiteralExpressionNode
@@ -358,6 +363,8 @@ namespace MyKusto
                 yield return Keyword("by");
                 yield break;
             }
+            foreach (var parameter in _model.Parameters.OrderBy(p => p.Name))
+                yield return Item("@" + parameter.Name, CompletionKind.Parameter, FormatType(parameter.Type), parameter.Description);
             foreach (var column in Scopes.GetColumnsInScope(context, previous) ?? [])
                 yield return Item(column.Name, CompletionKind.Column, FormatType(column.Type), null);
             foreach (var function in _model.Functions.Where(f => !f.HasTableInput && !f.IsAggregate).OrderBy(f => f.Name))

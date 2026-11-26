@@ -23,7 +23,7 @@ namespace MyKusto.Tests
 
         private static async Task<string> ExecuteAsync(IReadOnlyList<PlanStage> stages)
         {
-            var result = await InMemoryExecutor.ExecuteAsync(TestModel.Model, stages, null, TestModel.GetData);
+            var result = await InMemoryExecutor.ExecuteAsync(TestModel.Model, stages, null, TestModel.GetData, parameters: QueryParameters.Normalize(TestModel.Model, TestModel.ParameterValues));
             return ResultWriter.Write(await TableStream.MaterializeAsync(result));
         }
     }

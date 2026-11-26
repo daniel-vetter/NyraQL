@@ -1,0 +1,17 @@
+T | where a > @minAmount and b == @ and c < @x1
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (WhereOperatorNode "where"
+      (AndExpressionNode
+        (AndExpressionNode
+          (GreaterThanExpressionNode
+            (NameReferenceNode "a") ">"
+            (ParameterReferenceNode "@minAmount")) "and"
+          (EqualsExpressionNode
+            (NameReferenceNode "b") "=="
+            (ParameterReferenceNode "@" !"Parameter name expected after '@'"))) "and"
+        (LessThanExpressionNode
+          (NameReferenceNode "c") "<"
+          (ParameterReferenceNode "@x1"))))) "")

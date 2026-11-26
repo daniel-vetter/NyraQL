@@ -19,6 +19,7 @@ namespace MyKusto
                 StringLiteralExpressionNode => ScalarType.String,
                 BoolLiteralExpressionNode or InExpressionNode => ScalarType.Bool,
                 NullLiteralExpressionNode => ScalarType.Unknown,
+                ParameterReferenceNode parameter => model.FindParameter(parameter.Name)?.Type ?? ScalarType.Unknown,
                 TimeSpanLiteralExpressionNode => ScalarType.TimeSpan,
                 DateTimeLiteralExpressionNode => ScalarType.DateTime,
                 NegateExpressionNode negate => Infer(model, column, negate.Operand) is var operand && (IsNumeric(operand) || operand == ScalarType.TimeSpan) ? operand : ScalarType.Unknown,
