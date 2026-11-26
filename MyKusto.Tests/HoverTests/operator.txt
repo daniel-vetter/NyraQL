@@ -1,0 +1,6 @@
+transactions | where purpose cont$ains "x"
+---
+on "contains"
+**contains**
+
+Der Text enthält den Wert, ohne Beachtung der Groß-/Kleinschreibung.

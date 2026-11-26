@@ -1,0 +1,8 @@
+trans$actions | where amount > 1
+---
+on "transactions"
+**transactions** (Tabelle)
+
+- `amount`: decimal
+- `purpose`: string
+- `bookedAt`: datetime

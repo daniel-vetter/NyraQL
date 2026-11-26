@@ -1,0 +1,8 @@
+transactions | where purpose co$
+---
+replace "co"
+operator and -> and 
+operator or -> or 
+operator contains -> contains 
+operator startswith -> startswith 
+operator endswith -> endswith 

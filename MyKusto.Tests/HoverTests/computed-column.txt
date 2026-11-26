@@ -1,0 +1,4 @@
+transactions | extend l$en = strlen(text: purpose)
+---
+on "len"
+**len**: long (berechnete Spalte)

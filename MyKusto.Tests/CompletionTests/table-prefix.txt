@@ -1,0 +1,5 @@
+tra$
+---
+replace "tra"
+table transactions -> transactions
+table users -> users

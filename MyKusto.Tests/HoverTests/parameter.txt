@@ -1,0 +1,6 @@
+transactions | where substring(text: purpose, len$gth: 2) == "x"
+---
+on "length"
+**length**: long (Parameter, optional)
+
+Anzahl der Zeichen. Ohne Angabe bis zum Ende des Texts.

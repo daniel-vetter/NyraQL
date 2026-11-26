@@ -1,0 +1,27 @@
+transactions // Kommentar
+| where not purpose contains "x" and amount >= 10.5
+| extend len = strlen(text: purpose)
+| render(title: "x")
+---
+table "transactions"
+comment "// Kommentar"
+operator "|"
+keyword "where"
+keyword "not"
+column "purpose"
+keyword "contains"
+string ""x""
+keyword "and"
+column "amount"
+operator ">="
+number "10.5"
+operator "|"
+keyword "extend"
+column "len"
+function "strlen"
+parameter "text"
+column "purpose"
+operator "|"
+function "render"
+parameter "title"
+string ""x""

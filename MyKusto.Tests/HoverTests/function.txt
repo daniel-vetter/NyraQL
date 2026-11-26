@@ -1,0 +1,10 @@
+transactions | where str$len(text: purpose) > 3
+---
+on "strlen"
+```
+strlen(text: string) → long
+```
+
+Liefert die Anzahl der Zeichen eines Texts.
+
+`text`: Der Text, dessen Länge bestimmt wird.

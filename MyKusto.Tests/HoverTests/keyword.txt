@@ -1,0 +1,6 @@
+transactions | whe$re amount > 1
+---
+on "where"
+**where**
+
+Filtert die Zeilen nach einer Bedingung.

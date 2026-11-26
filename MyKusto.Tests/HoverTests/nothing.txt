@@ -1,0 +1,3 @@
+transactions | where amount $> 1
+---
+(no hover)

@@ -1,0 +1,6 @@
+transactions | where substring($
+---
+replace ""
+parameter text -> text: 
+parameter start -> start: 
+parameter length -> length: 

@@ -1,0 +1,11 @@
+transactions | where $
+---
+replace ""
+column amount -> amount
+column purpose -> purpose
+column bookedAt -> bookedAt
+function fuzzy -> fuzzy(text: ${1})$0
+function lookupUpper -> lookupUpper(text: ${1})$0
+function strlen -> strlen(text: ${1})$0
+function substring -> substring(text: ${1}, start: ${2})$0
+keyword not -> not 

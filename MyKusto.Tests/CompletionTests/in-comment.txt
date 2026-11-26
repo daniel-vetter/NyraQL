@@ -1,0 +1,4 @@
+transactions // hallo $
+| where amount > 1
+---
+(no completions)

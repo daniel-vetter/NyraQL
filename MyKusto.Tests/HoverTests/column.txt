@@ -1,0 +1,4 @@
+transactions | where amo$unt > 1
+---
+on "amount"
+**amount**: decimal (Spalte)

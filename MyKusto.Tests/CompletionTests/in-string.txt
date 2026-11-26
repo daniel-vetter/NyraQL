@@ -1,0 +1,3 @@
+transactions | where purpose == "ab$c"
+---
+(no completions)
