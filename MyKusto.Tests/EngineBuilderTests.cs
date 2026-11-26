@@ -24,7 +24,7 @@ namespace MyKusto.Tests
             .AddTable(new SqlTableSource
             {
                 Name = "transactions",
-                Table = "tbl_buchungen",
+                Sql = "SELECT * FROM tbl_buchungen",
                 Columns =
                 [
                     new SqlColumn { Name = "amount", Type = DataType.Decimal, SqlName = "betrag" },
@@ -132,14 +132,6 @@ namespace MyKusto.Tests
             Assert.Contains("no connection", noConnection.Message);
         }
 
-        [Fact]
-        public void TestRejectsInvalidSqlSource()
-        {
-            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite)
-                .AddTable(new SqlTableSource { Name = "both", Table = "t", Sql = "SELECT 1", Columns = [new SqlColumn { Name = "x", Type = DataType.Long }] }));
-            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite)
-                .AddTable(new SqlTableSource { Name = "neither", Columns = [new SqlColumn { Name = "x", Type = DataType.Long }] }));
-        }
 
         [Fact]
         public void TestBuiltEngineDoesNotChange()

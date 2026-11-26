@@ -16,7 +16,7 @@ services.AddSingleton(QueryEngine.Create(SqlDialect.Postgres)
         .AddColumn("purpose", DataType.String, sqlName: "zweck")
         .AddColumn("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
     .AddSqlTable("users", t => t
-        .Table("benutzer")
+        .Sql("SELECT * FROM benutzer")
         .AddColumn("name", DataType.String))
     .AddFunction("net", f => f
         .Description("Betrag ohne 19 % Umsatzsteuer.")
@@ -44,7 +44,7 @@ die Spalten. Ohne Quelle kommt man gar nicht an `AddColumn`:
     .Sql("SELECT * FROM buchungen WHERE mandant = {tenant}")
     .AddColumn("amount", DataType.Decimal, sqlName: "betrag"))
 .AddSqlTable("users", t => t
-    .Table("benutzer")
+    .Sql("SELECT * FROM benutzer")
     .AddColumn("name", DataType.String))
 .AddMemoryTable("labels", t => t
     .Load(ctx => LoadLabels(ctx.Values["tenant"]))
@@ -54,11 +54,14 @@ die Spalten. Ohne Quelle kommt man gar nicht an `AddColumn`:
 
 | Quelle | Bedeutung |
 |---|---|
-| `.Table("tbl")` | eine Tabelle der Datenbank |
 | `.Sql("SELECT … {tenant}")` | eine SQL-Abfrage, `{name}` wird beim Ausführen aus dem Kontext gebunden |
 | `.Load(ctx => …)` | lädt die Daten bei jeder Ausführung, `ctx.Values` enthält den Kontext |
 | `.Data(tableData)` | feste Daten, die Spalten kommen aus den Daten |
 
+- Eine SQL-Tabelle ist immer eine Abfrage, nie direkt eine Tabelle der Datenbank. So legt die Anwendung
+  bewusst fest, was Nutzer sehen: welche Zeilen (etwa nur der eigene Mandant) und welche Spalten. Das
+  Speichermodell der Datenbank bleibt vom Modell getrennt, mit dem Nutzer arbeiten. Für die Datenbank
+  kostet die Abfrage nichts, sie wird beim Planen aufgelöst.
 - `.AddColumn(name, type, sqlName:, storage:, timeZone:)` legt eine SQL-Spalte an. Ohne `sqlName` heißt
   sie in SQL so wie in der Sprache. `storage` und `timeZone` legen fest, wie Zeitpunkte gespeichert sind
   (UTC, mit Zeitzone oder lokale Zeit). Speicher-Tabellen kennen nur Name und Typ.
@@ -75,7 +78,7 @@ dieselbe Tabelle nutzen:
 .AddTable(new SqlTableSource
 {
     Name = "users",
-    Table = "benutzer",
+    Sql = "SELECT * FROM benutzer",
     Columns = [new SqlColumn { Name = "name", Type = DataType.String }],
 })
 .AddTable(new InMemoryTableSource { Name = "labels", Columns = [...], Load = ctx => … })

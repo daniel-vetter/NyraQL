@@ -66,16 +66,16 @@ namespace MyKusto.Playground
 
         private static QueryEngineBuilder Configure(SqlDialect dialect) => QueryEngine.Create(dialect)
             .AddSqlTable("transactions", t => t
-                .Table("tbl_buchungen")
+                .Sql("SELECT * FROM tbl_buchungen")
                 .AddColumn("amount", DataType.Decimal, sqlName: "betrag")
                 .AddColumn("purpose", DataType.String, sqlName: "zweck")
                 .AddColumn("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
             .AddSqlTable("users", t => t
-                .Table("benutzer")
+                .Sql("SELECT * FROM benutzer")
                 .AddColumn("name", DataType.String)
                 .AddColumn("email", DataType.String, sqlName: "e_mail"))
             .AddSqlTable("categories", t => t
-                .Table("kategorien")
+                .Sql("SELECT * FROM kategorien")
                 .AddColumn("purpose", DataType.String, sqlName: "zweck")
                 .AddColumn("category", DataType.String, sqlName: "kategorie"))
             .AddFunction("renderBarChart", f => f

@@ -18,6 +18,9 @@ var engine = QueryEngine.Create(SqlDialect.Detect(connection))
         .Sql("({value} / 1.19)"))
     .Build();
 
+
+    
+
 var code = """
     transactions
     | where bookedAt >= datetime(2026-01-01)

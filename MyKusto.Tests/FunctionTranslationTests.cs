@@ -25,7 +25,7 @@ namespace MyKusto.Tests
             .AddTable(new SqlTableSource
             {
                 Name = "transactions",
-                Table = "tbl_buchungen",
+                Sql = "SELECT * FROM tbl_buchungen",
                 Columns =
                 [
                     new SqlColumn { Name = "amount", Type = DataType.Decimal, SqlName = "betrag" },

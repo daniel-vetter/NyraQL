@@ -4,7 +4,7 @@ namespace MyKusto.Tests
     {
         private static QueryEngineBuilder Configure() => QueryEngine.Create(SqlDialect.Sqlite)
             .AddSqlTable("transactions", t => t
-                .Table("tbl_buchungen")
+                .Sql("SELECT * FROM tbl_buchungen")
                 .AddColumn("amount", DataType.Decimal, sqlName: "betrag")
                 .AddColumn("purpose", DataType.String, sqlName: "zweck")
                 .AddColumn("bookedAt", DataType.DateTime, sqlName: "gebucht_am"));
@@ -88,8 +88,8 @@ namespace MyKusto.Tests
         [Fact]
         public void TestRejectsIncompleteDefinitions()
         {
-            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddSqlTable("t", t => t.Table("a")));
-            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddSqlTable("t", t => t.Table("a").AddColumn("x", DataType.Long).AddColumn("x", DataType.Long)));
+            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddSqlTable("t", t => t.Sql("SELECT * FROM a")));
+            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddSqlTable("t", t => t.Sql("SELECT * FROM a").AddColumn("x", DataType.Long).AddColumn("x", DataType.Long)));
             Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddMemoryTable("t", t => t.Load(_ => null!)));
             Assert.Throws<ArgumentException>(() => Configure().AddFunction("f", f => f.Implementation(_ => 1L)));
             Assert.Throws<ArgumentException>(() => Configure().AddFunction("f", f => f.Returns(DataType.Long)));
