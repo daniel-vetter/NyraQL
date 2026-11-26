@@ -1,4 +1,4 @@
 
 ---
-(QueryNode
+(DocumentNode
   (MissingExpressionNode !"Expression expected") "")

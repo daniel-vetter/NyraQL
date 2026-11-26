@@ -41,6 +41,43 @@ namespace MyKusto
             return TryParseToken(() => _reader.IsAtEnd, out token);
         }
 
+        private TokenNode ParseExpectedToken(string text, string error)
+        {
+            if (TryParseToken(text, out var token))
+                return token;
+
+            var start = _reader.Position;
+            var skipped = new List<TokenNode>();
+            while (!IsAtSyncPoint())
+            {
+                skipped.Add(ParseUnexpectedToken());
+                if (TryParseToken(text, out token))
+                    return WithSkippedBefore(token, skipped);
+            }
+
+            _reader.Position = start;
+            return TokenNode.CreateMissing(error);
+        }
+
+        private bool IsAtSyncPoint()
+        {
+            var start = _reader.Position;
+            var result = TryParseEndOfFile(out _) || TryParseToken("(", out _);
+            _reader.Position = start;
+            return result;
+        }
+
+        private TokenNode ParseUnexpectedToken()
+        {
+            var token = ParseAnyToken();
+            return new TokenNode(token.LeadingTrivia, token.Text) { Error = "Unexpected token" };
+        }
+
+        private static TokenNode WithSkippedBefore(TokenNode token, IReadOnlyList<TokenNode> skipped)
+        {
+            return skipped.Count == 0 ? token : new TokenNode(token.LeadingTrivia, token.Text) { Error = token.Error, SkippedBefore = skipped };
+        }
+
         private TokenNode ParseAnyToken()
         {
             if (TryParseNumber(out var token) || TryParseIdentifier(out token))

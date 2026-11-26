@@ -1,4 +1,4 @@
 1 2 #
 ---
-(QueryNode
+(DocumentNode
   (LiteralExpressionNode "1") "2" !"Unexpected token" "#" !"Unexpected token" "")

@@ -63,8 +63,7 @@ namespace MyKusto
             {
                 if (!TryParseExpression(out var inner))
                     inner = ExpressionNode.CreateMissing("Expression expected");
-                if (!TryParseToken(")", out var closeParen))
-                    closeParen = TokenNode.CreateMissing("')' expected");
+                var closeParen = ParseExpectedToken(")", "')' expected");
                 expression = new ParenthesizedExpressionNode(openParen, inner, closeParen);
                 return true;
             }

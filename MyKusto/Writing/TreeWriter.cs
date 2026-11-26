@@ -15,8 +15,7 @@ namespace MyKusto
             sb.Append(' ', indent * 2);
             if (node is TokenNode token)
             {
-                sb.Append(Quote(token.Text));
-                AppendError(sb, token);
+                AppendToken(sb, token, "");
                 return;
             }
 
@@ -26,8 +25,7 @@ namespace MyKusto
             {
                 if (child is TokenNode childToken)
                 {
-                    sb.Append(' ').Append(Quote(childToken.Text));
-                    AppendError(sb, childToken);
+                    AppendToken(sb, childToken, " ");
                 }
                 else
                 {
@@ -37,6 +35,17 @@ namespace MyKusto
             }
 
             sb.Append(')');
+        }
+        private static void AppendToken(StringBuilder sb, TokenNode token, string separator)
+        {
+            foreach (var skipped in token.SkippedBefore)
+            {
+                AppendToken(sb, skipped, separator);
+                separator = " ";
+            }
+
+            sb.Append(separator).Append(Quote(token.Text));
+            AppendError(sb, token);
         }
         private static void AppendError(StringBuilder sb, SyntaxNode node)
         {

@@ -9,9 +9,9 @@ namespace MyKusto
             _reader = reader;
         }
 
-        public static QueryNode Parse(string code) => new Parser(new Reader(code)).ParseQuery();
+        public static DocumentNode Parse(string code) => new Parser(new Reader(code)).ParseDocument();
 
-        private QueryNode ParseQuery()
+        private DocumentNode ParseDocument()
         {
             if (!TryParseExpression(out var expression))
                 expression = ExpressionNode.CreateMissing("Expression expected");
@@ -19,12 +19,9 @@ namespace MyKusto
             var skipped = new List<TokenNode>();
             TokenNode? endOfFile;
             while (!TryParseEndOfFile(out endOfFile))
-            {
-                var token = ParseAnyToken();
-                skipped.Add(new TokenNode(token.LeadingTrivia, token.Text) { Error = "Unexpected token" });
-            }
+                skipped.Add(ParseUnexpectedToken());
 
-            return new QueryNode(expression, skipped, endOfFile);
+            return new DocumentNode(expression, WithSkippedBefore(endOfFile, skipped));
         }
     }
 }

@@ -14,26 +14,25 @@ namespace MyKusto
             Text = text;
         }
 
+        public IReadOnlyList<TokenNode> SkippedBefore { get; init; } = [];
         public string LeadingTrivia { get; }
         public string Text { get; }
-        public override IEnumerable<SyntaxNode> GetChildren() => [];
+        public override IEnumerable<SyntaxNode> GetChildren() => SkippedBefore;
         public static TokenNode CreateMissing(string? error = null) => new("", "") { Error = error };
     }
 
-    public sealed class QueryNode : SyntaxNode
+    public sealed class DocumentNode : SyntaxNode
     {
-        public QueryNode(ExpressionNode expression, IReadOnlyList<TokenNode> skippedTokens, TokenNode endOfFile)
+        public DocumentNode(ExpressionNode expression, TokenNode endOfFile)
         {
             Expression = expression;
-            SkippedTokens = skippedTokens;
             EndOfFile = endOfFile;
         }
 
         public ExpressionNode Expression { get; }
-        public IReadOnlyList<TokenNode> SkippedTokens { get; }
         public TokenNode EndOfFile { get; }
-        public override IEnumerable<SyntaxNode> GetChildren() => [Expression, .. SkippedTokens, EndOfFile];
-        public static QueryNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), [], TokenNode.CreateMissing()) { Error = error };
+        public override IEnumerable<SyntaxNode> GetChildren() => [Expression, EndOfFile];
+        public static DocumentNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing()) { Error = error };
     }
 
     public closed class ExpressionNode : SyntaxNode

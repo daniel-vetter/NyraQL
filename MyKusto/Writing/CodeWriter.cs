@@ -12,14 +12,11 @@ namespace MyKusto
         }
         private static void Write(SyntaxNode node, StringBuilder sb)
         {
-            if (node is TokenNode token)
-            {
-                sb.Append(token.LeadingTrivia).Append(token.Text);
-                return;
-            }
-
             foreach (var child in node.GetChildren())
                 Write(child, sb);
+
+            if (node is TokenNode token)
+                sb.Append(token.LeadingTrivia).Append(token.Text);
         }
     }
 }

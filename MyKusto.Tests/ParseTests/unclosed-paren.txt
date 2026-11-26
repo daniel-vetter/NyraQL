@@ -1,5 +1,5 @@
 (1
 ---
-(QueryNode
+(DocumentNode
   (ParenthesizedExpressionNode "("
     (LiteralExpressionNode "1") "" !"')' expected") "")

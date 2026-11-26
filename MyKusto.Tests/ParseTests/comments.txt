@@ -1,7 +1,7 @@
 a // eins
 * b // zwei
 ---
-(QueryNode
+(DocumentNode
   (MultiplyExpressionNode
     (NameReferenceNode "a") "*"
     (NameReferenceNode "b")) "")

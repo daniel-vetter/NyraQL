@@ -1,6 +1,6 @@
 x-y-z
 ---
-(QueryNode
+(DocumentNode
   (SubtractExpressionNode
     (SubtractExpressionNode
       (NameReferenceNode "x") "-"

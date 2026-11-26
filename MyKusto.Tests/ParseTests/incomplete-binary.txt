@@ -1,6 +1,6 @@
 1 +
 ---
-(QueryNode
+(DocumentNode
   (AddExpressionNode
     (LiteralExpressionNode "1") "+"
     (MissingExpressionNode !"Expression expected after '+'")) "")
