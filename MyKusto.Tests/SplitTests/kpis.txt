@@ -1,7 +1,7 @@
 let total = transactions | summarize total = sum(value: amount);
-kpis(first: total)
+kpis(first: kpi(value: total, title: "Summe"))
 ---
-[Memory] Function kpis(first: total)
+[Memory] Function kpis(first: kpi(value: total, title: "Summe"))
            -> Kpis
 
 (no SQL)

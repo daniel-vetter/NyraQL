@@ -1,7 +1,7 @@
 namespace MyKusto.Tests
 {
-    public sealed record KpiResult(IReadOnlyList<(string Name, object? Value)> Values)
+    public sealed record KpiResult(IReadOnlyList<KpiTile> Tiles)
     {
-        public override string ToString() => string.Join(", ", Values.Select(v => $"{v.Name} = {ResultWriter.FormatValue(v.Value)}"));
+        public override string ToString() => string.Join(" | ", Tiles);
     }
 }

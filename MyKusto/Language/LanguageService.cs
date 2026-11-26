@@ -313,6 +313,7 @@ namespace MyKusto
                 ("|", PipeExpressionNode) => QueryOperators(),
                 ("(", FunctionCallExpressionNode call) => Parameters(context, call),
                 (":", ArgumentNode argument) when Scopes.IsTableArgument(context, argument) => Tables(context, previous),
+                (":", ArgumentNode argument) when Scopes.GetParameter(context, argument) is { ResultType: { } resultType } => Results(context, previous, resultType),
                 (",", ArgumentListNode list) when context.Index.GetParent(list) is FunctionCallExpressionNode call => Parameters(context, call),
                 ("(", ParenthesizedExpressionNode parenthesized) when Scopes.IsTablePosition(context, parenthesized) => Tables(context, previous),
                 ("sort", SortOperatorNode) => [Keyword("by")],
@@ -399,6 +400,14 @@ namespace MyKusto
             }
         }
 
+        private IEnumerable<CompletionItem> Results(AnalysisContext context, TokenNode previous, OpaqueDataType type)
+        {
+            foreach (var let in Scopes.GetVisibleLets(context, previous).Where(l => Types.GetDataType(context, l.Expression) is OpaqueDataType o && o.Name == type.Name).DistinctBy(l => l.Name.Text))
+                yield return Item(let.Name.Text, CompletionKind.Parameter, $"{type.Name} (let)", null);
+            foreach (var function in _model.Functions.Where(f => !f.HasTableInput && StaticReturnType(f) is OpaqueDataType o && o.Name == type.Name).OrderBy(f => f.Name))
+                yield return FunctionItem(function);
+        }
+
         private static DataType? StaticReturnType(FunctionDefinition function) =>
             function.GetReturnType(new ReturnTypeContext(null, new Dictionary<string, ScalarType>()));
 
@@ -408,7 +417,9 @@ namespace MyKusto
         private static string DescribeLet(AnalysisContext context, LetStatementNode let) =>
             Scopes.IsTabular(context, let.Expression)
                 ? $"**{let.Name.Text}** (let, Tabelle)\n\n{DescribeColumns(Scopes.GetOutputColumns(context, let.Expression) ?? [])}"
-                : $"**{let.Name.Text}**: {FormatType(Types.GetType(context, let.Expression))} (let)";
+                : $"**{let.Name.Text}**: {FormatDataType(Types.GetDataType(context, let.Expression))} (let)";
+
+        private static string FormatDataType(DataType type) => type is ScalarDataType scalar ? FormatType(scalar.Type) : Types.GetDisplayName(type);
 
         private IEnumerable<CompletionItem> QueryOperators()
         {
@@ -437,7 +448,7 @@ namespace MyKusto
                 yield return Item("@" + parameter.Name, CompletionKind.Parameter, FormatType(parameter.Type), parameter.Description);
             foreach (var column in Scopes.GetColumnsInScope(context, previous) ?? [])
                 yield return Item(column.Name, CompletionKind.Column, FormatType(column.Type), null);
-            foreach (var let in Scopes.GetVisibleLets(context, previous).Where(l => !Scopes.IsTabular(context, l.Expression)).DistinctBy(l => l.Name.Text))
+            foreach (var let in Scopes.GetVisibleLets(context, previous).Where(l => !Scopes.IsTabular(context, l.Expression) && Types.GetDataType(context, l.Expression) is ScalarDataType).DistinctBy(l => l.Name.Text))
                 yield return Item(let.Name.Text, CompletionKind.Parameter, FormatType(Types.GetType(context, let.Expression)) + " (let)", null);
             foreach (var function in _model.Functions.Where(f => !f.HasTableInput && !f.IsAggregate && StaticReturnType(f) is not (TableDataType or OpaqueDataType)).OrderBy(f => f.Name))
                 yield return FunctionItem(function);
@@ -496,7 +507,8 @@ namespace MyKusto
         private static string FormatParameter(ParameterDefinition parameter) =>
             $"{parameter.Name}{(parameter.IsRequired ? "" : "?")}: {FormatParameterType(parameter)}";
 
-        private static string FormatParameterType(ParameterDefinition parameter) => parameter.IsTable ? "table" : FormatType(parameter.Type);
+        private static string FormatParameterType(ParameterDefinition parameter) =>
+            parameter.ResultType?.Name ?? (parameter.IsTable ? "table" : FormatType(parameter.Type));
 
         private static CompletionItem Item(string label, CompletionKind kind, string? detail, string? documentation, string? insertText = null) =>
             new(label, kind, detail, documentation, insertText ?? label, false, 0, 0);

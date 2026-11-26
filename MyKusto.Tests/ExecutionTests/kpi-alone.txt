@@ -1,0 +1,3 @@
+kpi(value: (users | count), title: "Nutzer")
+---
+(KpiTile) Nutzer: 2

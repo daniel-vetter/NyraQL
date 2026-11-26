@@ -1,0 +1,4 @@
+let tile = kpi(value: (users | count), title: "x"); kpis(first: ti$le)
+---
+on "tile"
+**tile**: Kpi (let)

@@ -1,4 +1,4 @@
-kpis(first: users, $
+kpis(first: kpi(value: users, $
 ---
-kpis(first: table, second?: table, third?: table) → Kpis
-active: second?: table
+kpi(value: table, title: string, subtitle?: string, negative?: string, positive?: string) → Kpi
+active: title: string

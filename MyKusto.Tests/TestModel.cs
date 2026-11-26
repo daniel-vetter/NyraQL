@@ -8,6 +8,7 @@ namespace MyKusto.Tests
             new ColumnDefinition("purpose", ScalarType.String),
             new ColumnDefinition("bookedAt", ScalarType.DateTime),
         ]);
+        public static readonly OpaqueDataType Kpi = DataType.Opaque("Kpi");
         public static readonly TableDefinition Users = new("users",
         [
             new ColumnDefinition("name", ScalarType.String),
@@ -30,25 +31,27 @@ namespace MyKusto.Tests
                     }),
                 new FunctionDefinition("dedupe", [], c => c.InputType, HasTableInput: true,
                     Implementation: FunctionImplementation.Sync(i => i.Table with { Rows = i.Table.Rows.DistinctBy(r => string.Join("\u0001", r)) })),
+                new FunctionDefinition("kpi",
+                [
+                    ParameterDefinition.Table("value", description: "Die Kennzahl, eine Zeile mit einer Spalte."),
+                    new ParameterDefinition("title", ScalarType.String, Description: "Überschrift der Kachel."),
+                    new ParameterDefinition("subtitle", ScalarType.String, IsRequired: false, Description: "Zeile unter dem Wert."),
+                    new ParameterDefinition("negative", ScalarType.String, IsRequired: false, Description: "Farbe für Werte unter 0."),
+                    new ParameterDefinition("positive", ScalarType.String, IsRequired: false, Description: "Farbe für Werte über 0."),
+                ], Kpi, Description: "Eine Kachel mit einer Kennzahl.",
+                    Implementation: FunctionImplementation.Sync(i => KpiTile.Create(
+                        i.Get<TableData>("value")!, i.Get<string>("title")!, i.Get<string>("subtitle"), i.Get<string>("negative"), i.Get<string>("positive"))))
+                {
+                    Validate = c => c.GetTableColumns("value") is { Count: not 1 } ? "'value' must have exactly one column" : null,
+                },
                 new FunctionDefinition("kpis",
                 [
-                    ParameterDefinition.Table("first", description: "Erste Kennzahl, eine Zeile mit einer Spalte."),
-                    ParameterDefinition.Table("second", isRequired: false),
-                    ParameterDefinition.Table("third", isRequired: false),
-                ], DataType.Opaque("Kpis"),
+                    ParameterDefinition.Of("first", Kpi, description: "Erste Kachel."),
+                    ParameterDefinition.Of("second", Kpi, isRequired: false),
+                    ParameterDefinition.Of("third", Kpi, isRequired: false),
+                ], DataType.Opaque("Kpis"), Description: "Bis zu drei Kacheln nebeneinander.",
                     Implementation: FunctionImplementation.Sync(i => new KpiResult(
-                        ((IEnumerable<string>)["first", "second", "third"])
-                            .Where(i.Has)
-                            .Select(name => i.Get<TableData>(name)!)
-                            .Select(table => (table.Columns[0].Name, table.Rows.FirstOrDefault()?[0]))
-                            .ToList())))
-                {
-                    Validate = c => ((IEnumerable<string>)["first", "second", "third"])
-                        .Select(name => (name, columns: c.GetTableColumns(name)))
-                        .Where(t => t.columns is { Count: not 1 })
-                        .Select(t => $"'{t.name}' must have exactly one column")
-                        .FirstOrDefault(),
-                },
+                        ((IEnumerable<string>)["first", "second", "third"]).Where(i.Has).Select(name => i.Get<KpiTile>(name)!).ToList()))),
                 new FunctionDefinition("sequence", [new ParameterDefinition("count", ScalarType.Long)], DataType.Table([new ColumnDefinition("value", ScalarType.Long)]),
                     Implementation: FunctionImplementation.Sync(i => new TableData(
                         [new ColumnDefinition("value", ScalarType.Long)],

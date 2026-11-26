@@ -1,6 +1,9 @@
-let total = transactions | summarize total = sum(value: amount);
+let saldo = transactions | where bookedAt >= datetime(2026-02-01) | summarize saldo = sum(value: amount) - 2000;
 let budget = categories | where budget > 100 | summarize budget = sum(value: budget);
-let people = users | count;
-kpis(first: total, second: budget, third: people)
+let people = kpi(value: (users | count), title: "Nutzer");
+kpis(
+    first: kpi(value: saldo, title: "Saldo", subtitle: "seit Februar", negative: "red", positive: "green"),
+    second: kpi(value: budget, title: "Budget", negative: "red", positive: "green"),
+    third: people)
 ---
-(KpiResult) total = 3990.39, budget = 3400, count = 2
+(KpiResult) Saldo (seit Februar): -724.5 [red] | Budget: 3400 [green] | Nutzer: 2

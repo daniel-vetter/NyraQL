@@ -8,6 +8,15 @@ namespace MyKusto
         public static DataType? GetReturnType(AnalysisContext context, FunctionCallExpressionNode call, IReadOnlyList<ColumnDefinition>? inputColumns) =>
             GetReturnType(context.Model, ColumnsInScope(context), call, inputColumns, GetTableArguments(context, call));
 
+        public static DataType GetDataType(AnalysisContext context, ExpressionNode expression) => expression switch
+        {
+            ParenthesizedExpressionNode parenthesized => GetDataType(context, parenthesized.Expression),
+            NameReferenceNode name when !Scopes.IsColumn(context, name) && Scopes.FindScalarLet(context, name) is { } let => GetDataType(context, let.Expression),
+            FunctionCallExpressionNode call when GetReturnType(context, call, null) is OpaqueDataType opaque => opaque,
+            PipeExpressionNode pipe when Scopes.GetOutputType(context, pipe) is OpaqueDataType opaque => opaque,
+            _ => new ScalarDataType(GetType(context, expression)),
+        };
+
         public static IReadOnlyDictionary<string, IReadOnlyList<ColumnDefinition>> GetTableArguments(AnalysisContext context, FunctionCallExpressionNode call)
         {
             var result = new Dictionary<string, IReadOnlyList<ColumnDefinition>>();

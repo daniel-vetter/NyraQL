@@ -1,0 +1,4 @@
+kpis(first: x, $
+---
+kpis(first: Kpi, second?: Kpi, third?: Kpi) → Kpis
+active: second?: Kpi

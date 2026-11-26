@@ -440,18 +440,29 @@ Ergebnis eigener Art liefern, etwa ein Diagramm. Dann muss sie am Ende stehen.
 ### Tabellen als Argumente
 
 Parameter einer Funktion können auch **Tabellen** erwarten. Als Argument steht dann ein `let`-Name, eine
-Tabelle oder eine Abfrage in Klammern. So lassen sich mehrere Abfragen in einem Aufruf zusammenführen,
-zum Beispiel für Kennzahlen auf einem Dashboard:
+Tabelle oder eine Abfrage in Klammern. Jede dieser Abfragen läuft so weit wie möglich als SQL, die
+Funktion bekommt die fertigen Tabellen. Welche Tabellen sie annimmt, etwa genau eine Spalte, prüft sie
+schon beim Schreiben. Fehler erscheinen dann direkt im Editor.
+
+### Ergebnisse als Argumente
+
+Parameter können auch das **Ergebnis einer anderen Funktion** erwarten, etwa eine Kachel vom Typ `Kpi`.
+So entstehen Bausteine: Eine Funktion beschreibt ein Element mit all seinen Optionen, eine andere setzt
+mehrere davon zusammen. Was zusammengehört, steht zusammen, und der Editor zeigt zu jedem Baustein
+seine Optionen:
 
 ```mykusto
 let total = transactions | summarize total = sum(value: amount);
 let budget = categories | summarize budget = sum(value: budget);
-kpis(first: total, second: budget, third: (users | count))
+kpis(
+    first: kpi(value: total, title: "Umsatz", negative: "red", positive: "green"),
+    second: kpi(value: budget, title: "Budget", subtitle: "alle Kategorien"),
+    third: kpi(value: (users | count), title: "Nutzer"))
 ```
 
-Jede dieser Abfragen läuft so weit wie möglich als SQL. Die Funktion bekommt die fertigen Tabellen. Was
-sie zurückgibt, ist das Ergebnis des Skripts. Welche Tabellen sie annimmt, etwa genau eine Spalte, prüft
-sie schon beim Schreiben. Fehler erscheinen dann direkt im Editor.
+Ein Baustein lässt sich auch mit `let` benennen: `let tile = kpi(...);` und später `kpis(first: tile)`.
+Steht an einer Stelle etwas anderes als der erwartete Typ, etwa eine Zahl statt einer Kachel, ist das ein
+Fehler. Was die letzte Funktion zurückgibt, ist das Ergebnis des Skripts.
 
 ### Funktionen als Quelle
 

@@ -1,0 +1,5 @@
+let total = transactions | count; let tile = kpi(value: total, title: "x"); kpis(first: $
+---
+replace ""
+parameter tile -> tile
+function kpi -> kpi(value: ${1}, title: ${2})$0

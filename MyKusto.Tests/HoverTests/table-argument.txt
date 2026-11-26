@@ -1,4 +1,4 @@
-let total = transactions | count; kpis(first: to$tal)
+let total = transactions | count; kpi(value: to$tal, title: "x")
 ---
 on "total"
 **total** (let, Tabelle)

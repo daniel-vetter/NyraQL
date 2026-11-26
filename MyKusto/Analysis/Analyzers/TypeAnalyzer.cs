@@ -99,8 +99,17 @@ namespace MyKusto
                         return (value, $"Parameter '{name}' of '{function.Name}' expects a table");
                     continue;
                 }
-                if (Unwrap(value) is PipeExpressionNode)
+                var dataType = Types.GetDataType(context, value);
+                if (parameter is { ResultType: { } expected })
+                {
+                    if (dataType is not OpaqueDataType actual || actual.Name != expected.Name)
+                        return (value, $"Parameter '{name}' of '{function.Name}' expects {expected.Name}, got {DescribeArgument(context, value, dataType)}");
+                    continue;
+                }
+                if (Unwrap(value) is PipeExpressionNode && dataType is not OpaqueDataType)
                     return (value, $"Parameter '{name}' of '{function.Name}' expects a value, not a table");
+                if (dataType is OpaqueDataType opaque)
+                    return (value, $"Parameter '{name}' of '{function.Name}' expects {ExpectedName(parameter?.Type ?? ScalarType.Unknown)}, got {opaque.Name}");
 
                 var type = Types.GetType(context, value);
                 argumentTypes.TryAdd(name, type);
@@ -110,6 +119,9 @@ namespace MyKusto
 
             return function.Validate?.Invoke(new ReturnTypeContext(null, argumentTypes, Types.GetTableArguments(context, call))) is { } message ? (call.Name, message) : null;
         }
+
+        private static string DescribeArgument(AnalysisContext context, ExpressionNode value, DataType type) =>
+            Scopes.IsTabular(context, value) ? "a table" : Types.GetDisplayName(type);
 
         private static ExpressionNode Unwrap(ExpressionNode expression) => expression switch
         {

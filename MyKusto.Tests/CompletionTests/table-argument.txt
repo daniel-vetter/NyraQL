@@ -1,4 +1,4 @@
-let total = transactions | count; kpis(first: $
+let total = transactions | count; kpi(value: $
 ---
 replace ""
 table total -> total
