@@ -1,6 +1,6 @@
 .playground {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: 1rem;
     height: 100vh;
     padding: 1rem;
@@ -106,4 +106,13 @@ pre {
 
 .problems .no-problems {
     color: #8a8a8a;
+}
+
+.sql {
+    color: #1f2328;
+}
+
+.sql-message {
+    color: #8a8a8a;
+    white-space: pre-wrap;
 }

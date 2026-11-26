@@ -30,6 +30,23 @@
         </header>
         <pre>@foreach (var segment in Tree){<span class="@CssClass(segment.Kind)">@segment.Text</span>}</pre>
     </section>
+    <section class="pane">
+        <header>
+            SQL (Postgres)
+            @if (SqlMessage != null)
+            {
+                <span class="status fail">nicht übersetzt</span>
+            }
+        </header>
+        @if (SqlMessage != null)
+        {
+            <pre class="sql-message">@SqlMessage</pre>
+        }
+        else
+        {
+            <pre class="sql">@Sql</pre>
+        }
+    </section>
 </div>
 
 @code {
@@ -66,7 +83,22 @@
             ], Description: "Zeigt das Ergebnis der Query als Balkendiagramm an."),
         ]);
 
-    private string _code = "transactions\n| where not purpose contains \"x\" // Kommentar\n| where strlen(text: purpose) > 3\n| renderBarChart(title: \"Woob\")";
+    private static readonly SqlMapping Mapping = new(
+    [
+        new TableMapping("transactions", "tbl_buchungen",
+        [
+            new ColumnMapping("amount", "betrag"),
+            new ColumnMapping("purpose", "zweck"),
+            new ColumnMapping("bookedAt", "gebucht_am"),
+        ]),
+        new TableMapping("users", "benutzer",
+        [
+            new ColumnMapping("name", "name"),
+            new ColumnMapping("email", "e_mail"),
+        ]),
+    ]);
+
+    private string _code = "transactions\n| where not purpose contains \"x\" // Kommentar\n| extend len = strlen(text: purpose)\n| where len > 3 and amount > 100\n| project amount, purpose";
 
     private string Code
     {
@@ -81,6 +113,8 @@
     private IReadOnlyList<TreeSegment> Tree { get; set; } = [];
     private bool RoundtripOk { get; set; }
     private IReadOnlyList<(string Location, string Message)> Problems { get; set; } = [];
+    private string Sql { get; set; } = "";
+    private string? SqlMessage { get; set; }
 
     protected override void OnInitialized() => Update();
 
@@ -90,13 +124,37 @@
         var index = SyntaxIndex.Build(document);
         Tree = TreeWriter.WriteSegments(document);
         RoundtripOk = index.Text == _code;
-        Problems = SemanticAnalyzer.Analyze(new AnalysisContext(document, index, Model))
+        var context = new AnalysisContext(document, index, Model);
+        Problems = SemanticAnalyzer.Analyze(context)
             .Select(d =>
             {
                 var position = index.GetLinePosition(index.GetSpan(d.Node).Start);
                 return ($"{position.Line + 1}:{position.Character + 1}", d.Message);
             })
             .ToList();
+        UpdateSql(context);
+    }
+
+    private void UpdateSql(AnalysisContext context)
+    {
+        Sql = "";
+        SqlMessage = null;
+        if (Problems.Count > 0)
+        {
+            SqlMessage = "Die Query enthält Fehler.";
+            return;
+        }
+
+        try
+        {
+            var query = PostgresEmitter.Emit(context, Mapping);
+            var parameters = query.Parameters.Select((p, i) => $"-- ${i + 1} = {p}");
+            Sql = string.Join("\n", [query.Sql, .. parameters]);
+        }
+        catch (NotSupportedException e)
+        {
+            SqlMessage = e.Message;
+        }
     }
 
     private static string CssClass(TreeSegmentKind kind) => kind switch
