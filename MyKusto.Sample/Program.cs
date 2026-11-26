@@ -45,7 +45,7 @@ else if (result.Value is TableData data)
 {
     var table = new Table().BorderColor(Color.Grey);
     foreach (var column in data.Columns)
-        table.Column(new TableColumn($"[bold deepskyblue1]{Markup.Escape(column.Name)}[/]") { Alignment = column.Type is LongType or DecimalType or RealType ? Justify.Right : Justify.Left });
+        table.AddColumn(new TableColumn($"[bold deepskyblue1]{Markup.Escape(column.Name)}[/]") { Alignment = column.Type is LongType or DecimalType or RealType ? Justify.Right : Justify.Left });
     foreach (var row in data.Rows)
         table.AddRow(row.Select(value => value switch
         {
