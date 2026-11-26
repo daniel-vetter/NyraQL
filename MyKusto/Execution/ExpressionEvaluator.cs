@@ -43,20 +43,20 @@ namespace MyKusto
         private static object? Negate(object? value) => value switch
         {
             null => null,
-            long number => checked(-number),
+            long number => number == long.MinValue ? throw new QueryRuntimeException("Value out of range") : -number,
             decimal number => -number,
             double number => -number,
             TimeSpan span => -span,
-            _ => throw new InvalidOperationException($"Expected a number or timespan, got '{value}'"),
+            _ => throw new QueryRuntimeException($"Expected a number or timespan, got '{value}'"),
         };
 
         private async ValueTask<object?> EvaluateAndAsync(AndExpressionNode and, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyList<object?>? row, CancellationToken cancellationToken)
         {
-            var left = (bool?)await EvaluateAsync(and.Left, columns, row, cancellationToken);
+            var left = AsBool(await EvaluateAsync(and.Left, columns, row, cancellationToken));
             if (left == false)
                 return false;
 
-            var right = (bool?)await EvaluateAsync(and.Right, columns, row, cancellationToken);
+            var right = AsBool(await EvaluateAsync(and.Right, columns, row, cancellationToken));
             if (right == false)
                 return false;
             return left == null || right == null ? null : true;
@@ -64,21 +64,44 @@ namespace MyKusto
 
         private async ValueTask<object?> EvaluateOrAsync(OrExpressionNode or, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyList<object?>? row, CancellationToken cancellationToken)
         {
-            var left = (bool?)await EvaluateAsync(or.Left, columns, row, cancellationToken);
+            var left = AsBool(await EvaluateAsync(or.Left, columns, row, cancellationToken));
             if (left == true)
                 return true;
 
-            var right = (bool?)await EvaluateAsync(or.Right, columns, row, cancellationToken);
+            var right = AsBool(await EvaluateAsync(or.Right, columns, row, cancellationToken));
             if (right == true)
                 return true;
             return left == null || right == null ? null : false;
         }
+
+        private static bool? AsBool(object? value) => value switch
+        {
+            null => null,
+            bool flag => flag,
+            _ => throw new QueryRuntimeException($"Expected a bool, got '{value}'"),
+        };
 
         private static object? EvaluateBinary(BinaryExpressionNode binary, object? left, object? right)
         {
             if (left == null || right == null)
                 return null;
 
+            try
+            {
+                return EvaluateNonNullBinary(binary, left, right);
+            }
+            catch (OverflowException e)
+            {
+                throw new QueryRuntimeException("Value out of range", e);
+            }
+            catch (ArgumentOutOfRangeException e)
+            {
+                throw new QueryRuntimeException("Date or time out of range", e);
+            }
+        }
+
+        private static object EvaluateNonNullBinary(BinaryExpressionNode binary, object left, object right)
+        {
             return binary switch
             {
                 AddExpressionNode => Add(left, right),
@@ -143,18 +166,18 @@ namespace MyKusto
         }
 
         private static T NonZero<T>(T value) where T : System.Numerics.INumber<T> =>
-            T.IsZero(value) ? throw new DivideByZeroException("division by zero") : value;
+            T.IsZero(value) ? throw new QueryRuntimeException("division by zero") : value;
 
         private static string Lower(object value) => value is string text
             ? text.ToLowerInvariant()
-            : throw new InvalidOperationException($"Expected a string, got '{value}'");
+            : throw new QueryRuntimeException($"Expected a string, got '{value}'");
 
         private static double ToDouble(object value) => value switch
         {
             long l => l,
             decimal d => (double)d,
             double d => d,
-            _ => throw new InvalidOperationException($"Expected a number, got '{value}'"),
+            _ => throw new QueryRuntimeException($"Expected a number, got '{value}'"),
         };
 
         private static decimal ToDecimal(object value) => value switch
@@ -162,7 +185,7 @@ namespace MyKusto
             long l => l,
             decimal d => d,
             double d => (decimal)d,
-            _ => throw new InvalidOperationException($"Expected a number, got '{value}'"),
+            _ => throw new QueryRuntimeException($"Expected a number, got '{value}'"),
         };
     }
 }

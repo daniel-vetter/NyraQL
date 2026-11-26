@@ -71,7 +71,7 @@ namespace MyKusto
             {
                 var length = invocation.Get<long>("length");
                 if (length < 0)
-                    throw new InvalidOperationException("negative substring length not allowed");
+                    throw new QueryRuntimeException("negative substring length not allowed");
                 end = Math.Min(end, start + length);
             }
 

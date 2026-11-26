@@ -90,6 +90,8 @@ namespace MyKusto
         {
             if (TryParseTimeSpan(out var timeSpan))
             {
+                if (!Literals.TryParseTimeSpan(timeSpan.Text, out _))
+                    timeSpan = new TokenNode(timeSpan.LeadingTrivia, timeSpan.Text) { Error = "Time span is too large" };
                 expression = new TimeSpanLiteralExpressionNode(timeSpan);
                 return true;
             }
@@ -102,6 +104,8 @@ namespace MyKusto
 
             if (TryParseNumber(out var number))
             {
+                if (!Literals.IsValidNumber(number.Text))
+                    number = new TokenNode(number.LeadingTrivia, number.Text) { Error = "Number is too large" };
                 expression = new NumberLiteralExpressionNode(number);
                 return true;
             }

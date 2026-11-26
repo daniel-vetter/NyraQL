@@ -28,13 +28,28 @@ namespace MyKusto
             ? (object)decimal.Parse(text, CultureInfo.InvariantCulture)
             : (object)long.Parse(text, CultureInfo.InvariantCulture);
 
-        public static TimeSpan ParseTimeSpan(string text)
+        public static bool IsValidNumber(string text) => text.Contains('.')
+            ? decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out _)
+            : long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out _);
+
+        public static TimeSpan ParseTimeSpan(string text) =>
+            TryParseTimeSpan(text, out var value) ? value : throw new QueryRuntimeException($"Invalid time span '{text}'");
+
+        public static bool TryParseTimeSpan(string text, out TimeSpan value)
         {
+            value = default;
             var unitStart = text.Length;
             while (unitStart > 0 && char.IsLetter(text[unitStart - 1]))
                 unitStart--;
-            var value = decimal.Parse(text[..unitStart], CultureInfo.InvariantCulture);
-            return TimeSpan.FromTicks((long)(value * TimeSpanUnits[text[unitStart..]]));
+            if (!TimeSpanUnits.TryGetValue(text[unitStart..], out var ticks)
+                || !decimal.TryParse(text[..unitStart], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount))
+                return false;
+
+            var total = amount * ticks;
+            if (total > TimeSpan.MaxValue.Ticks)
+                return false;
+            value = TimeSpan.FromTicks((long)total);
+            return true;
         }
 
         public static DateTime? ParseDateTime(string text) =>

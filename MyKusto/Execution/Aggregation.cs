@@ -95,7 +95,7 @@ namespace MyKusto
             long l => l,
             decimal d => d,
             double d => (decimal)d,
-            _ => throw new InvalidOperationException($"Expected a number, got '{value}'"),
+            _ => throw new QueryRuntimeException($"Expected a number, got '{value}'"),
         };
 
         private sealed class KeyComparer : IEqualityComparer<object?[]>
