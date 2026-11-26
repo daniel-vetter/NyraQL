@@ -67,20 +67,10 @@
         ],
         functions:
         [
-            new FunctionDefinition("strlen",
-            [
-                new ParameterDefinition("text", ScalarType.String, Description: "Der Text, dessen Länge bestimmt wird."),
-            ], ScalarType.Long, "Liefert die Anzahl der Zeichen eines Texts."),
-            new FunctionDefinition("substring",
-            [
-                new ParameterDefinition("text", ScalarType.String, Description: "Der Text, aus dem ausgeschnitten wird."),
-                new ParameterDefinition("start", ScalarType.Long, Description: "Position des ersten Zeichens, beginnend bei 0."),
-                new ParameterDefinition("length", ScalarType.Long, IsRequired: false, Description: "Anzahl der Zeichen. Ohne Angabe bis zum Ende des Texts."),
-            ], ScalarType.String, "Schneidet einen Teil aus einem Text aus."),
             new FunctionDefinition("renderBarChart",
             [
                 new ParameterDefinition("title", ScalarType.String, IsRequired: false, Description: "Überschrift über dem Diagramm."),
-            ], Description: "Zeigt das Ergebnis der Query als Balkendiagramm an."),
+            ], DataType.Opaque("Chart"), HasTableInput: true, Description: "Zeigt das Ergebnis der Query als Balkendiagramm an."),
         ]);
 
     private static readonly SqlMapping Mapping = new(

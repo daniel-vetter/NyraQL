@@ -8,6 +8,8 @@ namespace MyKusto
             NameAnalyzer.Analyze,
             ProjectionAnalyzer.Analyze,
             FunctionCallAnalyzer.Analyze,
+            FunctionPlacementAnalyzer.Analyze,
+            PipeSourceAnalyzer.Analyze,
         ];
 
         public static IReadOnlyList<Diagnostic> Analyze(AnalysisContext context)

@@ -1,0 +1,3 @@
+transactions | render() | where anything == 1
+---
+(1,25): Expected a table before '|', but got 'Chart'

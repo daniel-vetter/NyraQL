@@ -13,20 +13,30 @@ namespace MyKusto
             };
         }
 
-        public static IReadOnlyList<ColumnDefinition>? GetOutputColumns(AnalysisContext context, ExpressionNode tabular)
+        public static IReadOnlyList<ColumnDefinition>? GetOutputColumns(AnalysisContext context, ExpressionNode tabular) =>
+            (GetOutputType(context, tabular) as TableDataType)?.Columns;
+
+        public static DataType? GetOutputType(AnalysisContext context, ExpressionNode tabular)
         {
             return tabular switch
             {
-                NameReferenceNode name => context.Model.FindTable(name.Identifier.Text)?.Columns,
-                ParenthesizedExpressionNode parenthesized => GetOutputColumns(context, parenthesized.Expression),
-                PipeExpressionNode pipe => pipe.QueryOperator switch
-                {
-                    WhereOperatorNode => GetOutputColumns(context, pipe.Source),
-                    ProjectOperatorNode project => GetProjectedColumns(context, project.Projections).ToList(),
-                    ExtendOperatorNode extend => Extend(GetOutputColumns(context, pipe.Source), GetProjectedColumns(context, extend.Projections)),
-                    _ => null,
-                },
+                NameReferenceNode name => context.Model.FindTable(name.Identifier.Text) is { } table ? DataType.Table(table.Columns) : null,
+                ParenthesizedExpressionNode parenthesized => GetOutputType(context, parenthesized.Expression),
+                PipeExpressionNode pipe => GetPipeOutputType(context, pipe),
                 _ => null,
+            };
+        }
+
+        private static DataType? GetPipeOutputType(AnalysisContext context, PipeExpressionNode pipe)
+        {
+            var input = GetOutputColumns(context, pipe.Source);
+            return pipe.QueryOperator switch
+            {
+                WhereOperatorNode => input == null ? null : DataType.Table(input),
+                ProjectOperatorNode project => DataType.Table(GetProjectedColumns(context, project.Projections).ToList()),
+                ExtendOperatorNode extend => Extend(input, GetProjectedColumns(context, extend.Projections)) is { } columns ? DataType.Table(columns) : null,
+                FunctionCallOperatorNode call => context.Model.FindFunction(call.Call.Name.Text) is { HasTableInput: true } ? Types.GetReturnType(context, call.Call, input) : null,
+                MissingQueryOperatorNode => null,
             };
         }
 

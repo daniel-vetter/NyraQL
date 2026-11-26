@@ -130,17 +130,24 @@ namespace MyKusto
             };
         }
 
+        public static bool CanTranslate(FunctionDefinition function) => FunctionTranslations.ContainsKey(function);
+
+        private static readonly Dictionary<FunctionDefinition, Func<IReadOnlyDictionary<string, string>, string>> FunctionTranslations = new(ReferenceEqualityComparer.Instance)
+        {
+            [BuiltinFunctions.Strlen] = a => $"length({a["text"]})",
+            [BuiltinFunctions.Substring] = a => a.TryGetValue("length", out var length)
+                ? $"substr({a["text"]}, ({a["start"]}) + 1, {length})"
+                : $"substr({a["text"]}, ({a["start"]}) + 1)",
+        };
+
         private string EmitFunctionCall(FunctionCallExpressionNode call)
         {
+            var function = _context.Model.FindFunction(call.Name.Text);
+            if (function == null || !FunctionTranslations.TryGetValue(function, out var translate))
+                throw new NotSupportedException($"Function '{call.Name.Text}' cannot be translated to SQL");
+
             var arguments = call.Arguments.Arguments.ToDictionary(a => a.Name.Text, a => EmitExpression(a.Value));
-            return call.Name.Text switch
-            {
-                "strlen" => $"length({arguments["text"]})",
-                "substring" => arguments.TryGetValue("length", out var length)
-                    ? $"substr({arguments["text"]}, ({arguments["start"]}) + 1, {length})"
-                    : $"substr({arguments["text"]}, ({arguments["start"]}) + 1)",
-                _ => throw new NotSupportedException($"Function '{call.Name.Text}' cannot be translated to SQL"),
-            };
+            return translate(arguments);
         }
 
         private string AddStage(string select)

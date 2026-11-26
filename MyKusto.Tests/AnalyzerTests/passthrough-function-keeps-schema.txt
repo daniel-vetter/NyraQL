@@ -1,0 +1,3 @@
+transactions | dedupe() | where amount > 1 and nope == 1
+---
+(1,48): Unknown column 'nope'

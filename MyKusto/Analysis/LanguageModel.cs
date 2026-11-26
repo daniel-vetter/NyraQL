@@ -8,7 +8,12 @@ namespace MyKusto
         public LanguageModel(IEnumerable<TableDefinition> tables, IEnumerable<FunctionDefinition> functions)
         {
             _tables = tables.ToDictionary(t => t.Name);
-            _functions = functions.ToDictionary(f => f.Name);
+            _functions = BuiltinFunctions.All.ToDictionary(f => f.Name);
+            foreach (var function in functions)
+            {
+                if (!_functions.TryAdd(function.Name, function))
+                    throw new ArgumentException($"Function '{function.Name}' is already defined", nameof(functions));
+            }
         }
 
         public IEnumerable<TableDefinition> Tables => _tables.Values;

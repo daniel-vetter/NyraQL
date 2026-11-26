@@ -1,0 +1,3 @@
+transactions | strlen(text: purpose)
+---
+(1,16): Function 'strlen' cannot be used as a query operator

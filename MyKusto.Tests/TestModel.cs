@@ -18,14 +18,9 @@ namespace MyKusto.Tests
             ],
             functions:
             [
-                new FunctionDefinition("strlen", [new ParameterDefinition("text", ScalarType.String)], ScalarType.Long),
-                new FunctionDefinition("substring",
-                [
-                    new ParameterDefinition("text", ScalarType.String),
-                    new ParameterDefinition("start", ScalarType.Long),
-                    new ParameterDefinition("length", ScalarType.Long, IsRequired: false),
-                ], ScalarType.String),
-                new FunctionDefinition("render", [new ParameterDefinition("title", ScalarType.String, IsRequired: false)]),
+                new FunctionDefinition("render", [new ParameterDefinition("title", ScalarType.String, IsRequired: false)], DataType.Opaque("Chart"), HasTableInput: true),
+                new FunctionDefinition("dedupe", [], c => c.InputType, HasTableInput: true),
+                new FunctionDefinition("fuzzy", [new ParameterDefinition("text", ScalarType.String)], DataType.Real),
             ]);
 
         public static readonly SqlMapping Mapping = new(

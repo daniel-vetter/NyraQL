@@ -7,7 +7,18 @@ namespace MyKusto
 
     public sealed record ColumnDefinition(string Name, ScalarType Type);
 
-    public sealed record FunctionDefinition(string Name, IReadOnlyList<ParameterDefinition> Parameters, ScalarType? ReturnType = null, string? Description = null);
+    public sealed record FunctionDefinition(string Name, IReadOnlyList<ParameterDefinition> Parameters, Func<ReturnTypeContext, DataType?> GetReturnType, bool HasTableInput = false, string? Description = null)
+    {
+        public FunctionDefinition(string Name, IReadOnlyList<ParameterDefinition> Parameters, DataType ReturnType, bool HasTableInput = false, string? Description = null)
+            : this(Name, Parameters, _ => ReturnType, HasTableInput, Description)
+        {
+        }
+    }
 
     public sealed record ParameterDefinition(string Name, ScalarType Type, bool IsRequired = true, string? Description = null);
+
+    public sealed record ReturnTypeContext(IReadOnlyList<ColumnDefinition>? InputColumns, IReadOnlyDictionary<string, ScalarType> ArgumentTypes)
+    {
+        public TableDataType? InputType => InputColumns == null ? null : DataType.Table(InputColumns);
+    }
 }

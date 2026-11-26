@@ -9,7 +9,7 @@ namespace MyKusto
                 NumberLiteralExpressionNode number => number.Token.Text.Contains('.') ? ScalarType.Real : ScalarType.Long,
                 StringLiteralExpressionNode => ScalarType.String,
                 NameReferenceNode name => Scopes.GetColumnsInScope(context, name)?.FirstOrDefault(c => c.Name == name.Identifier.Text)?.Type ?? ScalarType.Unknown,
-                FunctionCallExpressionNode call => context.Model.FindFunction(call.Name.Text)?.ReturnType ?? ScalarType.Unknown,
+                FunctionCallExpressionNode call => GetReturnType(context, call, null) is ScalarDataType scalar ? scalar.Type : ScalarType.Unknown,
                 ParenthesizedExpressionNode parenthesized => GetType(context, parenthesized.Expression),
                 NotExpressionNode => ScalarType.Bool,
                 BinaryExpressionNode binary => GetBinaryType(context, binary),
@@ -17,6 +17,28 @@ namespace MyKusto
                 MissingExpressionNode => ScalarType.Unknown,
             };
         }
+
+        public static DataType? GetReturnType(AnalysisContext context, FunctionCallExpressionNode call, IReadOnlyList<ColumnDefinition>? inputColumns)
+        {
+            var function = context.Model.FindFunction(call.Name.Text);
+            if (function == null)
+                return null;
+
+            var argumentTypes = new Dictionary<string, ScalarType>();
+            foreach (var argument in call.Arguments.Arguments)
+            {
+                if (argument.Error == null && argument.Name.Error == null)
+                    argumentTypes.TryAdd(argument.Name.Text, GetType(context, argument.Value));
+            }
+            return function.GetReturnType(new ReturnTypeContext(inputColumns, argumentTypes));
+        }
+
+        public static string GetDisplayName(DataType type) => type switch
+        {
+            ScalarDataType scalar => scalar.Type.ToString().ToLowerInvariant(),
+            TableDataType => "table",
+            OpaqueDataType opaque => opaque.Name,
+        };
 
         private static ScalarType GetBinaryType(AnalysisContext context, BinaryExpressionNode binary)
         {

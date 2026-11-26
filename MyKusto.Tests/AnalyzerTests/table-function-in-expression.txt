@@ -1,0 +1,3 @@
+transactions | where dedupe() == 1
+---
+(1,22): Function 'dedupe' can only be used as a query operator after '|'
