@@ -1,0 +1,17 @@
+T | where a == true or b != false or c == null
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (WhereOperatorNode "where"
+      (OrExpressionNode
+        (OrExpressionNode
+          (EqualsExpressionNode
+            (NameReferenceNode "a") "=="
+            (BoolLiteralExpressionNode "true")) "or"
+          (NotEqualsExpressionNode
+            (NameReferenceNode "b") "!="
+            (BoolLiteralExpressionNode "false"))) "or"
+        (EqualsExpressionNode
+          (NameReferenceNode "c") "=="
+          (NullLiteralExpressionNode "null"))))) "")

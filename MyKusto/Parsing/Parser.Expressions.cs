@@ -55,8 +55,16 @@ namespace MyKusto
                 return false;
             }
 
-            while (TryParseBinaryOperator(parentPrecedence, out var op, out var operatorToken))
+            while (true)
             {
+                if (ComparisonPrecedence > parentPrecedence && TryParseInOperator(out var inToken))
+                {
+                    expression = ParseInExpression(expression, inToken);
+                    continue;
+                }
+
+                if (!TryParseBinaryOperator(parentPrecedence, out var op, out var operatorToken))
+                    break;
                 if (!TryParseExpression(out var right, op.Precedence))
                     right = ExpressionNode.CreateMissing($"Expression expected after '{operatorToken.Text}'");
                 expression = op.Create(expression, operatorToken, right);
@@ -64,6 +72,40 @@ namespace MyKusto
 
             return true;
         }
+
+        private bool TryParseInOperator([NotNullWhen(true)] out TokenNode? token)
+        {
+            return TryParseKeyword("in", out token) || TryParseToken(() =>
+            {
+                if (_reader.Peek() != '!' || _reader.Peek(1) != 'i' || _reader.Peek(2) != 'n' || IsIdentifierPart(_reader.Peek(3)))
+                    return false;
+                _reader.Position += 3;
+                return true;
+            }, out token);
+        }
+
+        private InExpressionNode ParseInExpression(ExpressionNode left, TokenNode operatorToken)
+        {
+            if (!TryParseToken("(", out var openParen))
+            {
+                openParen = TokenNode.CreateMissing($"'(' expected after '{operatorToken.Text}'");
+                return new InExpressionNode(left, operatorToken, openParen, new ExpressionListNode([], []), TokenNode.CreateMissing());
+            }
+
+            var values = new List<ExpressionNode> { ParseInValue() };
+            var commas = new List<TokenNode>();
+            while (TryParseToken(",", out var comma))
+            {
+                commas.Add(comma);
+                values.Add(ParseInValue());
+            }
+
+            var closeParen = ParseExpectedToken(")", "')' expected");
+            return new InExpressionNode(left, operatorToken, openParen, new ExpressionListNode(values, commas), closeParen);
+        }
+
+        private ExpressionNode ParseInValue() =>
+            TryParseExpression(out var value) ? value : ExpressionNode.CreateMissing("Value expected");
 
         private bool TryParseBinaryOperator(int parentPrecedence, out (string Text, int Precedence, BinaryFactory Create) op, [NotNullWhen(true)] out TokenNode? token)
         {
@@ -113,6 +155,18 @@ namespace MyKusto
             if (TryParseString(out var text))
             {
                 expression = new StringLiteralExpressionNode(text);
+                return true;
+            }
+
+            if (TryParseKeyword("true", out var literal) || TryParseKeyword("false", out literal))
+            {
+                expression = new BoolLiteralExpressionNode(literal);
+                return true;
+            }
+
+            if (TryParseKeyword("null", out var nullKeyword))
+            {
+                expression = new NullLiteralExpressionNode(nullKeyword);
                 return true;
             }
 

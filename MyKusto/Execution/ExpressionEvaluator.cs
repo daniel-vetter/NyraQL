@@ -10,6 +10,9 @@ namespace MyKusto
             {
                 NumberLiteralExpressionNode number => Literals.ParseNumber(number.Token.Text),
                 StringLiteralExpressionNode text => Literals.Unescape(text.Token.Text),
+                BoolLiteralExpressionNode flag => flag.Value,
+                NullLiteralExpressionNode => null,
+                InExpressionNode @in => await EvaluateInAsync(@in, columns, row, cancellationToken),
                 TimeSpanLiteralExpressionNode timeSpan => Literals.ParseTimeSpan(timeSpan.Token.Text),
                 DateTimeLiteralExpressionNode dateTime => Literals.ParseDateTime(dateTime.Value.Text) ?? throw new InvalidOperationException("Invalid date"),
                 NegateExpressionNode negate => Negate(await EvaluateAsync(negate.Operand, columns, row, cancellationToken)),
@@ -49,6 +52,24 @@ namespace MyKusto
             TimeSpan span => -span,
             _ => throw new QueryRuntimeException($"Expected a number or timespan, got '{value}'"),
         };
+
+        private async ValueTask<object?> EvaluateInAsync(InExpressionNode @in, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyList<object?>? row, CancellationToken cancellationToken)
+        {
+            var left = await EvaluateAsync(@in.Left, columns, row, cancellationToken);
+            if (left == null)
+                return null;
+
+            var sawNull = false;
+            foreach (var expression in @in.Values.Expressions)
+            {
+                var value = await EvaluateAsync(expression, columns, row, cancellationToken);
+                if (value == null)
+                    sawNull = true;
+                else if (Compare(left, value) == 0)
+                    return !@in.IsNegated;
+            }
+            return sawNull ? null : @in.IsNegated;
+        }
 
         private async ValueTask<object?> EvaluateAndAsync(AndExpressionNode and, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyList<object?>? row, CancellationToken cancellationToken)
         {

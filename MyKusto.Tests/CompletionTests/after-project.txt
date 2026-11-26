@@ -2,10 +2,26 @@ transactions | project amount | where $
 ---
 replace ""
 column amount -> amount
+function abs -> abs(${1})$0
 function ago -> ago(${1})$0
+function coalesce -> coalesce(value: ${1}, otherwise: ${2})$0
 function fuzzy -> fuzzy(${1})$0
+function iff -> iff(condition: ${1}, then: ${2}, else: ${3})$0
+function isempty -> isempty(${1})$0
+function isnotempty -> isnotempty(${1})$0
+function isnotnull -> isnotnull(${1})$0
+function isnull -> isnull(${1})$0
 function lookupUpper -> lookupUpper(${1})$0
 function now -> now()$0
+function replace -> replace(text: ${1}, find: ${2}, with: ${3})$0
+function round -> round(value: ${1})$0
 function strlen -> strlen(${1})$0
 function substring -> substring(text: ${1}, start: ${2})$0
+function todecimal -> todecimal(${1})$0
+function tolong -> tolong(${1})$0
+function tolower -> tolower(${1})$0
+function toreal -> toreal(${1})$0
+function tostring -> tostring(${1})$0
+function toupper -> toupper(${1})$0
+function trim -> trim(${1})$0
 keyword not -> not 

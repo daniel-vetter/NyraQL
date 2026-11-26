@@ -34,8 +34,10 @@ namespace MyKusto
             ["endswith"] = "Der Text endet mit dem Wert, ohne Beachtung der Groß-/Kleinschreibung.",
             ["=~"] = "Gleich, ohne Beachtung der Groß-/Kleinschreibung.",
             ["!~"] = "Ungleich, ohne Beachtung der Groß-/Kleinschreibung.",
+            ["in"] = "Der Wert ist einer der aufgelisteten Werte, z. B. `purpose in (\"Miete\", \"Strom\")`.",
+            ["!in"] = "Der Wert ist keiner der aufgelisteten Werte.",
         };
-        private static readonly string[] WordOperators = ["and", "or", "contains", "startswith", "endswith"];
+        private static readonly string[] WordOperators = ["and", "or", "contains", "startswith", "endswith", "in", "!in"];
 
         private readonly LanguageModel _model;
         private readonly IReadOnlyList<Func<AnalysisContext, IEnumerable<Diagnostic>>> _analyzers;
@@ -141,6 +143,8 @@ namespace MyKusto
                 DateTimeLiteralExpressionNode literal when literal.Keyword == token => SemanticTokenKind.Keyword,
                 DateTimeLiteralExpressionNode literal when literal.Value == token => SemanticTokenKind.Number,
                 NegateExpressionNode => SemanticTokenKind.Operator,
+                BoolLiteralExpressionNode or NullLiteralExpressionNode => SemanticTokenKind.Keyword,
+                InExpressionNode @in when @in.OperatorToken == token => SemanticTokenKind.Keyword,
                 NameReferenceNode name => Scopes.IsTablePosition(context, name) ? SemanticTokenKind.Table : SemanticTokenKind.Column,
                 FunctionCallExpressionNode call when call.Name == token => SemanticTokenKind.Function,
                 ArgumentNode argument when argument.Name == token => SemanticTokenKind.Parameter,
@@ -207,7 +211,7 @@ namespace MyKusto
                     return $"**{token.Text}**\n\n{queryDoc}";
                 case TimeSpanLiteralExpressionNode when Literals.TryParseTimeSpan(token.Text, out var span):
                     return $"**{token.Text}**: timespan ({span.ToString("c", System.Globalization.CultureInfo.InvariantCulture)})";
-                case NotExpressionNode or BinaryExpressionNode:
+                case NotExpressionNode or BinaryExpressionNode or InExpressionNode:
                     return OperatorDocs.TryGetValue(token.Text, out var operatorDoc) ? $"**{token.Text}**\n\n{operatorDoc}" : null;
                 default:
                     return null;
@@ -322,6 +326,8 @@ namespace MyKusto
             NameReferenceNode or LiteralExpressionNode => true,
             ParenthesizedExpressionNode parenthesized => parenthesized.CloseParen == token,
             FunctionCallExpressionNode call => call.CloseParen == token,
+            InExpressionNode @in => @in.CloseParen == token,
+            DateTimeLiteralExpressionNode literal => literal.CloseParen == token,
             _ => false,
         };
 
@@ -338,7 +344,7 @@ namespace MyKusto
         }
 
         private IEnumerable<CompletionItem> Operators() =>
-            WordOperators.Select(o => Item(o, CompletionKind.Operator, "Operator", OperatorDocs[o], o + " "));
+            WordOperators.Select(o => Item(o, CompletionKind.Operator, "Operator", OperatorDocs[o], o is "in" or "!in" ? o + " (" : o + " "));
 
         private IEnumerable<CompletionItem> ExpressionItems(AnalysisContext context, TokenNode previous, bool inAggregation)
         {

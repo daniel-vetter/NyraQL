@@ -1,0 +1,7 @@
+transactions | extend a = iff(condition: amount > 1, then: "x", else: 2), b = coalesce(value: purpose, otherwise: 1), c = tostring(datetime(2026-01-01) - bookedAt), d = tolong(true) | where amount in ("a", 1)
+---
+(1,27): 'then' and 'else' must have compatible types, got string and long
+(1,79): 'value' and 'otherwise' must have compatible types, got string and long
+(1,123): tostring does not support timespan
+(1,170): tolong does not support bool
+(1,202): Expected decimal, got string

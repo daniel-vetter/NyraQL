@@ -1,0 +1,7 @@
+transactions | extend t = true, f = false | where (amount > 100) == true and t and not f | project amount
+---
+amount
+1200
+250
+1200
+1200

@@ -1,0 +1,21 @@
+T | where a in ("x", "y") and b !in (1, 2 + 3) and c !index
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (WhereOperatorNode "where"
+      (AndExpressionNode
+        (AndExpressionNode
+          (InExpressionNode
+            (NameReferenceNode "a") "in" "("
+            (ExpressionListNode
+              (StringLiteralExpressionNode "\"x\"") ","
+              (StringLiteralExpressionNode "\"y\"")) ")") "and"
+          (InExpressionNode
+            (NameReferenceNode "b") "!in" "("
+            (ExpressionListNode
+              (NumberLiteralExpressionNode "1") ","
+              (AddExpressionNode
+                (NumberLiteralExpressionNode "2") "+"
+                (NumberLiteralExpressionNode "3"))) ")")) "and"
+        (NameReferenceNode "c")))) "!" !"Unexpected token" "index" !"Unexpected token" "")

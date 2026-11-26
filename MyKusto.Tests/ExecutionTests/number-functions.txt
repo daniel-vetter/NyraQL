@@ -1,0 +1,10 @@
+transactions | where isnotnull(amount) | extend r0 = round(value: amount), r1 = round(value: amount, digits: 1), rneg = round(value: amount, digits: -2), rl = round(value: 125, digits: -1), rr = round(value: toreal(amount) / 3, digits: 2), a = abs(-amount) | project amount, r0, r1, rneg, rl, rr, a
+---
+amount | r0 | r1 | rneg | rl | rr | a
+1200 | 1200 | 1200 | 1200 | 130 | 400 | 1200
+54.9 | 55 | 54.9 | 100 | 130 | 18.3 | 54.9
+250 | 250 | 250 | 300 | 130 | 83.33 | 250
+9.99 | 10 | 10 | 0 | 130 | 3.33 | 9.99
+1200 | 1200 | 1200 | 1200 | 130 | 400 | 1200
+75.5 | 76 | 75.5 | 100 | 130 | 25.17 | 75.5
+1200 | 1200 | 1200 | 1200 | 130 | 400 | 1200

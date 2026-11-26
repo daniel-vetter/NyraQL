@@ -1,0 +1,9 @@
+transactions | where purpose > 5 or amount contains "x" | extend a = purpose + 1, b = -purpose, c = strlen(text: amount), d = substring(text: purpose, start: 1.5) | where amount
+---
+(1,30): Operator '>' cannot be applied to string and long
+(1,44): Operator 'contains' cannot be applied to decimal and string
+(1,78): Operator '+' cannot be applied to string and long
+(1,87): Operator '-' cannot be applied to string
+(1,114): Parameter 'text' of 'strlen' expects string, got decimal
+(1,159): Parameter 'start' of 'substring' expects long, got decimal
+(1,172): 'where' expects bool, got decimal

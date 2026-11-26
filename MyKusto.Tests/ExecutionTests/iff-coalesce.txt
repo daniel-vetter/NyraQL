@@ -1,0 +1,11 @@
+transactions | extend size = iff(condition: amount > 100, then: "groß", else: "klein"), safe = coalesce(value: purpose, otherwise: "?"), zero = coalesce(value: amount, otherwise: 0) | project amount, purpose, size, safe, zero
+---
+amount | purpose | size | safe | zero
+1200 | "Miete Januar" | "groß" | "Miete Januar" | 1200
+54.9 | "Supermarkt" | "klein" | "Supermarkt" | 54.9
+250 | "Versicherung 👍" | "groß" | "Versicherung 👍" | 250
+9.99 | "abo" | "klein" | "abo" | 9.99
+1200 | "Miete Februar" | "groß" | "Miete Februar" | 1200
+null | "Unbekannt" | "klein" | "Unbekannt" | 0
+75.5 | null | "klein" | "?" | 75.5
+1200 | "Miete Januar" | "groß" | "Miete Januar" | 1200

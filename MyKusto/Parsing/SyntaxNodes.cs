@@ -72,6 +72,60 @@ namespace MyKusto
         public static new TimeSpanLiteralExpressionNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing()) { Error = error };
     }
 
+    public sealed class BoolLiteralExpressionNode(TokenNode token) : LiteralExpressionNode(token)
+    {
+        public bool Value => Token.Text == "true";
+        public static new BoolLiteralExpressionNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class NullLiteralExpressionNode(TokenNode token) : LiteralExpressionNode(token)
+    {
+        public static new NullLiteralExpressionNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class InExpressionNode : ExpressionNode
+    {
+        public InExpressionNode(ExpressionNode left, TokenNode operatorToken, TokenNode openParen, ExpressionListNode values, TokenNode closeParen)
+        {
+            Left = left;
+            OperatorToken = operatorToken;
+            OpenParen = openParen;
+            Values = values;
+            CloseParen = closeParen;
+        }
+
+        public ExpressionNode Left { get; }
+        public TokenNode OperatorToken { get; }
+        public TokenNode OpenParen { get; }
+        public ExpressionListNode Values { get; }
+        public TokenNode CloseParen { get; }
+        public bool IsNegated => OperatorToken.Text == "!in";
+        public override IEnumerable<SyntaxNode> GetChildren() => [Left, OperatorToken, OpenParen, Values, CloseParen];
+        public static new InExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionListNode.CreateMissing(), TokenNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class ExpressionListNode : SyntaxNode
+    {
+        public ExpressionListNode(IReadOnlyList<ExpressionNode> expressions, IReadOnlyList<TokenNode> commas)
+        {
+            Expressions = expressions;
+            Commas = commas;
+        }
+
+        public IReadOnlyList<ExpressionNode> Expressions { get; }
+        public IReadOnlyList<TokenNode> Commas { get; }
+        public override IEnumerable<SyntaxNode> GetChildren()
+        {
+            for (var i = 0; i < Expressions.Count; i++)
+            {
+                yield return Expressions[i];
+                if (i < Commas.Count)
+                    yield return Commas[i];
+            }
+        }
+        public static ExpressionListNode CreateMissing(string? error = null) => new([], []) { Error = error };
+    }
+
     public sealed class DateTimeLiteralExpressionNode : ExpressionNode
     {
         public DateTimeLiteralExpressionNode(TokenNode keyword, TokenNode openParen, TokenNode value, TokenNode closeParen)

@@ -18,6 +18,7 @@ namespace MyKusto
                 ParenthesizedExpressionNode parenthesized => new ParenthesizedExpressionNode(parenthesized.OpenParen, Rewrite(parenthesized.Expression), parenthesized.CloseParen),
                 NotExpressionNode not => new NotExpressionNode(not.NotKeyword, Rewrite(not.Operand)),
                 NegateExpressionNode negate => new NegateExpressionNode(negate.MinusToken, Rewrite(negate.Operand)),
+                InExpressionNode @in => new InExpressionNode(Rewrite(@in.Left), @in.OperatorToken, @in.OpenParen, new ExpressionListNode(@in.Values.Expressions.Select(Rewrite).ToList(), @in.Values.Commas), @in.CloseParen),
                 FunctionCallExpressionNode call => new FunctionCallExpressionNode(call.Name, call.OpenParen,
                     new ArgumentListNode(
                         call.Arguments.Arguments.Select(a => new ArgumentNode(a.Name, a.Colon, Rewrite(a.Value))).ToList(),

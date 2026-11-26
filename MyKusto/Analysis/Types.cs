@@ -17,6 +17,8 @@ namespace MyKusto
             {
                 NumberLiteralExpressionNode number => number.Token.Text.Contains('.') ? ScalarType.Decimal : ScalarType.Long,
                 StringLiteralExpressionNode => ScalarType.String,
+                BoolLiteralExpressionNode or InExpressionNode => ScalarType.Bool,
+                NullLiteralExpressionNode => ScalarType.Unknown,
                 TimeSpanLiteralExpressionNode => ScalarType.TimeSpan,
                 DateTimeLiteralExpressionNode => ScalarType.DateTime,
                 NegateExpressionNode negate => Infer(model, column, negate.Operand) is var operand && (IsNumeric(operand) || operand == ScalarType.TimeSpan) ? operand : ScalarType.Unknown,
@@ -78,6 +80,24 @@ namespace MyKusto
         }
 
         public static bool IsNumeric(ScalarType type) => type is ScalarType.Long or ScalarType.Decimal or ScalarType.Real;
+
+        public static ScalarType? Unify(ScalarType left, ScalarType right) => (left, right) switch
+        {
+            _ when left == right => left,
+            (ScalarType.Unknown, _) => right,
+            (_, ScalarType.Unknown) => left,
+            _ when IsNumeric(left) && IsNumeric(right) => WidestNumeric(left, right),
+            _ => null,
+        };
+
+        public static bool Accepts(ScalarType parameter, ScalarType argument) => parameter switch
+        {
+            _ when argument == ScalarType.Unknown || parameter == ScalarType.Unknown => true,
+            ScalarType.Decimal or ScalarType.Real => IsNumeric(argument),
+            _ => parameter == argument,
+        };
+
+        public static string GetDisplayName(ScalarType type) => type == ScalarType.Unknown ? "any" : type.ToString().ToLowerInvariant();
 
         private static ScalarType WidestNumeric(ScalarType left, ScalarType right)
         {

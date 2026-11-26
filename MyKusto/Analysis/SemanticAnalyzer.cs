@@ -12,6 +12,7 @@ namespace MyKusto
             PipeSourceAnalyzer.Analyze,
             AggregateAnalyzer.Analyze,
             TakeAnalyzer.Analyze,
+            TypeAnalyzer.Analyze,
         ];
 
         public static IReadOnlyList<Diagnostic> Analyze(AnalysisContext context, IEnumerable<Func<AnalysisContext, IEnumerable<Diagnostic>>>? additionalAnalyzers = null)

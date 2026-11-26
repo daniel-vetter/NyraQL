@@ -1,0 +1,9 @@
+T | where a in "x"
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (WhereOperatorNode "where"
+      (InExpressionNode
+        (NameReferenceNode "a") "in" "" !"'(' expected after 'in'"
+        (ExpressionListNode) ""))) "\"x\"" !"Unexpected token" "")

@@ -108,6 +108,9 @@ namespace MyKusto
             {
                 NumberLiteralExpressionNode number => number.Token.Text,
                 StringLiteralExpressionNode text => AddParameter(Literals.Unescape(text.Token.Text)),
+                BoolLiteralExpressionNode flag => flag.Value ? "TRUE" : "FALSE",
+                NullLiteralExpressionNode => "NULL",
+                InExpressionNode @in => $"({EmitExpression(@in.Left)} {(@in.IsNegated ? "NOT IN" : "IN")} ({string.Join(", ", @in.Values.Expressions.Select(EmitExpression))}))",
                 TimeSpanLiteralExpressionNode timeSpan => EmitInterval(Literals.ParseTimeSpan(timeSpan.Token.Text)),
                 DateTimeLiteralExpressionNode dateTime => EmitTimestamp(Literals.ParseDateTime(dateTime.Value.Text) ?? throw new NotSupportedException("Invalid date")),
                 NegateExpressionNode negate => $"(-{EmitExpression(negate.Operand)})",
@@ -158,23 +161,53 @@ namespace MyKusto
 
         public static bool CanTranslate(FunctionDefinition function) => FunctionTranslations.ContainsKey(function);
 
-        private static readonly Dictionary<FunctionDefinition, Func<IReadOnlyDictionary<string, string>, string>> FunctionTranslations = new(ReferenceEqualityComparer.Instance)
+        private static readonly Dictionary<FunctionDefinition, Func<SqlCall, string>> FunctionTranslations = new(ReferenceEqualityComparer.Instance)
         {
-            [BuiltinFunctions.Strlen] = a => $"length({a["text"]})",
-            [BuiltinFunctions.Substring] = a => a.TryGetValue("length", out var length)
-                ? $"substr({a["text"]}, ({a["start"]}) + 1, {length})"
-                : $"substr({a["text"]}, ({a["start"]}) + 1)",
+            [BuiltinFunctions.Strlen] = c => $"length({c["text"]})",
+            [BuiltinFunctions.Substring] = c => c.Has("length")
+                ? $"substr({c["text"]}, ({c["start"]}) + 1, {c["length"]})"
+                : $"substr({c["text"]}, ({c["start"]}) + 1)",
             [BuiltinFunctions.Now] = _ => UtcNow,
-            [BuiltinFunctions.Ago] = a => $"({UtcNow} - {a["value"]})",
+            [BuiltinFunctions.Ago] = c => $"({UtcNow} - {c["value"]})",
             [BuiltinFunctions.Count] = _ => "count(*)",
-            [BuiltinFunctions.Sum] = a => $"sum({a["value"]})",
-            [BuiltinFunctions.Avg] = a => $"avg({a["value"]})",
-            [BuiltinFunctions.Min] = a => $"min({a["value"]})",
-            [BuiltinFunctions.Max] = a => $"max({a["value"]})",
-            [BuiltinFunctions.DistinctCount] = a => $"count(DISTINCT {a["value"]})",
+            [BuiltinFunctions.Sum] = c => $"sum({c["value"]})",
+            [BuiltinFunctions.Avg] = c => $"avg({c["value"]})",
+            [BuiltinFunctions.Min] = c => $"min({c.Collated("value")})",
+            [BuiltinFunctions.Max] = c => $"max({c.Collated("value")})",
+            [BuiltinFunctions.DistinctCount] = c => $"count(DISTINCT {c["value"]})",
+            [BuiltinFunctions.IsNull] = c => $"({c["value"]} IS NULL)",
+            [BuiltinFunctions.IsNotNull] = c => $"({c["value"]} IS NOT NULL)",
+            [BuiltinFunctions.IsEmpty] = c => $"(coalesce({c["value"]}, '') = '')",
+            [BuiltinFunctions.IsNotEmpty] = c => $"(coalesce({c["value"]}, '') <> '')",
+            [BuiltinFunctions.Coalesce] = c => $"coalesce({c["value"]}, {c["otherwise"]})",
+            [BuiltinFunctions.Iff] = c => $"(CASE WHEN {c["condition"]} THEN {c["then"]} ELSE {c["else"]} END)",
+            [BuiltinFunctions.ToLower] = c => $"lower({c["text"]})",
+            [BuiltinFunctions.ToUpper] = c => $"upper({c["text"]})",
+            [BuiltinFunctions.Trim] = c => $"btrim({c["text"]}, ' ')",
+            [BuiltinFunctions.Replace] = c => $"replace({c["text"]}, {c["find"]}, {c["with"]})",
+            [BuiltinFunctions.Round] = c => c.TypeOf("value") switch
+            {
+                ScalarType.Long => $"round(({c["value"]})::numeric, {c.Or("digits", "0")})::bigint",
+                ScalarType.Real => $"round(({c["value"]})::numeric, {c.Or("digits", "0")})::double precision",
+                _ => $"round({c["value"]}, {c.Or("digits", "0")})",
+            },
+            [BuiltinFunctions.Abs] = c => $"abs({c["value"]})",
+            [BuiltinFunctions.ToStringFunction] = c => $"({c["value"]})::text",
+            [BuiltinFunctions.ToLong] = c => c.TypeOf("value") == ScalarType.String ? $"btrim({c["value"]})::bigint" : $"({c["value"]})::bigint",
+            [BuiltinFunctions.ToDecimal] = c => c.TypeOf("value") == ScalarType.String ? $"btrim({c["value"]})::numeric" : $"({c["value"]})::numeric",
+            [BuiltinFunctions.ToReal] = c => c.TypeOf("value") == ScalarType.String ? $"btrim({c["value"]})::double precision" : $"({c["value"]})::double precision",
         };
 
         private const string UtcNow = "(now() AT TIME ZONE 'UTC')";
+
+        private sealed record SqlCall(IReadOnlyDictionary<string, string> Arguments, IReadOnlyDictionary<string, ScalarType> Types)
+        {
+            public string this[string name] => Arguments[name];
+            public bool Has(string name) => Arguments.ContainsKey(name);
+            public string Or(string name, string fallback) => Arguments.GetValueOrDefault(name, fallback);
+            public ScalarType TypeOf(string name) => Types.GetValueOrDefault(name, ScalarType.Unknown);
+            public string Collated(string name) => TypeOf(name) == ScalarType.String ? this[name] + Collate : this[name];
+        }
 
         private string EmitFunctionCall(FunctionCallExpressionNode call)
         {
@@ -182,10 +215,10 @@ namespace MyKusto
             if (function == null || !FunctionTranslations.TryGetValue(function, out var translate))
                 throw new NotSupportedException($"Function '{call.Name.Text}' cannot be translated to SQL");
 
-            var arguments = FunctionArguments.Resolve(call, function).ToDictionary(
-                a => a.Name,
-                a => EmitExpression(a.Value) + (function.IsAggregate && function != BuiltinFunctions.DistinctCount && TypeOf(a.Value) == ScalarType.String ? Collate : ""));
-            return translate(arguments);
+            var arguments = FunctionArguments.Resolve(call, function).ToList();
+            return translate(new SqlCall(
+                arguments.ToDictionary(a => a.Name, a => EmitExpression(a.Value)),
+                arguments.ToDictionary(a => a.Name, a => TypeOf(a.Value))));
         }
 
         private static string EmitInterval(TimeSpan value) =>

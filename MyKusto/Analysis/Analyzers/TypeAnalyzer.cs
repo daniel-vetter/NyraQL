@@ -1,0 +1,99 @@
+namespace MyKusto
+{
+    public static class TypeAnalyzer
+    {
+        public static IEnumerable<Diagnostic> Analyze(AnalysisContext context)
+        {
+            foreach (var node in context.Index.GetAll<SyntaxNode>())
+            {
+                if (node.Error != null)
+                    continue;
+
+                var message = node switch
+                {
+                    BinaryExpressionNode binary => CheckBinary(context, binary),
+                    NotExpressionNode not => Expect(context, not.Operand, ScalarType.Bool, "'not'"),
+                    NegateExpressionNode negate => CheckNegate(context, negate),
+                    InExpressionNode @in => CheckIn(context, @in),
+                    WhereOperatorNode where => Expect(context, where.Condition, ScalarType.Bool, "'where'"),
+                    FunctionCallExpressionNode call => CheckCall(context, call),
+                    _ => null,
+                };
+                if (message != null)
+                    yield return new Diagnostic(message.Value.Node, message.Value.Message);
+            }
+        }
+
+        private static (SyntaxNode Node, string Message)? CheckBinary(AnalysisContext context, BinaryExpressionNode binary)
+        {
+            var left = Types.GetType(context, binary.Left);
+            var right = Types.GetType(context, binary.Right);
+            if (left == ScalarType.Unknown || right == ScalarType.Unknown)
+                return null;
+
+            var valid = binary switch
+            {
+                AndExpressionNode or OrExpressionNode => left == ScalarType.Bool && right == ScalarType.Bool,
+                CaseInsensitiveEqualsExpressionNode or CaseInsensitiveNotEqualsExpressionNode or ContainsExpressionNode or StartsWithExpressionNode or EndsWithExpressionNode
+                    => left == ScalarType.String && right == ScalarType.String,
+                EqualsExpressionNode or NotEqualsExpressionNode or LessThanExpressionNode or LessThanOrEqualExpressionNode or GreaterThanExpressionNode or GreaterThanOrEqualExpressionNode
+                    => Types.Unify(left, right) != null,
+                AddExpressionNode or SubtractExpressionNode or MultiplyExpressionNode or DivideExpressionNode or ModuloExpressionNode
+                    => Types.GetType(context, binary) != ScalarType.Unknown,
+            };
+            return valid
+                ? null
+                : (binary.OperatorToken, $"Operator '{binary.OperatorToken.Text}' cannot be applied to {Types.GetDisplayName(left)} and {Types.GetDisplayName(right)}");
+        }
+
+        private static (SyntaxNode Node, string Message)? CheckNegate(AnalysisContext context, NegateExpressionNode negate)
+        {
+            var type = Types.GetType(context, negate.Operand);
+            return type == ScalarType.Unknown || Types.IsNumeric(type) || type == ScalarType.TimeSpan
+                ? null
+                : (negate.MinusToken, $"Operator '-' cannot be applied to {Types.GetDisplayName(type)}");
+        }
+
+        private static (SyntaxNode Node, string Message)? CheckIn(AnalysisContext context, InExpressionNode @in)
+        {
+            var left = Types.GetType(context, @in.Left);
+            foreach (var value in @in.Values.Expressions)
+            {
+                var type = Types.GetType(context, value);
+                if (Types.Unify(left, type) == null)
+                    return (value, $"Expected {Types.GetDisplayName(left)}, got {Types.GetDisplayName(type)}");
+            }
+            return null;
+        }
+
+        private static (SyntaxNode Node, string Message)? CheckCall(AnalysisContext context, FunctionCallExpressionNode call)
+        {
+            if (context.Model.FindFunction(call.Name.Text) is not { } function)
+                return null;
+
+            var argumentTypes = new Dictionary<string, ScalarType>();
+            foreach (var (name, value) in FunctionArguments.Resolve(call, function))
+            {
+                var type = Types.GetType(context, value);
+                argumentTypes.TryAdd(name, type);
+                var parameter = function.Parameters.FirstOrDefault(p => p.Name == name);
+                if (parameter != null && !Types.Accepts(parameter.Type, type))
+                    return (value, $"Parameter '{name}' of '{function.Name}' expects {ExpectedName(parameter.Type)}, got {Types.GetDisplayName(type)}");
+            }
+
+            return function.Validate?.Invoke(new ReturnTypeContext(null, argumentTypes)) is { } message ? (call.Name, message) : null;
+        }
+
+        private static string ExpectedName(ScalarType type) => type is ScalarType.Decimal or ScalarType.Real ? "a number" : Types.GetDisplayName(type);
+
+        private static (SyntaxNode Node, string Message)? Expect(AnalysisContext context, ExpressionNode expression, ScalarType expected, string where)
+        {
+            if (expression.Error != null)
+                return null;
+            var type = Types.GetType(context, expression);
+            return type == ScalarType.Unknown || type == expected
+                ? null
+                : (expression, $"{where} expects {Types.GetDisplayName(expected)}, got {Types.GetDisplayName(type)}");
+        }
+    }
+}

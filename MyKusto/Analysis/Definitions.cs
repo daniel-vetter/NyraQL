@@ -13,6 +13,8 @@ namespace MyKusto
             : this(Name, Parameters, _ => ReturnType, HasTableInput, Description, Implementation, IsAggregate)
         {
         }
+
+        public Func<ReturnTypeContext, string?>? Validate { get; init; }
     }
 
     public sealed record ParameterDefinition(string Name, ScalarType Type, bool IsRequired = true, string? Description = null);

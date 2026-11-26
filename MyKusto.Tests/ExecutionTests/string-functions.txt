@@ -1,0 +1,11 @@
+transactions | extend lower = tolower(purpose), upper = toupper(purpose), trimmed = trim(text: "  x  "), replaced = replace(text: purpose, find: "e", with: "3"), empty = isempty(purpose), notEmpty = isnotempty(purpose) | project lower, upper, trimmed, replaced, empty, notEmpty
+---
+lower | upper | trimmed | replaced | empty | notEmpty
+"miete januar" | "MIETE JANUAR" | "x" | "Mi3t3 Januar" | false | true
+"supermarkt" | "SUPERMARKT" | "x" | "Sup3rmarkt" | false | true
+"versicherung 👍" | "VERSICHERUNG 👍" | "x" | "V3rsich3rung 👍" | false | true
+"abo" | "ABO" | "x" | "abo" | false | true
+"miete februar" | "MIETE FEBRUAR" | "x" | "Mi3t3 F3bruar" | false | true
+"unbekannt" | "UNBEKANNT" | "x" | "Unb3kannt" | false | true
+null | null | "x" | null | true | false
+"miete januar" | "MIETE JANUAR" | "x" | "Mi3t3 Januar" | false | true

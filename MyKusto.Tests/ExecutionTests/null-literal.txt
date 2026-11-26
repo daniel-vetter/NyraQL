@@ -1,0 +1,5 @@
+transactions | where isnull(amount) or isnull(purpose) or purpose == null | project amount, purpose
+---
+amount | purpose
+null | "Unbekannt"
+75.5 | null
