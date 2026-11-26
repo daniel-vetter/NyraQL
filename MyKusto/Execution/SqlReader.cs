@@ -1,11 +1,15 @@
 using System.Data.Common;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 namespace MyKusto
 {
     public static class SqlReader
     {
-        public static async Task<TableData> ReadAsync(DbConnection connection, SqlQuery query, IReadOnlyList<ColumnDefinition> columns, CancellationToken cancellationToken = default)
+        public static TableStream Read(DbConnection connection, SqlQuery query, IReadOnlyList<ColumnDefinition> columns, CancellationToken cancellationToken = default) =>
+            new(columns, ReadRowsAsync(connection, query, columns, cancellationToken));
+
+        private static async IAsyncEnumerable<IReadOnlyList<object?>> ReadRowsAsync(DbConnection connection, SqlQuery query, IReadOnlyList<ColumnDefinition> columns, [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             await using var command = connection.CreateCommand();
             command.CommandText = query.Sql;
@@ -18,15 +22,13 @@ namespace MyKusto
 
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
             var ordinals = columns.Select(c => reader.GetOrdinal(c.Name)).ToArray();
-            var rows = new List<IReadOnlyList<object?>>();
             while (await reader.ReadAsync(cancellationToken))
             {
                 var row = new object?[columns.Count];
                 for (var i = 0; i < columns.Count; i++)
                     row[i] = Normalize(reader.GetValue(ordinals[i]), columns[i].Type);
-                rows.Add(row);
+                yield return row;
             }
-            return new TableData(columns, rows);
         }
 
         public static object? Normalize(object? value, ScalarType type)

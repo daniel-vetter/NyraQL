@@ -1,5 +1,6 @@
 ﻿@page "/"
 @rendermode InteractiveServer
+@implements IDisposable
 @using MyKusto
 @using MyKusto.Playground
 
@@ -8,7 +9,7 @@
 <div class="playground">
     <section class="pane">
         <header>Code</header>
-        <textarea spellcheck="false" @bind="Code" @bind:event="oninput"></textarea>
+        <textarea spellcheck="false" @bind="Code" @bind:event="oninput" @bind:after="ExecuteAsync"></textarea>
         <header class="problems-header">
             Fehler
             <span class="status @(Problems.Count == 0 ? "ok" : "fail")">@Problems.Count</span>
@@ -117,7 +118,15 @@
     private object? Result { get; set; }
     private string? ResultError { get; set; }
 
-    protected override void OnInitialized() => Update();
+    private CancellationTokenSource? _execution;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Update();
+        await ExecuteAsync();
+    }
+
+    public void Dispose() => _execution?.Cancel();
 
     private void Update()
     {
@@ -134,22 +143,35 @@
             .ToList();
 
         Sql = "";
-        Result = null;
-        ResultError = null;
         if (Query.Sql is { } sql)
         {
             var parameters = sql.Parameters.Select((p, i) => $"-- ${i + 1} = {ResultWriter.FormatValue(p)}");
             Sql = string.Join("\n", [sql.Sql, .. parameters]);
         }
 
-        if (!Query.CanExecute)
+    }
+
+    private async Task ExecuteAsync()
+    {
+        _execution?.Cancel();
+        var execution = _execution = new CancellationTokenSource();
+        var query = Query;
+        if (query == null || !query.CanExecute)
             return;
 
         try
         {
-            Result = PlaygroundModel.Engine.ExecuteInMemory(Query, PlaygroundModel.GetData);
-            if (Result is not TableData and not ChartResult)
-                ResultError = ResultWriter.Write(Result);
+            var result = await TableStream.MaterializeAsync(
+                await PlaygroundModel.Engine.ExecuteInMemoryAsync(query, PlaygroundModel.GetData, execution.Token),
+                execution.Token);
+            if (execution.IsCancellationRequested)
+                return;
+
+            Result = result;
+            ResultError = result is TableData or ChartResult ? null : ResultWriter.Write(result);
+        }
+        catch (OperationCanceledException) when (execution.IsCancellationRequested)
+        {
         }
         catch (Exception e)
         {

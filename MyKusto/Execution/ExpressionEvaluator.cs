@@ -2,53 +2,58 @@ namespace MyKusto
 {
     public sealed class ExpressionEvaluator(LanguageModel model)
     {
-        public object? Evaluate(ExpressionNode expression, TableData? table, IReadOnlyList<object?>? row)
+        public async ValueTask<object?> EvaluateAsync(ExpressionNode expression, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyList<object?>? row, CancellationToken cancellationToken)
         {
             return expression switch
             {
                 NumberLiteralExpressionNode number => Literals.ParseNumber(number.Token.Text),
                 StringLiteralExpressionNode text => Literals.Unescape(text.Token.Text),
-                NameReferenceNode name => table != null && row != null
-                    ? row[table.GetOrdinal(name.Identifier.Text)]
+                NameReferenceNode name => columns != null && row != null
+                    ? row[TableStream.GetOrdinal(columns, name.Identifier.Text)]
                     : throw new InvalidOperationException($"Column '{name.Identifier.Text}' cannot be used here"),
-                ParenthesizedExpressionNode parenthesized => Evaluate(parenthesized.Expression, table, row),
-                NotExpressionNode not => Evaluate(not.Operand, table, row) is bool value ? !value : null,
-                FunctionCallExpressionNode call => EvaluateCall(call, null, table, row),
-                AndExpressionNode and => EvaluateAnd(and, table, row),
-                OrExpressionNode or => EvaluateOr(or, table, row),
-                BinaryExpressionNode binary => EvaluateBinary(binary, Evaluate(binary.Left, table, row), Evaluate(binary.Right, table, row)),
+                ParenthesizedExpressionNode parenthesized => await EvaluateAsync(parenthesized.Expression, columns, row, cancellationToken),
+                NotExpressionNode not => await EvaluateAsync(not.Operand, columns, row, cancellationToken) is bool value ? !value : null,
+                FunctionCallExpressionNode call => await CallAsync(call, null, columns, row, cancellationToken),
+                AndExpressionNode and => await EvaluateAndAsync(and, columns, row, cancellationToken),
+                OrExpressionNode or => await EvaluateOrAsync(or, columns, row, cancellationToken),
+                BinaryExpressionNode binary => EvaluateBinary(binary,
+                    await EvaluateAsync(binary.Left, columns, row, cancellationToken),
+                    await EvaluateAsync(binary.Right, columns, row, cancellationToken)),
                 PipeExpressionNode => throw new NotSupportedException("Subqueries are not supported yet"),
                 MissingExpressionNode => throw new InvalidOperationException("The query contains errors"),
             };
         }
 
-        public object? EvaluateCall(FunctionCallExpressionNode call, TableData? input, TableData? table, IReadOnlyList<object?>? row)
+        public async ValueTask<object?> CallAsync(FunctionCallExpressionNode call, TableStream? input, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyList<object?>? row, CancellationToken cancellationToken)
         {
             var function = model.FindFunction(call.Name.Text) ?? throw new InvalidOperationException($"Unknown function '{call.Name.Text}'");
             var implementation = function.Implementation ?? throw new NotSupportedException($"Function '{function.Name}' has no implementation");
-            var arguments = call.Arguments.Arguments.ToDictionary(a => a.Name.Text, a => Evaluate(a.Value, table, row));
-            return implementation(new FunctionInvocation(input, arguments));
+            var arguments = new Dictionary<string, object?>();
+            foreach (var argument in call.Arguments.Arguments)
+                arguments[argument.Name.Text] = await EvaluateAsync(argument.Value, columns, row, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            return await implementation(new FunctionInvocation(input, arguments, cancellationToken));
         }
 
-        private object? EvaluateAnd(AndExpressionNode and, TableData? table, IReadOnlyList<object?>? row)
+        private async ValueTask<object?> EvaluateAndAsync(AndExpressionNode and, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyList<object?>? row, CancellationToken cancellationToken)
         {
-            var left = (bool?)Evaluate(and.Left, table, row);
+            var left = (bool?)await EvaluateAsync(and.Left, columns, row, cancellationToken);
             if (left == false)
                 return false;
 
-            var right = (bool?)Evaluate(and.Right, table, row);
+            var right = (bool?)await EvaluateAsync(and.Right, columns, row, cancellationToken);
             if (right == false)
                 return false;
             return left == null || right == null ? null : true;
         }
 
-        private object? EvaluateOr(OrExpressionNode or, TableData? table, IReadOnlyList<object?>? row)
+        private async ValueTask<object?> EvaluateOrAsync(OrExpressionNode or, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyList<object?>? row, CancellationToken cancellationToken)
         {
-            var left = (bool?)Evaluate(or.Left, table, row);
+            var left = (bool?)await EvaluateAsync(or.Left, columns, row, cancellationToken);
             if (left == true)
                 return true;
 
-            var right = (bool?)Evaluate(or.Right, table, row);
+            var right = (bool?)await EvaluateAsync(or.Right, columns, row, cancellationToken);
             if (right == true)
                 return true;
             return left == null || right == null ? null : false;

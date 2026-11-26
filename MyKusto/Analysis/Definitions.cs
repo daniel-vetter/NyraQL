@@ -7,9 +7,9 @@ namespace MyKusto
 
     public sealed record ColumnDefinition(string Name, ScalarType Type);
 
-    public sealed record FunctionDefinition(string Name, IReadOnlyList<ParameterDefinition> Parameters, Func<ReturnTypeContext, DataType?> GetReturnType, bool HasTableInput = false, string? Description = null, Func<FunctionInvocation, object?>? Implementation = null)
+    public sealed record FunctionDefinition(string Name, IReadOnlyList<ParameterDefinition> Parameters, Func<ReturnTypeContext, DataType?> GetReturnType, bool HasTableInput = false, string? Description = null, Func<FunctionInvocation, ValueTask<object?>>? Implementation = null)
     {
-        public FunctionDefinition(string Name, IReadOnlyList<ParameterDefinition> Parameters, DataType ReturnType, bool HasTableInput = false, string? Description = null, Func<FunctionInvocation, object?>? Implementation = null)
+        public FunctionDefinition(string Name, IReadOnlyList<ParameterDefinition> Parameters, DataType ReturnType, bool HasTableInput = false, string? Description = null, Func<FunctionInvocation, ValueTask<object?>>? Implementation = null)
             : this(Name, Parameters, _ => ReturnType, HasTableInput, Description, Implementation)
         {
         }

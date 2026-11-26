@@ -35,21 +35,21 @@ namespace MyKusto
             }
         }
 
-        public async Task<object?> ExecuteAsync(PreparedQuery query, DbConnection connection, CancellationToken cancellationToken = default)
+        public async ValueTask<object?> ExecuteAsync(PreparedQuery query, DbConnection connection, CancellationToken cancellationToken = default)
         {
             if (query.Plan == null || query.Sql == null)
                 throw new InvalidOperationException(query.Error ?? "The query cannot be executed");
 
             var columns = query.Plan.SqlStages[^1].Columns ?? throw new InvalidOperationException("The columns of the SQL part are unknown");
-            var data = await SqlReader.ReadAsync(connection, query.Sql, columns, cancellationToken);
-            return InMemoryExecutor.Execute(_model, query.Plan.InMemoryStages, data);
+            var data = SqlReader.Read(connection, query.Sql, columns, cancellationToken);
+            return await InMemoryExecutor.ExecuteAsync(_model, query.Plan.InMemoryStages, data, cancellationToken: cancellationToken);
         }
 
-        public object? ExecuteInMemory(PreparedQuery query, Func<TableDefinition, TableData> tables)
+        public async ValueTask<object?> ExecuteInMemoryAsync(PreparedQuery query, Func<TableDefinition, TableStream> tables, CancellationToken cancellationToken = default)
         {
             if (query.Plan == null)
                 throw new InvalidOperationException(query.Error ?? "The query cannot be executed");
-            return InMemoryExecutor.Execute(_model, query.Plan.Plan.Stages, null, tables);
+            return await InMemoryExecutor.ExecuteAsync(_model, query.Plan.Plan.Stages, null, tables, cancellationToken);
         }
     }
 }

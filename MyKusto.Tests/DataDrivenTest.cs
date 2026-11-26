@@ -10,11 +10,14 @@ namespace MyKusto.Tests
                 yield return new object[] { Path.GetFileNameWithoutExtension(file) };
         }
 
-        public static void Run(string folder, string name, Func<string, string> compute)
+        public static void Run(string folder, string name, Func<string, string> compute) =>
+            RunAsync(folder, name, code => Task.FromResult(compute(code))).GetAwaiter().GetResult();
+
+        public static async Task RunAsync(string folder, string name, Func<string, Task<string>> compute)
         {
             var path = Path.Combine(GetDirectory(folder), name + ".txt");
             var (code, expected) = Split(File.ReadAllText(path));
-            var actual = compute(code);
+            var actual = await compute(code);
 
             if (Environment.GetEnvironmentVariable("MYKUSTO_UPDATE") == "1")
             {

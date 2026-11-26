@@ -24,13 +24,13 @@ namespace MyKusto.Playground
                 new FunctionDefinition("renderBarChart",
                 [
                     new ParameterDefinition("title", ScalarType.String, IsRequired: false, Description: "Überschrift über dem Diagramm."),
-                ], DataType.Opaque("Chart"), HasTableInput: true, Description: "Zeigt das Ergebnis der Query als Balkendiagramm an.", Implementation: RenderBarChart),
+                ], DataType.Opaque("Chart"), HasTableInput: true, Description: "Zeigt das Ergebnis der Query als Balkendiagramm an.", Implementation: RenderBarChartAsync),
                 new FunctionDefinition("isSuspicious",
                 [
                     new ParameterDefinition("text", ScalarType.String, Description: "Der Verwendungszweck, der geprüft wird."),
-                ], DataType.Bool, Description: "Prüft in C#, ob ein Verwendungszweck verdächtig aussieht.", Implementation: IsSuspicious),
+                ], DataType.Bool, Description: "Prüft asynchron (simulierter Dienstaufruf), ob ein Verwendungszweck verdächtig aussieht.", Implementation: IsSuspiciousAsync),
                 new FunctionDefinition("dedupe", [], c => c.InputType, HasTableInput: true, Description: "Entfernt doppelte Zeilen.",
-                    Implementation: i => i.Table with { Rows = i.Table.Rows.DistinctBy(r => string.Join("\u0001", r)).ToList() }),
+                    Implementation: FunctionImplementation.Sync(i => i.Table with { Rows = i.Table.Rows.DistinctBy(r => string.Join("\u0001", r)) })),
             ]);
         public static readonly SqlMapping Mapping = new(
         [
@@ -69,19 +69,20 @@ namespace MyKusto.Playground
             ]),
         };
 
-        public static TableData GetData(TableDefinition table) => Data[table.Name];
+        public static TableStream GetData(TableDefinition table) => Data[table.Name].ToStream();
 
-        private static object? IsSuspicious(FunctionInvocation invocation)
+        private static async ValueTask<object?> IsSuspiciousAsync(FunctionInvocation invocation)
         {
+            await Task.Delay(1, invocation.CancellationToken);
             var text = invocation.Get<string>("text");
             if (text == null)
                 return null;
             return text.Contains("bitcoin", StringComparison.OrdinalIgnoreCase) || text.Contains("casino", StringComparison.OrdinalIgnoreCase);
         }
 
-        private static object? RenderBarChart(FunctionInvocation invocation)
+        private static async ValueTask<object?> RenderBarChartAsync(FunctionInvocation invocation)
         {
-            var table = invocation.Table;
+            var table = await invocation.Table.ToTableDataAsync(invocation.CancellationToken);
             var label = table.Columns.ToList().FindIndex(c => c.Type == ScalarType.String);
             var value = table.Columns.ToList().FindIndex(c => c.Type is ScalarType.Long or ScalarType.Real or ScalarType.Decimal);
             var bars = table.Rows

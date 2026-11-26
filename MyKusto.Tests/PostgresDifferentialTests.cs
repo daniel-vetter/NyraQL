@@ -29,8 +29,8 @@ namespace MyKusto.Tests
             await connection.OpenAsync();
             await CreateTablesAsync(connection);
 
-            var viaSql = await engine.ExecuteAsync(query, connection);
-            var inMemory = engine.ExecuteInMemory(query, TestModel.GetData);
+            var viaSql = await TableStream.MaterializeAsync(await engine.ExecuteAsync(query, connection));
+            var inMemory = await TableStream.MaterializeAsync(await engine.ExecuteInMemoryAsync(query, TestModel.GetData));
             Assert.Equal(Normalize(inMemory), Normalize(viaSql));
         }
 

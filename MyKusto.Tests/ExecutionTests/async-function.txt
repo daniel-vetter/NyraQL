@@ -1,0 +1,7 @@
+transactions | where amount > 200 | extend upper = lookupUpper(text: purpose) | project purpose, upper
+---
+purpose | upper
+"Miete Januar" | "MIETE JANUAR"
+"Versicherung 👍" | "VERSICHERUNG 👍"
+"Miete Februar" | "MIETE FEBRUAR"
+"Miete Januar" | "MIETE JANUAR"

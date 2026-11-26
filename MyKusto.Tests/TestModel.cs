@@ -17,11 +17,21 @@ namespace MyKusto.Tests
             functions:
             [
                 new FunctionDefinition("render", [new ParameterDefinition("title", ScalarType.String, IsRequired: false)], DataType.Opaque("Chart"), HasTableInput: true,
-                    Implementation: i => $"Chart '{i.Get<string>("title")}' with {i.Table.Rows.Count} rows"),
+                    Implementation: async i =>
+                    {
+                        var data = await i.Table.ToTableDataAsync(i.CancellationToken);
+                        return $"Chart '{i.Get<string>("title")}' with {data.Rows.Count} rows";
+                    }),
                 new FunctionDefinition("dedupe", [], c => c.InputType, HasTableInput: true,
-                    Implementation: i => i.Table with { Rows = i.Table.Rows.DistinctBy(r => string.Join("\u0001", r)).ToList() }),
+                    Implementation: FunctionImplementation.Sync(i => i.Table with { Rows = i.Table.Rows.DistinctBy(r => string.Join("\u0001", r)) })),
                 new FunctionDefinition("fuzzy", [new ParameterDefinition("text", ScalarType.String)], DataType.Real,
-                    Implementation: i => i.Get<string>("text") is { Length: > 0 } text ? text.Count("aeiouAEIOU".Contains) / (double)text.Length : null),
+                    Implementation: FunctionImplementation.Sync(i => i.Get<string>("text") is { Length: > 0 } text ? text.Count("aeiouAEIOU".Contains) / (double)text.Length : null)),
+                new FunctionDefinition("lookupUpper", [new ParameterDefinition("text", ScalarType.String)], DataType.String,
+                    Implementation: async i =>
+                    {
+                        await Task.Delay(1, i.CancellationToken);
+                        return i.Get<string>("text")?.ToUpperInvariant();
+                    }),
             ]);
         public static readonly SqlMapping Mapping = new(
         [
@@ -56,6 +66,6 @@ namespace MyKusto.Tests
             ]),
         };
 
-        public static TableData GetData(TableDefinition table) => Data[table.Name];
+        public static TableStream GetData(TableDefinition table) => Data[table.Name].ToStream();
     }
 }

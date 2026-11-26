@@ -6,19 +6,25 @@ namespace MyKusto.Tests
 
         [Theory]
         [MemberData(nameof(Cases))]
-        public void Executes(string name)
+        public async Task Executes(string name)
         {
-            DataDrivenTest.Run("ExecutionTests", name, code =>
+            await DataDrivenTest.RunAsync("ExecutionTests", name, async code =>
             {
                 var query = new QueryEngine(TestModel.Model, TestModel.Mapping).Prepare(code);
                 Assert.Empty(query.Diagnostics);
                 Assert.NotNull(query.Plan);
 
-                var original = InMemoryExecutor.Execute(TestModel.Model, QueryPlanner.Build(query.Context).Stages, null, TestModel.GetData);
-                var split = InMemoryExecutor.Execute(TestModel.Model, query.Plan.Plan.Stages, null, TestModel.GetData);
-                Assert.Equal(ResultWriter.Write(original), ResultWriter.Write(split));
-                return ResultWriter.Write(split);
+                var original = await ExecuteAsync(QueryPlanner.Build(query.Context).Stages);
+                var split = await ExecuteAsync(query.Plan.Plan.Stages);
+                Assert.Equal(original, split);
+                return split;
             });
+        }
+
+        private static async Task<string> ExecuteAsync(IReadOnlyList<PlanStage> stages)
+        {
+            var result = await InMemoryExecutor.ExecuteAsync(TestModel.Model, stages, null, TestModel.GetData);
+            return ResultWriter.Write(await TableStream.MaterializeAsync(result));
         }
     }
 }
