@@ -25,7 +25,7 @@ var code = args.Length > 0 ? string.Join(' ', args) : """
     | sort by total desc
     """;
 
-AnsiConsole.WriteLine(code);
+AnsiConsole.MarkupLine(ScriptHighlighter.ToMarkup(engine.LanguageService, code));
 AnsiConsole.WriteLine();
 AnsiConsole.MarkupLine($"[grey]{Markup.Escape(engine.Prepare(code).Sql?.Sql ?? "(kein SQL)")}[/]");
 AnsiConsole.WriteLine();
@@ -34,17 +34,23 @@ var result = await engine.RunAsync(code, connection, context: new Dictionary<str
 if (!result.IsSuccess)
 {
     foreach (var diagnostic in result.Diagnostics)
-        AnsiConsole.MarkupLine($"[red]Zeichen {diagnostic.Start}: {Markup.Escape(diagnostic.Message)}[/]");
+        AnsiConsole.MarkupLine($"[red]Zeichen {diagnostic.Start}:[/] {Markup.Escape(diagnostic.Message)}");
     if (result.Diagnostics.Count == 0)
         AnsiConsole.MarkupLine($"[red]{Markup.Escape(result.Error ?? "")}[/]");
 }
 else if (result.Value is TableData data)
 {
-    var table = new Table();
+    var table = new Table().BorderColor(Color.Grey);
     foreach (var column in data.Columns)
-        table.AddColumn(new TableColumn(column.Name) { Alignment = column.Type is LongType or DecimalType or RealType ? Justify.Right : Justify.Left });
+        table.AddColumn(new TableColumn($"[bold deepskyblue1]{Markup.Escape(column.Name)}[/]") { Alignment = column.Type is LongType or DecimalType or RealType ? Justify.Right : Justify.Left });
     foreach (var row in data.Rows)
-        table.AddRow(row.Select(value => Markup.Escape(value as string ?? ResultWriter.FormatValue(value))).ToArray());
+        table.AddRow(row.Select(value => value switch
+        {
+            null => "[grey]null[/]",
+            string text => Markup.Escape(text),
+            long or decimal or double => $"[green]{Markup.Escape(ResultWriter.FormatValue(value))}[/]",
+            _ => $"[lightsteelblue]{Markup.Escape(ResultWriter.FormatValue(value))}[/]",
+        }).ToArray());
     AnsiConsole.Write(table);
 }
 else
