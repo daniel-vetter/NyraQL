@@ -11,7 +11,7 @@ namespace MyKusto
             return this;
         }
 
-        public ISqlTableColumns AddColumn(string columnName, ScalarType type, string? sqlName = null, DateTimeStorage storage = DateTimeStorage.Utc, string? timeZone = null)
+        public ISqlTableColumns Column(string columnName, ScalarType type, string? sqlName = null, DateTimeStorage storage = DateTimeStorage.Utc, string? timeZone = null)
         {
             if (_columns.Any(c => c.Name == columnName))
                 throw new ArgumentException($"Column '{name}.{columnName}' is already defined", nameof(columnName));

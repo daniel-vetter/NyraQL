@@ -12,12 +12,12 @@ sich gefahrlos zwischen Threads und Requests teilen lässt, etwa als Singleton:
 services.AddSingleton(QueryEngine.Create(SqlDialect.Postgres)
     .AddSqlTable("transactions", t => t
         .Sql("SELECT * FROM buchungen WHERE mandant = {tenant}")
-        .AddColumn("amount", DataType.Decimal, sqlName: "betrag")
-        .AddColumn("purpose", DataType.String, sqlName: "zweck")
-        .AddColumn("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
+        .Column("amount", DataType.Decimal, sqlName: "betrag")
+        .Column("purpose", DataType.String, sqlName: "zweck")
+        .Column("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
     .AddSqlTable("users", t => t
         .Sql("SELECT * FROM benutzer")
-        .AddColumn("name", DataType.String))
+        .Column("name", DataType.String))
     .AddFunction("net", f => f
         .Description("Betrag ohne 19 % Umsatzsteuer.")
         .Parameter("value", DataType.Decimal)
@@ -37,18 +37,18 @@ benutzt. Spätere Änderungen am Builder ändern eine bereits gebaute Engine nic
 ## Tabellen
 
 SQL-Tabellen und Tabellen aus dem Speicher werden getrennt angelegt. Zuerst kommt die Quelle, danach
-die Spalten. Ohne Quelle kommt man gar nicht an `AddColumn`:
+die Spalten. Ohne Quelle kommt man gar nicht an `Column`:
 
 ```csharp
 .AddSqlTable("transactions", t => t
     .Sql("SELECT * FROM buchungen WHERE mandant = {tenant}")
-    .AddColumn("amount", DataType.Decimal, sqlName: "betrag"))
+    .Column("amount", DataType.Decimal, sqlName: "betrag"))
 .AddSqlTable("users", t => t
     .Sql("SELECT * FROM benutzer")
-    .AddColumn("name", DataType.String))
+    .Column("name", DataType.String))
 .AddMemoryTable("labels", t => t
     .Load(ctx => LoadLabels(ctx.Values["tenant"]))
-    .AddColumn("label", DataType.String))
+    .Column("label", DataType.String))
 .AddMemoryTable("fixed", t => t.Data(tableData))
 ```
 
@@ -62,7 +62,7 @@ die Spalten. Ohne Quelle kommt man gar nicht an `AddColumn`:
   bewusst fest, was Nutzer sehen: welche Zeilen (etwa nur der eigene Mandant) und welche Spalten. Das
   Speichermodell der Datenbank bleibt vom Modell getrennt, mit dem Nutzer arbeiten. Für die Datenbank
   kostet die Abfrage nichts, sie wird beim Planen aufgelöst.
-- `.AddColumn(name, type, sqlName:, storage:, timeZone:)` legt eine SQL-Spalte an. Ohne `sqlName` heißt
+- `.Column(name, type, sqlName:, storage:, timeZone:)` legt eine SQL-Spalte an. Ohne `sqlName` heißt
   sie in SQL so wie in der Sprache. `storage` und `timeZone` legen fest, wie Zeitpunkte gespeichert sind
   (UTC, mit Zeitzone oder lokale Zeit). Speicher-Tabellen kennen nur Name und Typ.
 - Jede Tabelle braucht mindestens eine Spalte.

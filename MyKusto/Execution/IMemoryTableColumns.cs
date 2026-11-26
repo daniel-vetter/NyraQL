@@ -2,6 +2,6 @@ namespace MyKusto
 {
     public interface IMemoryTableColumns : IMemoryTable
     {
-        IMemoryTableColumns AddColumn(string name, ScalarType type);
+        IMemoryTableColumns Column(string name, ScalarType type);
     }
 }

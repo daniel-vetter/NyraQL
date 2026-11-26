@@ -5,9 +5,9 @@ namespace MyKusto.Tests
         private static QueryEngineBuilder Configure() => QueryEngine.Create(SqlDialect.Sqlite)
             .AddSqlTable("transactions", t => t
                 .Sql("SELECT * FROM tbl_buchungen")
-                .AddColumn("amount", DataType.Decimal, sqlName: "betrag")
-                .AddColumn("purpose", DataType.String, sqlName: "zweck")
-                .AddColumn("bookedAt", DataType.DateTime, sqlName: "gebucht_am"));
+                .Column("amount", DataType.Decimal, sqlName: "betrag")
+                .Column("purpose", DataType.String, sqlName: "zweck")
+                .Column("bookedAt", DataType.DateTime, sqlName: "gebucht_am"));
 
         private static async Task<string> RunAsync(QueryEngine engine, string code)
         {
@@ -25,8 +25,8 @@ namespace MyKusto.Tests
                     .Load(_ => new TableData(
                         [new ColumnDefinition("purpose", DataType.String), new ColumnDefinition("label", DataType.String)],
                         [["Supermarkt", "Essen"]]).ToStream())
-                    .AddColumn("purpose", DataType.String)
-                    .AddColumn("label", DataType.String))
+                    .Column("purpose", DataType.String)
+                    .Column("label", DataType.String))
                 .AddFunction("half", f => f
                     .Description("Die Hälfte.")
                     .Parameter("value", DataType.Decimal)
@@ -89,7 +89,7 @@ namespace MyKusto.Tests
         public void TestRejectsIncompleteDefinitions()
         {
             Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddSqlTable("t", t => t.Sql("SELECT * FROM a")));
-            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddSqlTable("t", t => t.Sql("SELECT * FROM a").AddColumn("x", DataType.Long).AddColumn("x", DataType.Long)));
+            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddSqlTable("t", t => t.Sql("SELECT * FROM a").Column("x", DataType.Long).Column("x", DataType.Long)));
             Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddMemoryTable("t", t => t.Load(_ => null!)));
             Assert.Throws<ArgumentException>(() => Configure().AddFunction("f", f => f.Implementation(_ => 1L)));
             Assert.Throws<ArgumentException>(() => Configure().AddFunction("f", f => f.Returns(DataType.Long)));

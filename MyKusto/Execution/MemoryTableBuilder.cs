@@ -18,7 +18,7 @@ namespace MyKusto
             return this;
         }
 
-        public IMemoryTableColumns AddColumn(string columnName, ScalarType type)
+        public IMemoryTableColumns Column(string columnName, ScalarType type)
         {
             if (_columns.Any(c => c.Name == columnName))
                 throw new ArgumentException($"Column '{name}.{columnName}' is already defined", nameof(columnName));
