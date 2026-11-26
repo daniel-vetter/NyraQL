@@ -19,7 +19,7 @@ namespace MyKusto.Tests
             "sort", "asc", "desc", "take", "and", "or", "not", "contains", "startswith", "endswith", "(", ")", ",", ":", "=", "==", "!=",
             "=~", "!~", "<", "<=", ">", ">=", "+", "-", "*", "/", "%", "1", "2.5", "90d", "1.5h", "99999999999999999999", "9223372036854775807", "99999999999999999d", "0.000000000000000000000000001ms", "\"a\"", "'b'", "\"", "datetime(",
             "2026-01-01", "strlen(", "substring(", "ago(", "now()", "count()", "sum(", "value:", "text:", "start:", "render(", "dedupe()",
-            "in", "!in", "true", "false", "null", "iff(", "coalesce(", "round(", "tostring(", "tolong(", "isnull(", "replace(", "condition:",
+            "in", "true", "false", "null", "iff(", "coalesce(", "round(", "tostring(", "tolong(", "isnull(", "replace(", "condition:",
             "then:", "else:", "@minAmount", "@since", "@window", "@", "@nope", "top", "distinct", "count", "join", "left", "inner", "on",
             "categories", "category", "budget", "bin(", "size:", "startofmonth(", "getyear(", "// c\n", "\n", " ", "  ",
         ];

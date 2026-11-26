@@ -136,7 +136,7 @@ namespace MyKusto
                 BoolLiteralExpressionNode flag => _dialect.Bool(flag.Value),
                 NullLiteralExpressionNode => "NULL",
                 ParameterReferenceNode parameter => AddParameter(new QueryParameterPlaceholder(parameter.Name)),
-                InExpressionNode @in => $"({EmitExpression(@in.Left)} {(@in.IsNegated ? "NOT IN" : "IN")} ({string.Join(", ", @in.Values.Expressions.Select(EmitExpression))}))",
+                InExpressionNode @in => $"({EmitExpression(@in.Left)} IN ({string.Join(", ", @in.Values.Expressions.Select(EmitExpression))}))",
                 TimeSpanLiteralExpressionNode timeSpan => _dialect.Interval(Literals.ParseTimeSpan(timeSpan.Token.Text)),
                 DateTimeLiteralExpressionNode dateTime => _dialect.Timestamp(Literals.ParseDateTime(dateTime.Value.Text) ?? throw new NotSupportedException("Invalid date")),
                 NegateExpressionNode negate => $"(-{EmitExpression(negate.Operand)})",

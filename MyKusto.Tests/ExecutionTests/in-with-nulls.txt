@@ -1,4 +1,4 @@
-transactions | extend a = purpose in ("abo", "Supermarkt"), b = purpose !in ("abo"), c = amount in (9.99, null), d = amount !in (1200, null) | project purpose, amount, a, b, c, d
+transactions | extend a = purpose in ("abo", "Supermarkt"), b = not purpose in ("abo"), c = amount in (9.99, null), d = not amount in (1200, null) | project purpose, amount, a, b, c, d
 ---
 purpose | amount | a | b | c | d
 "Miete Januar" | 1200 | false | true | null | false

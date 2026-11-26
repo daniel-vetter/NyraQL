@@ -43,9 +43,8 @@ namespace MyKusto
             ["=~"] = "Gleich, ohne Beachtung der Groß-/Kleinschreibung.",
             ["!~"] = "Ungleich, ohne Beachtung der Groß-/Kleinschreibung.",
             ["in"] = "Der Wert ist einer der aufgelisteten Werte, z. B. `purpose in (\"Miete\", \"Strom\")`.",
-            ["!in"] = "Der Wert ist keiner der aufgelisteten Werte.",
         };
-        private static readonly string[] WordOperators = ["and", "or", "contains", "startswith", "endswith", "in", "!in"];
+        private static readonly string[] WordOperators = ["and", "or", "contains", "startswith", "endswith", "in"];
 
         private readonly LanguageModel _model;
         private readonly IReadOnlyList<Func<AnalysisContext, IEnumerable<Diagnostic>>> _analyzers;
@@ -375,7 +374,7 @@ namespace MyKusto
         }
 
         private IEnumerable<CompletionItem> Operators() =>
-            WordOperators.Select(o => Item(o, CompletionKind.Operator, "Operator", OperatorDocs[o], o is "in" or "!in" ? o + " (" : o + " "));
+            WordOperators.Select(o => Item(o, CompletionKind.Operator, "Operator", OperatorDocs[o], o == "in" ? o + " (" : o + " "));
 
         private IEnumerable<CompletionItem> ExpressionItems(AnalysisContext context, TokenNode previous, bool inAggregation)
         {

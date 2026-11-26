@@ -68,9 +68,9 @@ namespace MyKusto
                 if (value == null)
                     sawNull = true;
                 else if (Compare(left, value) == 0)
-                    return !@in.IsNegated;
+                    return true;
             }
-            return sawNull ? null : @in.IsNegated;
+            return sawNull ? null : false;
         }
 
         private async ValueTask<object?> EvaluateAndAsync(AndExpressionNode and, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyList<object?>? row, CancellationToken cancellationToken)

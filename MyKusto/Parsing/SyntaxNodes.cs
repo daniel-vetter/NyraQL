@@ -99,7 +99,6 @@ namespace MyKusto
         public TokenNode OpenParen { get; }
         public ExpressionListNode Values { get; }
         public TokenNode CloseParen { get; }
-        public bool IsNegated => OperatorToken.Text == "!in";
         public override IEnumerable<SyntaxNode> GetChildren() => [Left, OperatorToken, OpenParen, Values, CloseParen];
         public static new InExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionListNode.CreateMissing(), TokenNode.CreateMissing()) { Error = error };
     }

@@ -7,5 +7,4 @@ operator contains -> contains
 operator startswith -> startswith 
 operator endswith -> endswith 
 operator in -> in (
-operator !in -> !in (
 keyword by -> by 

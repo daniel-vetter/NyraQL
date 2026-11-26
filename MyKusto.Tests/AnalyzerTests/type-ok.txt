@@ -1,3 +1,3 @@
-transactions | where purpose in ("a", "b") and amount !in (1, 2.5) and isnull(purpose) == false and bookedAt > datetime(2026-01-01) | extend r = round(value: amount, digits: 1), s = tostring(amount), l = tolong(purpose), c = coalesce(value: amount, otherwise: 0)
+transactions | where purpose in ("a", "b") and not amount in (1, 2.5) and isnull(purpose) == false and bookedAt > datetime(2026-01-01) | extend r = round(value: amount, digits: 1), s = tostring(amount), l = tolong(purpose), c = coalesce(value: amount, otherwise: 0)
 ---
 (no diagnostics)

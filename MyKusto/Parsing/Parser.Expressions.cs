@@ -75,13 +75,7 @@ namespace MyKusto
 
         private bool TryParseInOperator([NotNullWhen(true)] out TokenNode? token)
         {
-            return TryParseKeyword("in", out token) || TryParseToken(() =>
-            {
-                if (_reader.Peek() != '!' || _reader.Peek(1) != 'i' || _reader.Peek(2) != 'n' || IsIdentifierPart(_reader.Peek(3)))
-                    return false;
-                _reader.Position += 3;
-                return true;
-            }, out token);
+            return TryParseKeyword("in", out token);
         }
 
         private InExpressionNode ParseInExpression(ExpressionNode left, TokenNode operatorToken)
