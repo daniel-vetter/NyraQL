@@ -1,0 +1,15 @@
+transactions | join left categories on purpose | summarize n = count() by category
+---
+[SQL]    Scan transactions
+           -> purpose: string
+[SQL]    Join left (Scan categories) on purpose == purpose
+           -> purpose: string, category: string
+[SQL]    Summarize n = count() by category = category
+           -> category: string, n: long
+
+WITH
+s0 AS (SELECT "zweck" AS "purpose" FROM "tbl_buchungen"),
+s1 AS (SELECT "zweck" AS "purpose", "kategorie" AS "category" FROM "kategorien"),
+s2 AS (SELECT l.*, r."category" AS "category" FROM s0 l LEFT JOIN s1 r ON l."purpose" = r."purpose"),
+s3 AS (SELECT "category" AS "category", count(*) AS "n" FROM s2 GROUP BY 1)
+SELECT * FROM s3

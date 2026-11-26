@@ -4,16 +4,20 @@ namespace MyKusto
     {
         private readonly LanguageModel _model;
         private readonly Func<FunctionDefinition, bool> _canTranslate;
+        private readonly Func<ExpressionNode, bool> _canTranslateExpression;
 
-        private QuerySplitter(LanguageModel model, Func<FunctionDefinition, bool> canTranslate)
+        private QuerySplitter(LanguageModel model, Func<FunctionDefinition, bool> canTranslate, Func<ExpressionNode, bool>? canTranslateExpression)
         {
             _model = model;
             _canTranslate = canTranslate;
+            _canTranslateExpression = canTranslateExpression ?? (_ => true);
         }
 
-        public static SplitPlan Split(QueryPlan plan, Func<FunctionDefinition, bool> canTranslate)
+        public static SplitPlan Split(QueryPlan plan, SqlDialect dialect) => Split(plan, dialect.CanTranslate, dialect.CanTranslate);
+
+        public static SplitPlan Split(QueryPlan plan, Func<FunctionDefinition, bool> canTranslate, Func<ExpressionNode, bool>? canTranslateExpression = null)
         {
-            var splitter = new QuerySplitter(plan.Model, canTranslate);
+            var splitter = new QuerySplitter(plan.Model, canTranslate, canTranslateExpression);
             var stages = new List<PlanStage>();
             foreach (var stage in plan.Stages)
                 stages.AddRange(splitter.Decompose(stage, stages.LastOrDefault()?.Columns, !stages.All(splitter.IsTranslatable)));
@@ -61,6 +65,7 @@ namespace MyKusto
         private bool IsTranslatable(SyntaxNode node) => node switch
         {
             PipeExpressionNode => false,
+            ExpressionNode expression when !_canTranslateExpression(expression) => false,
             FunctionCallExpressionNode call when _model.FindFunction(call.Name.Text) is not { } function || !_canTranslate(function) => false,
             _ => node.GetChildren().All(IsTranslatable),
         };

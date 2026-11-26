@@ -1,0 +1,11 @@
+transactions | summarize total = sum(value: amount) by week = startofweek(bookedAt), day = bin(value: bookedAt, size: 1d), b = bin(value: amount, size: 100)
+---
+[SQL]    Scan transactions
+           -> amount: decimal, bookedAt: datetime
+[SQL]    Summarize total = sum(value: amount) by week = startofweek(bookedAt), day = bin(value: bookedAt, size: 1d), b = bin(value: amount, size: 100)
+           -> week: datetime, day: datetime, b: decimal, total: decimal
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT datetime("bookedAt", 'start of day', '-6 days', 'weekday 1') AS "week", datetime((CAST(unixepoch("bookedAt") * 1.0 / (86400) AS INTEGER) - ((unixepoch("bookedAt") * 1.0 / (86400)) < CAST(unixepoch("bookedAt") * 1.0 / (86400) AS INTEGER))) * (86400), 'unixepoch') AS "day", ((CAST(("amount") * 1.0 / (100) AS INTEGER) - ((("amount") * 1.0 / (100)) < CAST(("amount") * 1.0 / (100) AS INTEGER))) * (100)) AS "b", sum("amount") AS "total" FROM s0 GROUP BY 1, 2, 3)
+SELECT * FROM s1

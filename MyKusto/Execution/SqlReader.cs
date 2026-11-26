@@ -13,10 +13,12 @@ namespace MyKusto
         {
             await using var command = connection.CreateCommand();
             command.CommandText = query.Sql;
-            foreach (var value in query.Parameters)
+            for (var i = 0; i < query.Parameters.Count; i++)
             {
                 var parameter = command.CreateParameter();
-                parameter.Value = value ?? DBNull.Value;
+                parameter.Value = query.Parameters[i] ?? DBNull.Value;
+                if (query.ParameterNames != null)
+                    parameter.ParameterName = query.ParameterNames[i];
                 command.Parameters.Add(parameter);
             }
 
@@ -40,10 +42,12 @@ namespace MyKusto
             {
                 ScalarType.Long => Convert.ToInt64(value, CultureInfo.InvariantCulture),
                 ScalarType.Real => Convert.ToDouble(value, CultureInfo.InvariantCulture),
+                ScalarType.Decimal when value is double number => decimal.Parse(number.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture),
                 ScalarType.Decimal => Convert.ToDecimal(value, CultureInfo.InvariantCulture),
                 ScalarType.Bool => Convert.ToBoolean(value, CultureInfo.InvariantCulture),
                 ScalarType.String => Convert.ToString(value, CultureInfo.InvariantCulture),
                 ScalarType.DateTime => Convert.ToDateTime(value, CultureInfo.InvariantCulture),
+                ScalarType.TimeSpan when value is not TimeSpan => TimeSpan.FromSeconds(Convert.ToDouble(value, CultureInfo.InvariantCulture)),
                 _ => value,
             };
         }

@@ -1,0 +1,10 @@
+transactions | where isnotnull(purpose) | extend a = substring(text: purpose, start: -2, length: 4), b = substring(text: purpose, start: -1), d = bin(value: -amount, size: 100), e = -7 % 3, f = -7.5 % 2, g = amount % 7, h = bin(value: 7, size: -2), c = purpose endswith "" | project purpose, a, b, c, d, e, f, g, h
+---
+purpose | a | b | c | d | e | f | g | h
+"Miete Januar" | "Mi" | "Miete Januar" | true | -1200 | -1 | -1.5 | 3 | 8
+"Supermarkt" | "Su" | "Supermarkt" | true | -100 | -1 | -1.5 | 5.9 | 8
+"Versicherung 👍" | "Ve" | "Versicherung 👍" | true | -300 | -1 | -1.5 | 5 | 8
+"abo" | "ab" | "abo" | true | -100 | -1 | -1.5 | 2.99 | 8
+"Miete Februar" | "Mi" | "Miete Februar" | true | -1200 | -1 | -1.5 | 3 | 8
+"Unbekannt" | "Un" | "Unbekannt" | true | null | -1 | -1.5 | null | 8
+"Miete Januar" | "Mi" | "Miete Januar" | true | -1200 | -1 | -1.5 | 3 | 8

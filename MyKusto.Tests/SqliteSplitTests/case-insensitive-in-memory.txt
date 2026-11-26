@@ -1,0 +1,15 @@
+transactions | where amount > 10 and purpose contains "miete" | project purpose, amount
+---
+[SQL]    Scan transactions
+           -> amount: decimal, purpose: string
+[SQL]    Filter amount > 10
+           -> amount: decimal, purpose: string
+[Memory] Filter purpose contains "miete"
+           -> amount: decimal, purpose: string
+[Memory] Project purpose = purpose, amount = amount
+           -> purpose: string, amount: decimal
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose" FROM "tbl_buchungen"),
+s1 AS (SELECT * FROM s0 WHERE ("amount" > 10))
+SELECT * FROM s1

@@ -6,13 +6,15 @@ namespace MyKusto
     {
         private readonly LanguageModel _model;
         private readonly SqlMapping _mapping;
+        private readonly SqlDialect _dialect;
         private readonly IReadOnlyList<Func<AnalysisContext, IEnumerable<Diagnostic>>> _analyzers;
 
-        public QueryEngine(LanguageModel model, SqlMapping mapping, IEnumerable<Func<AnalysisContext, IEnumerable<Diagnostic>>>? analyzers = null)
+        public QueryEngine(LanguageModel model, SqlMapping mapping, IEnumerable<Func<AnalysisContext, IEnumerable<Diagnostic>>>? analyzers = null, SqlDialect? dialect = null)
         {
             _model = model;
             _mapping = mapping;
             _analyzers = analyzers?.ToList() ?? [];
+            _dialect = dialect ?? SqlDialect.Postgres;
         }
 
         public PreparedQuery Prepare(string code)
@@ -25,8 +27,8 @@ namespace MyKusto
 
             try
             {
-                var plan = QuerySplitter.Split(QueryPlanner.Build(context), PostgresEmitter.CanTranslate);
-                var sql = PostgresEmitter.Emit(plan.SqlPlan, _mapping);
+                var plan = QuerySplitter.Split(QueryPlanner.Build(context), _dialect);
+                var sql = _dialect.Emit(plan.SqlPlan, _mapping);
                 return new PreparedQuery(context, diagnostics, plan, sql, null);
             }
             catch (NotSupportedException e)
@@ -51,8 +53,8 @@ namespace MyKusto
             return await InMemoryExecutor.ExecuteAsync(_model, plan.InMemoryStages, data, cancellationToken: cancellationToken, parameters: values,
                 subquery: (subplan, token) =>
                 {
-                    var split = QuerySplitter.Split(subplan, PostgresEmitter.CanTranslate);
-                    return RunAsync(split, PostgresEmitter.Emit(split.SqlPlan, _mapping), connection, values, token);
+                    var split = QuerySplitter.Split(subplan, _dialect);
+                    return RunAsync(split, _dialect.Emit(split.SqlPlan, _mapping), connection, values, token);
                 });
         }
 

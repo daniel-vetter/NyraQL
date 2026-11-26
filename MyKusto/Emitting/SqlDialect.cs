@@ -1,0 +1,23 @@
+namespace MyKusto
+{
+    public abstract class SqlDialect
+    {
+        public static readonly SqlDialect Postgres = new PostgresDialect();
+        public static readonly SqlDialect Sqlite = new SqliteDialect();
+
+        public abstract string Name { get; }
+        public abstract IReadOnlyDictionary<FunctionDefinition, Func<SqlCall, string>> Functions { get; }
+        public abstract string Collate { get; }
+        public bool CanTranslate(FunctionDefinition function) => Functions.ContainsKey(function);
+        public virtual bool CanTranslate(ExpressionNode expression) => true;
+        public abstract string ParameterReference(int number);
+        public virtual string? ParameterName(int number) => null;
+        public virtual object? ConvertValue(object? value) => value;
+        public abstract string Bool(bool value);
+        public abstract string Interval(TimeSpan value);
+        public abstract string Timestamp(DateTime value);
+        public abstract string Binary(BinaryExpressionNode binary, string left, string right, ScalarType leftType, ScalarType rightType);
+        public SqlQuery Emit(QueryPlan plan, SqlMapping mapping) => SqlEmitter.Emit(this, plan, mapping);
+        public SqlQuery Emit(AnalysisContext context, SqlMapping mapping) => Emit(QueryPlanner.Build(context), mapping);
+    }
+}
