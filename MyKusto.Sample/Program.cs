@@ -25,8 +25,10 @@ var code = args.Length > 0 ? string.Join(' ', args) : """
     | sort by total desc
     """;
 
-AnsiConsole.Write(new Panel(Markup.Escape(code)).Header("Skript"));
-AnsiConsole.Write(new Panel(Markup.Escape(engine.Prepare(code).Sql?.Sql ?? "(kein SQL)")).Header("SQL"));
+AnsiConsole.WriteLine(code);
+AnsiConsole.WriteLine();
+AnsiConsole.MarkupLine($"[grey]{Markup.Escape(engine.Prepare(code).Sql?.Sql ?? "(kein SQL)")}[/]");
+AnsiConsole.WriteLine();
 
 var result = await engine.RunAsync(code, connection, context: new Dictionary<string, object?> { ["tenant"] = 1L });
 if (!result.IsSuccess)
