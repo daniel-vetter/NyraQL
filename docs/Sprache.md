@@ -513,6 +513,9 @@ Wer KQL kennt, sollte vor allem diese Unterschiede beachten:
 - **`==`, `!=` und `in` sind nullsicher**, anders als in SQL: `x == null` prüft auf leer, und
   `x != "a"` trifft auch leere Werte.
 - **`sort` sortiert standardmäßig aufsteigend.** `top` sortiert weiterhin absteigend.
+- **Berechnete Gruppierungen brauchen einen Namen**: `by day = bin(value: bookedAt, size: 1d)` statt
+  `by bin(bookedAt, 1d)`. Kusto erfindet hier einen Namen, wir nicht. Eine einfache Spalte wie
+  `by purpose` behält ihren Namen.
 - `contains`, `startswith` und `endswith` ignorieren die Groß-/Kleinschreibung. Varianten mit `_cs` gibt es nicht.
 - `let` kennt nur Werte und Abfragen, keine selbst definierten Funktionen.
 - `x in (...)` mit Teilabfrage verlangt genau eine Spalte.
