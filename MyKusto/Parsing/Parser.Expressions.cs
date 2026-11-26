@@ -6,24 +6,43 @@ namespace MyKusto
     {
         private delegate BinaryExpressionNode BinaryFactory(ExpressionNode left, TokenNode operatorToken, ExpressionNode right);
 
+        private const int NotPrecedence = 3;
+        private const int ComparisonPrecedence = 4;
+        private const int AdditivePrecedence = 5;
+        private const int MultiplicativePrecedence = 6;
+
         private static readonly (string Text, int Precedence, BinaryFactory Create)[] BinaryOperators =
         [
-            ("*", 3, (l, op, r) => new MultiplyExpressionNode(l, op, r)),
-            ("/", 3, (l, op, r) => new DivideExpressionNode(l, op, r)),
-            ("+", 2, (l, op, r) => new AddExpressionNode(l, op, r)),
-            ("-", 2, (l, op, r) => new SubtractExpressionNode(l, op, r)),
-            ("==", 1, (l, op, r) => new EqualsExpressionNode(l, op, r)),
-            ("!=", 1, (l, op, r) => new NotEqualsExpressionNode(l, op, r)),
-            ("<=", 1, (l, op, r) => new LessThanOrEqualExpressionNode(l, op, r)),
-            (">=", 1, (l, op, r) => new GreaterThanOrEqualExpressionNode(l, op, r)),
-            ("<", 1, (l, op, r) => new LessThanExpressionNode(l, op, r)),
-            (">", 1, (l, op, r) => new GreaterThanExpressionNode(l, op, r)),
+            ("*", MultiplicativePrecedence, (l, op, r) => new MultiplyExpressionNode(l, op, r)),
+            ("/", MultiplicativePrecedence, (l, op, r) => new DivideExpressionNode(l, op, r)),
+            ("%", MultiplicativePrecedence, (l, op, r) => new ModuloExpressionNode(l, op, r)),
+            ("+", AdditivePrecedence, (l, op, r) => new AddExpressionNode(l, op, r)),
+            ("-", AdditivePrecedence, (l, op, r) => new SubtractExpressionNode(l, op, r)),
+            ("==", ComparisonPrecedence, (l, op, r) => new EqualsExpressionNode(l, op, r)),
+            ("!=", ComparisonPrecedence, (l, op, r) => new NotEqualsExpressionNode(l, op, r)),
+            ("=~", ComparisonPrecedence, (l, op, r) => new CaseInsensitiveEqualsExpressionNode(l, op, r)),
+            ("!~", ComparisonPrecedence, (l, op, r) => new CaseInsensitiveNotEqualsExpressionNode(l, op, r)),
+            ("<=", ComparisonPrecedence, (l, op, r) => new LessThanOrEqualExpressionNode(l, op, r)),
+            (">=", ComparisonPrecedence, (l, op, r) => new GreaterThanOrEqualExpressionNode(l, op, r)),
+            ("<", ComparisonPrecedence, (l, op, r) => new LessThanExpressionNode(l, op, r)),
+            (">", ComparisonPrecedence, (l, op, r) => new GreaterThanExpressionNode(l, op, r)),
+            ("contains", ComparisonPrecedence, (l, op, r) => new ContainsExpressionNode(l, op, r)),
+            ("startswith", ComparisonPrecedence, (l, op, r) => new StartsWithExpressionNode(l, op, r)),
+            ("endswith", ComparisonPrecedence, (l, op, r) => new EndsWithExpressionNode(l, op, r)),
         ];
 
         private bool TryParseExpression([NotNullWhen(true)] out ExpressionNode? expression, int parentPrecedence = 0)
         {
-            if (!TryParsePrimaryExpression(out expression))
+            if (TryParseKeyword("not", out var notKeyword))
+            {
+                if (!TryParseExpression(out var operand, NotPrecedence))
+                    operand = ExpressionNode.CreateMissing("Expression expected after 'not'");
+                expression = new NotExpressionNode(notKeyword, operand);
+            }
+            else if (!TryParsePrimaryExpression(out expression))
+            {
                 return false;
+            }
 
             while (TryParseBinaryOperator(parentPrecedence, out var op, out var operatorToken))
             {
@@ -39,7 +58,7 @@ namespace MyKusto
         {
             foreach (var candidate in BinaryOperators)
             {
-                if (candidate.Precedence > parentPrecedence && TryParseToken(candidate.Text, out token))
+                if (candidate.Precedence > parentPrecedence && TryParseOperatorToken(candidate.Text, out token))
                 {
                     op = candidate;
                     return true;
@@ -49,6 +68,11 @@ namespace MyKusto
             op = default;
             token = null;
             return false;
+        }
+
+        private bool TryParseOperatorToken(string text, [NotNullWhen(true)] out TokenNode? token)
+        {
+            return IsIdentifierStart(text[0]) ? TryParseKeyword(text, out token) : TryParseToken(text, out token);
         }
 
         private bool TryParsePrimaryExpression([NotNullWhen(true)] out ExpressionNode? expression)

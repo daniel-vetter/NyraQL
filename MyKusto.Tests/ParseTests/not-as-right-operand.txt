@@ -1,0 +1,7 @@
+a == not b
+---
+(DocumentNode
+  (EqualsExpressionNode
+    (NameReferenceNode "a") "=="
+    (NotExpressionNode "not"
+      (NameReferenceNode "b"))) "")

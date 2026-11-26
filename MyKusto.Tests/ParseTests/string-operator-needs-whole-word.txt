@@ -1,0 +1,4 @@
+a containsx "b"
+---
+(DocumentNode
+  (NameReferenceNode "a") "containsx" !"Unexpected token" "\"b\"" !"Unexpected token" "")

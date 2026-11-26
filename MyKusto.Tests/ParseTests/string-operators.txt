@@ -1,0 +1,19 @@
+T | where name contains "al" | where name startswith "H" | where name endswith "o"
+---
+(DocumentNode
+  (PipeExpressionNode
+    (PipeExpressionNode
+      (PipeExpressionNode
+        (NameReferenceNode "T") "|"
+        (WhereOperatorNode "where"
+          (ContainsExpressionNode
+            (NameReferenceNode "name") "contains"
+            (StringLiteralExpressionNode "\"al\"")))) "|"
+      (WhereOperatorNode "where"
+        (StartsWithExpressionNode
+          (NameReferenceNode "name") "startswith"
+          (StringLiteralExpressionNode "\"H\"")))) "|"
+    (WhereOperatorNode "where"
+      (EndsWithExpressionNode
+        (NameReferenceNode "name") "endswith"
+        (StringLiteralExpressionNode "\"o\"")))) "")

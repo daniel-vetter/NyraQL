@@ -1,0 +1,8 @@
+a + "x" contains b
+---
+(DocumentNode
+  (ContainsExpressionNode
+    (AddExpressionNode
+      (NameReferenceNode "a") "+"
+      (StringLiteralExpressionNode "\"x\"")) "contains"
+    (NameReferenceNode "b")) "")

@@ -1,0 +1,14 @@
+T | where name =~ "hallo" | where city !~ "berlin"
+---
+(DocumentNode
+  (PipeExpressionNode
+    (PipeExpressionNode
+      (NameReferenceNode "T") "|"
+      (WhereOperatorNode "where"
+        (CaseInsensitiveEqualsExpressionNode
+          (NameReferenceNode "name") "=~"
+          (StringLiteralExpressionNode "\"hallo\"")))) "|"
+    (WhereOperatorNode "where"
+      (CaseInsensitiveNotEqualsExpressionNode
+        (NameReferenceNode "city") "!~"
+        (StringLiteralExpressionNode "\"berlin\"")))) "")

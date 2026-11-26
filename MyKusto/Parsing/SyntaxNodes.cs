@@ -130,6 +130,11 @@ namespace MyKusto
         public static new DivideExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
     }
 
+    public sealed class ModuloExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
+    {
+        public static new ModuloExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
     public sealed class EqualsExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
     {
         public static new EqualsExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
@@ -158,6 +163,45 @@ namespace MyKusto
     public sealed class GreaterThanOrEqualExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
     {
         public static new GreaterThanOrEqualExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class CaseInsensitiveEqualsExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
+    {
+        public static new CaseInsensitiveEqualsExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class CaseInsensitiveNotEqualsExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
+    {
+        public static new CaseInsensitiveNotEqualsExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class ContainsExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
+    {
+        public static new ContainsExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class StartsWithExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
+    {
+        public static new StartsWithExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class EndsWithExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
+    {
+        public static new EndsWithExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class NotExpressionNode : ExpressionNode
+    {
+        public NotExpressionNode(TokenNode notKeyword, ExpressionNode operand)
+        {
+            NotKeyword = notKeyword;
+            Operand = operand;
+        }
+
+        public TokenNode NotKeyword { get; }
+        public ExpressionNode Operand { get; }
+        public override IEnumerable<SyntaxNode> GetChildren() => [NotKeyword, Operand];
+        public static new NotExpressionNode CreateMissing(string? error = null) => new(TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
     }
 
     public sealed class PipeExpressionNode : ExpressionNode

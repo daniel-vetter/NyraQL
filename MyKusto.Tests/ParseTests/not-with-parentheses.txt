@@ -1,0 +1,10 @@
+not(a > 1) == b
+---
+(DocumentNode
+  (NotExpressionNode "not"
+    (EqualsExpressionNode
+      (ParenthesizedExpressionNode "("
+        (GreaterThanExpressionNode
+          (NameReferenceNode "a") ">"
+          (NumberLiteralExpressionNode "1")) ")") "=="
+      (NameReferenceNode "b"))) "")

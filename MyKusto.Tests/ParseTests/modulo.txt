@@ -1,0 +1,10 @@
+a + b % 2 * 3
+---
+(DocumentNode
+  (AddExpressionNode
+    (NameReferenceNode "a") "+"
+    (MultiplyExpressionNode
+      (ModuloExpressionNode
+        (NameReferenceNode "b") "%"
+        (NumberLiteralExpressionNode "2")) "*"
+      (NumberLiteralExpressionNode "3"))) "")

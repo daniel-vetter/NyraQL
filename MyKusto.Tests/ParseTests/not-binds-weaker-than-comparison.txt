@@ -1,0 +1,10 @@
+T | where not name contains "x"
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (WhereOperatorNode "where"
+      (NotExpressionNode "not"
+        (ContainsExpressionNode
+          (NameReferenceNode "name") "contains"
+          (StringLiteralExpressionNode "\"x\""))))) "")

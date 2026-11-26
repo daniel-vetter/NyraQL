@@ -1,0 +1,8 @@
+T | where not
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (WhereOperatorNode "where"
+      (NotExpressionNode "not"
+        (MissingExpressionNode !"Expression expected after 'not'")))) "")
