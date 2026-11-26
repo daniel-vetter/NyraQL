@@ -18,7 +18,7 @@ var engine = QueryEngine.Create(SqlDialect.Detect(connection))
         .Sql("({value} / 1.19)"))
     .Build();
 
-var code = args.Length > 0 ? string.Join(' ', args) : """
+var code = """
     transactions
     | where bookedAt >= datetime(2026-01-01)
     | summarize total = sum(value: net(amount)), n = count() by purpose
