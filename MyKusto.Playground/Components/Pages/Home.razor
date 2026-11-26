@@ -1,0 +1,51 @@
+﻿@page "/"
+@rendermode InteractiveServer
+@using MyKusto
+
+<PageTitle>MyKusto Playground</PageTitle>
+
+<div class="playground">
+    <section class="pane">
+        <header>Code</header>
+        <textarea spellcheck="false" @bind="Code" @bind:event="oninput"></textarea>
+    </section>
+    <section class="pane">
+        <header>
+            Baum
+            <span class="status @(RoundtripOk ? "ok" : "fail")">@(RoundtripOk ? "Roundtrip OK" : "Roundtrip FEHLER")</span>
+            <span class="status @(ErrorCount == 0 ? "ok" : "fail")">@ErrorCount Fehler</span>
+        </header>
+        <pre>@Tree</pre>
+    </section>
+</div>
+
+@code {
+    private string _code = "(a + b) * \"Hallo\" // Kommentar";
+
+    private string Code
+    {
+        get => _code;
+        set
+        {
+            _code = value;
+            Update();
+        }
+    }
+
+    private string Tree { get; set; } = "";
+    private bool RoundtripOk { get; set; }
+    private int ErrorCount { get; set; }
+
+    protected override void OnInitialized() => Update();
+
+    private void Update()
+    {
+        var document = Parser.Parse(_code);
+        Tree = TreeWriter.Write(document);
+        RoundtripOk = CodeWriter.Write(document) == _code;
+        ErrorCount = CountErrors(document);
+    }
+
+    private static int CountErrors(SyntaxNode node) =>
+        (node.Error != null ? 1 : 0) + node.GetChildren().Sum(CountErrors);
+}

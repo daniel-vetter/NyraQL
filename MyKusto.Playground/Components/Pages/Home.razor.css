@@ -1,0 +1,63 @@
+.playground {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1rem;
+    height: 100vh;
+    padding: 1rem;
+    box-sizing: border-box;
+    font-family: system-ui, sans-serif;
+}
+
+.pane {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.status {
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+}
+
+.status.ok {
+    background: #e3f5e8;
+    color: #1b6b34;
+}
+
+.status.fail {
+    background: #fde7e7;
+    color: #a11b1b;
+}
+
+textarea,
+pre {
+    flex: 1;
+    margin: 0;
+    padding: 0.75rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow: auto;
+    box-sizing: border-box;
+}
+
+textarea {
+    resize: none;
+    tab-size: 4;
+}
+
+pre {
+    background: #f7f7f7;
+}
