@@ -12,7 +12,11 @@ namespace MyKusto.Tests
         [Fact]
         public void TestFunctionMustNotRedefineBuiltin()
         {
-            var function = new FunctionDefinition("strlen", [], DataType.Long);
+            var function = new FunctionDefinition
+            {
+                Name = "strlen",
+                ReturnType = DataType.Long,
+            };
             Assert.Throws<ArgumentException>(() => new LanguageModel([], [function]));
         }
 

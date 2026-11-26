@@ -2,14 +2,24 @@ namespace MyKusto.Tests
 {
     public class FunctionTranslationTests
     {
-        private static readonly FunctionDefinition Half = new("half", [new ParameterDefinition("value", DataType.Decimal)], DataType.Decimal,
-            Implementation: FunctionImplementation.Sync(i => i.Get<decimal?>("value") / 2));
+        private static readonly FunctionDefinition Half = new()
+        {
+            Name = "half",
+            Parameters = [new ParameterDefinition("value", DataType.Decimal)],
+            ReturnType = DataType.Decimal,
+            Implementation = FunctionImplementation.Sync(i => i.Get<decimal?>("value") / 2),
+        };
 
-        private static readonly FunctionDefinition Shout = new("shout",
-        [
-            new ParameterDefinition("text", DataType.String),
-            new ParameterDefinition("suffix", DataType.String, IsRequired: false),
-        ], DataType.String, Implementation: FunctionImplementation.Sync(i => i.Get<string>("text") + (i.Get<string>("suffix") ?? "!")));
+        private static readonly FunctionDefinition Shout = new()
+        {
+            Name = "shout",
+            Parameters = [
+                new ParameterDefinition("text", DataType.String),
+                new ParameterDefinition("suffix", DataType.String, IsRequired: false),
+            ],
+            ReturnType = DataType.String,
+            Implementation = FunctionImplementation.Sync(i => i.Get<string>("text") + (i.Get<string>("suffix") ?? "!")),
+        };
 
         private static QueryEngineBuilder Configure() => QueryEngine.Create(SqlDialect.Sqlite)
             .AddTable("transactions", TestModel.Transactions.Columns, SqlTableSource.Table("tbl_buchungen",

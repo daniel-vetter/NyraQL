@@ -3,10 +3,13 @@ using MyKusto.Sample;
 
 await using var connection = await SampleDatabase.CreateAsync();
 
-var net = new FunctionDefinition("net", [new ParameterDefinition("value", DataType.Decimal)], DataType.Decimal,
-    Description: "Betrag ohne 19 % Umsatzsteuer.",
-    Implementation: FunctionImplementation.Sync(i => i.Get<decimal?>("value") / 1.19m))
+var net = new FunctionDefinition
 {
+    Name = "net",
+    Parameters = [new ParameterDefinition("value", DataType.Decimal)],
+    ReturnType = DataType.Decimal,
+    Description = "Betrag ohne 19 % Umsatzsteuer.",
+    Implementation = FunctionImplementation.Sync(i => i.Get<decimal?>("value") / 1.19m),
     Sql = "({value} / 1.19)",
 };
 

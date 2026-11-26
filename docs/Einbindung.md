@@ -75,20 +75,30 @@ Dann kann der Teil der Abfrage, in dem sie vorkommt, in der Datenbank laufen. Oh
 Speicher.
 
 ```csharp
-var isSuspicious = new FunctionDefinition("isSuspicious", [new ParameterDefinition("text", DataType.String)], DataType.Bool,
-    Implementation: FunctionImplementation.Sync(i => Suspicious.IsMatch(i.Get<string>("text") ?? "")))
+var isSuspicious = new FunctionDefinition
 {
+    Name = "isSuspicious",
+    Parameters = [new ParameterDefinition("text", DataType.String)],
+    ReturnType = DataType.Bool,
+    Description = "Prüft, ob ein Verwendungszweck verdächtig aussieht.",
+    Implementation = FunctionImplementation.Sync(i => Suspicious.IsMatch(i.Get<string>("text") ?? "")),
     Sql = "({text} ~* 'casino|lotto|wette')",
 };
 
-var shout = new FunctionDefinition("shout", …)
+var shout = new FunctionDefinition
 {
+    Name = "shout",
+    Parameters = [new ParameterDefinition("text", DataType.String), new ParameterDefinition("suffix", DataType.String, IsRequired: false)],
+    ReturnType = DataType.String,
+    Implementation = FunctionImplementation.Sync(i => i.Get<string>("text") + (i.Get<string>("suffix") ?? "!")),
     Sql = SqlTranslation.Code(c => $"({c["text"]} || {c.Or("suffix", "'!'")})"),
 };
 
 builder.AddFunction(isSuspicious).AddFunction(shout).AddFunction(renderBarChart);
 ```
 
+- Pflicht ist nur `Name`. Dazu kommt entweder ein fester `ReturnType` oder `ReturnTypeOf`, das den Typ aus
+  den Argumenten bestimmt, etwa `c => c.InputType` für Funktionen, die ihre Eingabetabelle durchreichen.
 - `Sql` gilt für die Datenbank, mit der die Engine arbeitet. Wer mehrere Dialekte bedient, setzt es pro
   Engine mit `with { Sql = … }`.
 - In einer Vorlage stehen `{name}` für die bereits übersetzten Argumente. Unbekannte Namen und optionale

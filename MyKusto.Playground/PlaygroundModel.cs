@@ -24,19 +24,36 @@ namespace MyKusto.Playground
         ]);
         private static readonly FunctionDefinition[] Functions =
         [
-                new FunctionDefinition("renderBarChart",
-                [
-                    new ParameterDefinition("title", DataType.String, IsRequired: false, Description: "Überschrift über dem Diagramm."),
-                ], DataType.Opaque("Chart"), HasTableInput: true, Description: "Zeigt das Ergebnis der Query als Balkendiagramm an: die erste Text- oder Datumsspalte als Beschriftung, die erste Zahlenspalte als Balkenlänge.", Implementation: RenderBarChartAsync)
+                new FunctionDefinition
                 {
+                    Name = "renderBarChart",
+                    Parameters = [
+                        new ParameterDefinition("title", DataType.String, IsRequired: false, Description: "Überschrift über dem Diagramm."),
+                    ],
+                    ReturnType = DataType.Opaque("Chart"),
+                    HasTableInput = true,
+                    Description = "Zeigt das Ergebnis der Query als Balkendiagramm an: die erste Text- oder Datumsspalte als Beschriftung, die erste Zahlenspalte als Balkenlänge.",
+                    Implementation = RenderBarChartAsync,
                     Validate = ValidateBarChart,
                 },
-                new FunctionDefinition("isSuspicious",
-                [
-                    new ParameterDefinition("text", DataType.String, Description: "Der Verwendungszweck, der geprüft wird."),
-                ], DataType.Bool, Description: "Prüft asynchron (simulierter Dienstaufruf), ob ein Verwendungszweck verdächtig aussieht.", Implementation: IsSuspiciousAsync),
-                new FunctionDefinition("dedupe", [], c => c.InputType, HasTableInput: true, Description: "Entfernt doppelte Zeilen.",
-                    Implementation: FunctionImplementation.Sync(i => i.Table with { Rows = i.Table.Rows.DistinctBy(r => string.Join("\u0001", r)) })),
+                new FunctionDefinition
+                {
+                    Name = "isSuspicious",
+                    Parameters = [
+                        new ParameterDefinition("text", DataType.String, Description: "Der Verwendungszweck, der geprüft wird."),
+                    ],
+                    ReturnType = DataType.Bool,
+                    Description = "Prüft asynchron (simulierter Dienstaufruf), ob ein Verwendungszweck verdächtig aussieht.",
+                    Implementation = IsSuspiciousAsync,
+                },
+                new FunctionDefinition
+                {
+                    Name = "dedupe",
+                    ReturnTypeOf = c => c.InputType,
+                    HasTableInput = true,
+                    Description = "Entfernt doppelte Zeilen.",
+                    Implementation = FunctionImplementation.Sync(i => i.Table with { Rows = i.Table.Rows.DistinctBy(r => string.Join("\u0001", r)) }),
+                },
         ];
         public static readonly IReadOnlyDictionary<string, object?> ParameterValues = new Dictionary<string, object?>
         {

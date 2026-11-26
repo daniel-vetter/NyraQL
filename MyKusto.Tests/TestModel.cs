@@ -23,56 +23,93 @@ namespace MyKusto.Tests
             tables: [Transactions, Users, Categories],
             functions:
             [
-                new FunctionDefinition("render", [new ParameterDefinition("title", DataType.String, IsRequired: false)], DataType.Opaque("Chart"), HasTableInput: true,
-                    Implementation: async i =>
+                new FunctionDefinition
+                {
+                    Name = "render",
+                    Parameters = [new ParameterDefinition("title", DataType.String, IsRequired: false)],
+                    ReturnType = DataType.Opaque("Chart"),
+                    HasTableInput = true,
+                    Implementation = async i =>
                     {
                         var data = await i.Table.ToTableDataAsync(i.CancellationToken);
                         return $"Chart '{i.Get<string>("title")}' with {data.Rows.Count} rows";
-                    })
-                {
+                    },
                     Validate = c => c.InputColumns is { } columns && !columns.Any(column => column.Type is LongType or RealType or DecimalType) ? "render needs a numeric column" : null,
                 },
-                new FunctionDefinition("dedupe", [], c => c.InputType, HasTableInput: true,
-                    Implementation: FunctionImplementation.Sync(i => i.Table with { Rows = i.Table.Rows.DistinctBy(r => string.Join("\u0001", r)) })),
-                new FunctionDefinition("kpi",
-                [
-                    new ParameterDefinition("value", DataType.AnyTable, Description: "Die Kennzahl, eine Zeile mit einer Spalte."),
-                    new ParameterDefinition("title", DataType.String, Description: "Überschrift der Kachel."),
-                    new ParameterDefinition("subtitle", DataType.String, IsRequired: false, Description: "Zeile unter dem Wert."),
-                    new ParameterDefinition("negative", DataType.String, IsRequired: false, Description: "Farbe für Werte unter 0."),
-                    new ParameterDefinition("positive", DataType.String, IsRequired: false, Description: "Farbe für Werte über 0."),
-                ], Kpi, Description: "Eine Kachel mit einer Kennzahl.",
-                    Implementation: FunctionImplementation.Sync(i => KpiTile.Create(
-                        i.Get<TableData>("value")!, i.Get<string>("title")!, i.Get<string>("subtitle"), i.Get<string>("negative"), i.Get<string>("positive"))))
+                new FunctionDefinition
                 {
+                    Name = "dedupe",
+                    ReturnTypeOf = c => c.InputType,
+                    HasTableInput = true,
+                    Implementation = FunctionImplementation.Sync(i => i.Table with { Rows = i.Table.Rows.DistinctBy(r => string.Join("\u0001", r)) }),
+                },
+                new FunctionDefinition
+                {
+                    Name = "kpi",
+                    Parameters = [
+                        new ParameterDefinition("value", DataType.AnyTable, Description: "Die Kennzahl, eine Zeile mit einer Spalte."),
+                        new ParameterDefinition("title", DataType.String, Description: "Überschrift der Kachel."),
+                        new ParameterDefinition("subtitle", DataType.String, IsRequired: false, Description: "Zeile unter dem Wert."),
+                        new ParameterDefinition("negative", DataType.String, IsRequired: false, Description: "Farbe für Werte unter 0."),
+                        new ParameterDefinition("positive", DataType.String, IsRequired: false, Description: "Farbe für Werte über 0."),
+                    ],
+                    ReturnType = Kpi,
+                    Description = "Eine Kachel mit einer Kennzahl.",
+                    Implementation = FunctionImplementation.Sync(i => KpiTile.Create(
+                        i.Get<TableData>("value")!, i.Get<string>("title")!, i.Get<string>("subtitle"), i.Get<string>("negative"), i.Get<string>("positive"))),
                     Validate = c => c.GetTableColumns("value") is { Count: not 1 } ? "'value' must have exactly one column" : null,
                 },
-                new FunctionDefinition("kpis",
-                [
-                    new ParameterDefinition("first", Kpi, Description: "Erste Kachel."),
-                    new ParameterDefinition("second", Kpi, IsRequired: false),
-                    new ParameterDefinition("third", Kpi, IsRequired: false),
-                ], DataType.Opaque("Kpis"), Description: "Bis zu drei Kacheln nebeneinander.",
-                    Implementation: FunctionImplementation.Sync(i => new KpiResult(
-                        ((IEnumerable<string>)["first", "second", "third"]).Where(i.Has).Select(name => i.Get<KpiTile>(name)!).ToList()))),
-                new FunctionDefinition("trend",
-                [
-                    new ParameterDefinition("data", DataType.Table([new ColumnDefinition("day", DataType.DateTime), new ColumnDefinition("total", DataType.Decimal)]), Description: "Tageswerte."),
-                    new ParameterDefinition("title", DataType.String),
-                ], DataType.Opaque("Chart"), Description: "Ein Liniendiagramm über Tageswerte.",
-                    Implementation: FunctionImplementation.Sync(i => $"Trend '{i.Get<string>("title")}' with {i.Get<TableData>("data")!.Rows.Count} points")),
-                new FunctionDefinition("sequence", [new ParameterDefinition("count", DataType.Long)], DataType.Table([new ColumnDefinition("value", DataType.Long)]),
-                    Implementation: FunctionImplementation.Sync(i => new TableData(
+                new FunctionDefinition
+                {
+                    Name = "kpis",
+                    Parameters = [
+                        new ParameterDefinition("first", Kpi, Description: "Erste Kachel."),
+                        new ParameterDefinition("second", Kpi, IsRequired: false),
+                        new ParameterDefinition("third", Kpi, IsRequired: false),
+                    ],
+                    ReturnType = DataType.Opaque("Kpis"),
+                    Description = "Bis zu drei Kacheln nebeneinander.",
+                    Implementation = FunctionImplementation.Sync(i => new KpiResult(
+                        ((IEnumerable<string>)["first", "second", "third"]).Where(i.Has).Select(name => i.Get<KpiTile>(name)!).ToList())),
+                },
+                new FunctionDefinition
+                {
+                    Name = "trend",
+                    Parameters = [
+                        new ParameterDefinition("data", DataType.Table([new ColumnDefinition("day", DataType.DateTime), new ColumnDefinition("total", DataType.Decimal)]), Description: "Tageswerte."),
+                        new ParameterDefinition("title", DataType.String),
+                    ],
+                    ReturnType = DataType.Opaque("Chart"),
+                    Description = "Ein Liniendiagramm über Tageswerte.",
+                    Implementation = FunctionImplementation.Sync(i => $"Trend '{i.Get<string>("title")}' with {i.Get<TableData>("data")!.Rows.Count} points"),
+                },
+                new FunctionDefinition
+                {
+                    Name = "sequence",
+                    Parameters = [new ParameterDefinition("count", DataType.Long)],
+                    ReturnType = DataType.Table([new ColumnDefinition("value", DataType.Long)]),
+                    Implementation = FunctionImplementation.Sync(i => new TableData(
                         [new ColumnDefinition("value", DataType.Long)],
-                        Enumerable.Range(1, (int)(i.Get<long?>("count") ?? 0)).Select(n => (IReadOnlyList<object?>)[(long)n]).ToList()))),
-                new FunctionDefinition("fuzzy", [new ParameterDefinition("text", DataType.String)], DataType.Real,
-                    Implementation: FunctionImplementation.Sync(i => i.Get<string>("text") is { Length: > 0 } text ? text.Count("aeiouAEIOU".Contains) / (double)text.Length : null)),
-                new FunctionDefinition("lookupUpper", [new ParameterDefinition("text", DataType.String)], DataType.String,
-                    Implementation: async i =>
+                        Enumerable.Range(1, (int)(i.Get<long?>("count") ?? 0)).Select(n => (IReadOnlyList<object?>)[(long)n]).ToList())),
+                },
+                new FunctionDefinition
+                {
+                    Name = "fuzzy",
+                    Parameters = [new ParameterDefinition("text", DataType.String)],
+                    ReturnType = DataType.Real,
+                    Implementation = FunctionImplementation.Sync(i => i.Get<string>("text") is { Length: > 0 } text ? text.Count("aeiouAEIOU".Contains) / (double)text.Length : null),
+                },
+                new FunctionDefinition
+                {
+                    Name = "lookupUpper",
+                    Parameters = [new ParameterDefinition("text", DataType.String)],
+                    ReturnType = DataType.String,
+                    Implementation = async i =>
                     {
                         await Task.Delay(1, i.CancellationToken);
                         return i.Get<string>("text")?.ToUpperInvariant();
-                    }),
+                    },
+                },
             ],
             parameters:
             [

@@ -20,6 +20,11 @@ namespace MyKusto
                     throw new ArgumentException($"The aggregation '{replacement.Name}' cannot be replaced", nameof(replacements));
                 allFunctions[replacement.Name] = replacement;
             }
+            foreach (var function in functions.Concat(replacements ?? []))
+            {
+                if (function.ReturnType == null && function.ReturnTypeOf == null)
+                    throw new ArgumentException($"Function '{function.Name}' needs a ReturnType or ReturnTypeOf", nameof(functions));
+            }
             foreach (var function in functions)
             {
                 if (!allFunctions.TryAdd(function.Name, function))

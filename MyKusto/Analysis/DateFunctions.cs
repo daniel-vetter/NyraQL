@@ -4,19 +4,21 @@ namespace MyKusto
     {
         public static readonly DateTime BinOrigin = new(1970, 1, 1);
 
-        public static readonly FunctionDefinition Bin = new("bin",
-        [
-            new ParameterDefinition("value", DataType.Any, Description: "Der Zeitpunkt oder die Zahl, die abgerundet wird."),
-            new ParameterDefinition("size", DataType.Any, Description: "Die Klassenbreite, z. B. 1d für Tage oder 100 für Hunderter."),
-        ], c => (c.ArgumentTypes.GetValueOrDefault("value", DataType.Any), c.ArgumentTypes.GetValueOrDefault("size", DataType.Any)) switch
+        public static readonly FunctionDefinition Bin = new()
         {
-            (DateTimeType, _) => DataType.DateTime,
-            var (value, size) when Types.IsNumeric(value) && Types.IsNumeric(size) => Types.Unify(value, size)!,
-            _ => null,
-        },
-            Description: "Rundet auf ein Vielfaches der Klassenbreite ab, z. B. für Zeitreihen: bin(value: bookedAt, size: 1d).",
-            Implementation: FunctionImplementation.Sync(BinImplementation))
-        {
+            Name = "bin",
+            Parameters = [
+                new ParameterDefinition("value", DataType.Any, Description: "Der Zeitpunkt oder die Zahl, die abgerundet wird."),
+                new ParameterDefinition("size", DataType.Any, Description: "Die Klassenbreite, z. B. 1d für Tage oder 100 für Hunderter."),
+            ],
+            ReturnTypeOf = c => (c.ArgumentTypes.GetValueOrDefault("value", DataType.Any), c.ArgumentTypes.GetValueOrDefault("size", DataType.Any)) switch
+            {
+                (DateTimeType, _) => DataType.DateTime,
+                var (value, size) when Types.IsNumeric(value) && Types.IsNumeric(size) => Types.Unify(value, size)!,
+                _ => null,
+            },
+            Description = "Rundet auf ein Vielfaches der Klassenbreite ab, z. B. für Zeitreihen: bin(value: bookedAt, size: 1d).",
+            Implementation = FunctionImplementation.Sync(BinImplementation),
             Validate = c => (c.ArgumentTypes.GetValueOrDefault("value", DataType.Any), c.ArgumentTypes.GetValueOrDefault("size", DataType.Any)) switch
             {
                 (AnyType, _) or (_, AnyType) => null,
@@ -32,14 +34,19 @@ namespace MyKusto
         public static readonly FunctionDefinition GetYear = Part("getyear", "Liefert das Jahr.", d => d.Year);
         public static readonly FunctionDefinition GetMonth = Part("getmonth", "Liefert den Monat (1 bis 12).", d => d.Month);
         public static readonly FunctionDefinition DayOfMonth = Part("dayofmonth", "Liefert den Tag im Monat (1 bis 31).", d => d.Day);
-        public static readonly FunctionDefinition FormatDateTime = new("format_datetime",
-        [
-            new ParameterDefinition("value", DataType.DateTime, Description: "Der Zeitpunkt."),
-            new ParameterDefinition("format", DataType.String, Description: "Das Format aus yyyy, MM, dd, HH, mm und ss, z. B. \"yyyy-MM\" oder \"dd.MM.yyyy HH:mm\"."),
-        ], DataType.String, Description: "Formatiert einen Zeitpunkt als Text.",
-            Implementation: FunctionImplementation.Sync(i => i.Arguments.GetValueOrDefault("value") is DateTime d && i.Get<string>("format") is { } format
+        public static readonly FunctionDefinition FormatDateTime = new()
+        {
+            Name = "format_datetime",
+            Parameters = [
+                new ParameterDefinition("value", DataType.DateTime, Description: "Der Zeitpunkt."),
+                new ParameterDefinition("format", DataType.String, Description: "Das Format aus yyyy, MM, dd, HH, mm und ss, z. B. \"yyyy-MM\" oder \"dd.MM.yyyy HH:mm\"."),
+            ],
+            ReturnType = DataType.String,
+            Description = "Formatiert einen Zeitpunkt als Text.",
+            Implementation = FunctionImplementation.Sync(i => i.Arguments.GetValueOrDefault("value") is DateTime d && i.Get<string>("format") is { } format
                 ? DateTimeFormat.Parse(format).Format(d)
-                : null));
+                : null),
+        };
         public static readonly IReadOnlyList<FunctionDefinition> All = [Bin, StartOfDay, StartOfWeek, StartOfMonth, StartOfYear, GetYear, GetMonth, DayOfMonth, FormatDateTime];
 
         public static string? GetConstantFormat(FunctionCallExpressionNode call) =>
@@ -47,13 +54,23 @@ namespace MyKusto
                 ? Literals.Unescape(literal.Token.Text)
                 : null;
 
-        private static FunctionDefinition Truncate(string name, string description, Func<DateTime, DateTime> truncate) =>
-            new(name, [new ParameterDefinition("value", DataType.DateTime, Description: "Der Zeitpunkt.")], DataType.DateTime,
-                Description: description, Implementation: FunctionImplementation.Sync(i => i.Arguments.GetValueOrDefault("value") is DateTime d ? truncate(d) : null));
+        private static FunctionDefinition Truncate(string name, string description, Func<DateTime, DateTime> truncate) => new()
+        {
+            Name = name,
+            Parameters = [new ParameterDefinition("value", DataType.DateTime, Description: "Der Zeitpunkt.")],
+            ReturnType = DataType.DateTime,
+            Description = description,
+            Implementation = FunctionImplementation.Sync(i => i.Arguments.GetValueOrDefault("value") is DateTime d ? truncate(d) : null),
+        };
 
-        private static FunctionDefinition Part(string name, string description, Func<DateTime, int> part) =>
-            new(name, [new ParameterDefinition("value", DataType.DateTime, Description: "Der Zeitpunkt.")], DataType.Long,
-                Description: description, Implementation: FunctionImplementation.Sync(i => i.Arguments.GetValueOrDefault("value") is DateTime d ? (long)part(d) : null));
+        private static FunctionDefinition Part(string name, string description, Func<DateTime, int> part) => new()
+        {
+            Name = name,
+            Parameters = [new ParameterDefinition("value", DataType.DateTime, Description: "Der Zeitpunkt.")],
+            ReturnType = DataType.Long,
+            Description = description,
+            Implementation = FunctionImplementation.Sync(i => i.Arguments.GetValueOrDefault("value") is DateTime d ? (long)part(d) : null),
+        };
 
         private static object? BinImplementation(FunctionInvocation invocation)
         {
