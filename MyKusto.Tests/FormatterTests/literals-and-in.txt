@@ -1,3 +1,4 @@
-transactions|where bookedAt>=datetime( 2026-01-01 12:00 ) and not purpose in("a","b") andamount>-1 and bookedAt>ago(90d) and amount>@minAmount
+transactions|where bookedAt>=datetime( 2026-01-01 12:00 ) and not purpose in("a","b") and amount>-1 and bookedAt>ago(90d) and amount>@minAmount
 ---
-(not formatted: syntax errors)
+transactions
+| where bookedAt >= datetime(2026-01-01 12:00) and not purpose in ("a", "b") and amount > -1 and bookedAt > ago(90d) and amount > @minAmount
