@@ -1,0 +1,7 @@
+transactions
+   |   extend   len=strlen( text :purpose ) ,  neg = - amount
+|sort by   len desc ,purpose
+---
+transactions
+| extend len = strlen(text: purpose), neg = -amount
+| sort by len desc, purpose

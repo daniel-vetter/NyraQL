@@ -1,0 +1,16 @@
+// Buchungen
+transactions // alle
+// nur große
+| where amount > 100   // Grenze
+
+// Ausgabe
+| project amount
+// Ende
+---
+// Buchungen
+transactions // alle
+// nur große
+| where amount > 100 // Grenze
+// Ausgabe
+| project amount
+// Ende

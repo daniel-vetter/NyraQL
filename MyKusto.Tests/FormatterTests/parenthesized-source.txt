@@ -1,0 +1,4 @@
+(transactions|where amount>1)|count
+---
+(transactions | where amount > 1)
+| count

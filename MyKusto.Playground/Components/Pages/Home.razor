@@ -178,6 +178,9 @@
     public SignatureHelpInfo? GetSignatureHelp(string code, int offset) => PlaygroundModel.Language.GetSignatureHelp(code, offset);
 
     [JSInvokable]
+    public string? Format(string code) => CodeFormatter.Format(code);
+
+    [JSInvokable]
     public IReadOnlyList<SemanticToken> GetSemanticTokens(string code) => PlaygroundModel.Language.GetSemanticTokens(code);
 
     private async Task ExecuteAndRenderAsync()

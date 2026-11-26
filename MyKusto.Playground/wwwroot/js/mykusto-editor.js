@@ -129,6 +129,19 @@ function register(monaco) {
         },
     });
 
+    monaco.languages.registerDocumentFormattingEditProvider("mykusto", {
+        async provideDocumentFormattingEdits(model) {
+            const service = serviceFor(model);
+            if (!service)
+                return [];
+
+            const formatted = await service.invokeMethodAsync("Format", model.getValue());
+            return formatted == null || formatted === model.getValue()
+                ? []
+                : [{ range: model.getFullModelRange(), text: formatted }];
+        },
+    });
+
     monaco.languages.registerHoverProvider("mykusto", {
         async provideHover(model, position) {
             const service = serviceFor(model);

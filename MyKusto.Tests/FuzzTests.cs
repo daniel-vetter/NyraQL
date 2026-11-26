@@ -95,7 +95,13 @@ namespace MyKusto.Tests
             Assert.Equal(code, CodeWriter.Write(document));
             var index = SyntaxIndex.Build(document);
             Assert.Equal(code, index.Text);
-            TreeWriter.Write(document);
+            var tree = TreeWriter.Write(document);
+
+            if (CodeFormatter.Format(code) is { } formatted)
+            {
+                Assert.Equal(tree, TreeWriter.Write(Parser.Parse(formatted)));
+                Assert.Equal(formatted, CodeFormatter.Format(formatted));
+            }
 
             var service = new LanguageService(TestModel.Model);
             service.GetDiagnostics(code);

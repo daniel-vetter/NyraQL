@@ -1,0 +1,5 @@
+transactions | join left ( categories|where budget>10 ) on purpose == purpose | summarize n=count() by category
+---
+transactions
+| join left (categories | where budget > 10) on purpose == purpose
+| summarize n = count() by category
