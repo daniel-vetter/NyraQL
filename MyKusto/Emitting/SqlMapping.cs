@@ -23,7 +23,7 @@ namespace MyKusto
 
         public TableMapping? FindTable(string name) => _tables.GetValueOrDefault(name);
 
-        public IEnumerable<string> Validate(LanguageModel model, bool requireContext = false)
+        public IEnumerable<string> Validate(LanguageModel model)
         {
             foreach (var table in model.Tables)
             {
@@ -40,16 +40,14 @@ namespace MyKusto
                         yield return $"Column '{table.Name}.{column.Name}' has no SQL mapping";
                 }
 
-                if (requireContext && !tableMapping.IsGlobal && (tableMapping.Sql == null || SqlTemplate.GetPlaceholders(tableMapping.Sql).Count == 0))
-                    yield return $"Table '{table.Name}' uses no context value such as {{tenant}}; mark it with IsGlobal if all users may see all rows";
             }
         }
     }
 
-    public sealed record TableMapping(string Name, string? SqlName, IReadOnlyList<ColumnMapping> Columns, bool IsGlobal = false, string? Sql = null)
+    public sealed record TableMapping(string Name, string? SqlName, IReadOnlyList<ColumnMapping> Columns, string? Sql = null)
     {
-        public TableMapping(string Name, IReadOnlyList<ColumnMapping> Columns, string Sql, bool IsGlobal = false)
-            : this(Name, null, Columns, IsGlobal, Sql)
+        public TableMapping(string Name, IReadOnlyList<ColumnMapping> Columns, string Sql)
+            : this(Name, null, Columns, Sql)
         {
         }
 

@@ -12,7 +12,6 @@ namespace MyKusto
         private readonly List<QueryParameterDefinition> _parameters = [];
         private readonly List<Func<AnalysisContext, IEnumerable<Diagnostic>>> _analyzers = [];
         private ExecutionLimits? _limits;
-        private bool _requireContext;
 
         internal QueryEngineBuilder(SqlDialect dialect)
         {
@@ -108,12 +107,6 @@ namespace MyKusto
             return this;
         }
 
-        public QueryEngineBuilder RequireContext()
-        {
-            _requireContext = true;
-            return this;
-        }
-
         public QueryEngine Build()
         {
             var model = new LanguageModel(_tables.Select(t => t.Table), _functions, _parameters, _replacements);
@@ -127,7 +120,7 @@ namespace MyKusto
                 functions[model.FindFunction(name)!] = translate;
             var sqlTables = _tables.Where(t => t.Source is SqlTableSource).ToList();
             var mapping = new SqlMapping(sqlTables.Select(t => ((SqlTableSource)t.Source).ToMapping()));
-            var problems = mapping.Validate(new LanguageModel(sqlTables.Select(t => t.Table), []), _requireContext).ToList();
+            var problems = mapping.Validate(new LanguageModel(sqlTables.Select(t => t.Table), [])).ToList();
             if (problems.Count > 0)
                 throw new ArgumentException(string.Join("\n", problems));
 

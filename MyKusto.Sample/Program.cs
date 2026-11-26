@@ -15,7 +15,6 @@ var engine = QueryEngine.Create(SqlDialect.Detect(connection))
         .Returns(DataType.Decimal)
         .Implementation(i => i.Get<decimal?>("value") / 1.19m)
         .Sql("({value} / 1.19)"))
-    .RequireContext()
     .Build();
 
 var code = args.Length > 0 ? string.Join(' ', args) : """

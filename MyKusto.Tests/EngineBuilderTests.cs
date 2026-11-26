@@ -133,19 +133,6 @@ namespace MyKusto.Tests
         }
 
         [Fact]
-        public void TestRequireContextRejectsTablesWithoutTenant()
-        {
-            var error = Assert.Throws<ArgumentException>(() => Configure(SqlDialect.Sqlite).RequireContext().Build());
-            Assert.Contains("transactions", error.Message);
-
-            QueryEngine.Create(SqlDialect.Sqlite)
-                .AddTable(new SqlTableSource { Name = "transactions", Sql = "SELECT * FROM tbl_buchungen WHERE mandant = {tenant}", Columns = [new SqlColumn { Name = "amount", Type = DataType.Decimal }] })
-                .AddTable(new SqlTableSource { Name = "users", Table = "benutzer", Columns = [new SqlColumn { Name = "name", Type = DataType.String }], IsGlobal = true })
-                .RequireContext()
-                .Build();
-        }
-
-        [Fact]
         public void TestRejectsInvalidSqlSource()
         {
             Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite)

@@ -17,8 +17,7 @@ services.AddSingleton(QueryEngine.Create(SqlDialect.Postgres)
         .AddColumn("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
     .AddSqlTable("users", t => t
         .Table("benutzer")
-        .AddColumn("name", DataType.String)
-        .Global())
+        .AddColumn("name", DataType.String))
     .AddFunction("net", f => f
         .Description("Betrag ohne 19 % Umsatzsteuer.")
         .Parameter("value", DataType.Decimal)
@@ -27,7 +26,6 @@ services.AddSingleton(QueryEngine.Create(SqlDialect.Postgres)
         .Sql("({value} / 1.19)"))
     .AddParameter("since", DataType.DateTime, "Beginn des Zeitraums")
     .WithLimits(new ExecutionLimits(MaxResultRows: 10_000, Timeout: TimeSpan.FromSeconds(30)))
-    .RequireContext()
     .Build());
 ```
 
@@ -47,8 +45,7 @@ die Spalten. Ohne Quelle kommt man gar nicht an `AddColumn`:
     .AddColumn("amount", DataType.Decimal, sqlName: "betrag"))
 .AddSqlTable("users", t => t
     .Table("benutzer")
-    .AddColumn("name", DataType.String)
-    .Global())
+    .AddColumn("name", DataType.String))
 .AddMemoryTable("labels", t => t
     .Load(ctx => LoadLabels(ctx.Values["tenant"]))
     .AddColumn("label", DataType.String))
@@ -66,8 +63,8 @@ die Spalten. Ohne Quelle kommt man gar nicht an `AddColumn`:
   sie in SQL so wie in der Sprache. `storage` und `timeZone` legen fest, wie Zeitpunkte gespeichert sind
   (UTC, mit Zeitzone oder lokale Zeit). Speicher-Tabellen kennen nur Name und Typ.
 - Jede Tabelle braucht mindestens eine Spalte.
-- `RequireContext()` prüft beim Bauen, dass jede SQL-Tabelle einen Kontextwert wie `{tenant}` nutzt oder
-  mit `.Global()` ausdrücklich für alle freigegeben ist.
+- Ein Kontextwert wie `{tenant}` muss beim Ausführen mitkommen. Fehlt er, bricht die Ausführung ab, statt
+  ohne Filter zu laufen. Ob jede Tabelle überhaupt nach Mandant filtert, liegt bei der Anwendung.
 - SQL- und Speicher-Tabellen lassen sich in einer Abfrage mischen. Was nur SQL-Tabellen betrifft, läuft in
   der Datenbank, der Rest im Speicher.
 
@@ -80,7 +77,6 @@ dieselbe Tabelle nutzen:
     Name = "users",
     Table = "benutzer",
     Columns = [new SqlColumn { Name = "name", Type = DataType.String }],
-    IsGlobal = true,
 })
 .AddTable(new InMemoryTableSource { Name = "labels", Columns = [...], Load = ctx => … })
 .AddTable(InMemoryTableSource.From("fixed", tableData))

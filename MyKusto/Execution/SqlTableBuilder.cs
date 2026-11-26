@@ -5,7 +5,6 @@ namespace MyKusto
         private readonly List<SqlColumn> _columns = [];
         private string? _table;
         private string? _sql;
-        private bool _isGlobal;
 
         public ISqlTableColumns Sql(string sql)
         {
@@ -27,17 +26,11 @@ namespace MyKusto
             return this;
         }
 
-        public ISqlTableColumns Global()
-        {
-            _isGlobal = true;
-            return this;
-        }
-
         public SqlTableSource Build()
         {
             if (_columns.Count == 0)
                 throw new ArgumentException($"Table '{name}' needs at least one column");
-            return new SqlTableSource { Name = name, Table = _table, Sql = _sql, Columns = _columns.ToList(), IsGlobal = _isGlobal };
+            return new SqlTableSource { Name = name, Table = _table, Sql = _sql, Columns = _columns.ToList() };
         }
     }
 }

@@ -19,13 +19,13 @@ namespace MyKusto.Tests
                      JOIN konten k ON k.id = b.konto_id
                      WHERE k.mandant_id = {tenant} AND k.geloescht = 0
                      """),
-            new TableMapping("users", "benutzer", [new ColumnMapping("name", "name")], IsGlobal: true),
+            new TableMapping("users", "benutzer", [new ColumnMapping("name", "name")]),
             new TableMapping("categories", "kategorien",
             [
                 new ColumnMapping("purpose", "zweck"),
                 new ColumnMapping("category", "kategorie"),
                 new ColumnMapping("budget", "budget"),
-            ], IsGlobal: true),
+            ]),
         ]);
         private static readonly QueryEngine Sqlite = new(TestModel.Model, Mapping, dialect: SqlDialect.Sqlite);
 
@@ -86,25 +86,6 @@ namespace MyKusto.Tests
                 """.Replace("\r\n", "\n"),
                 query.Sql!.Sql);
             Assert.Equal(["{tenant}", "@minAmount"], query.Sql.Parameters.Select(p => p!.ToString()!).ToList());
-        }
-
-        [Fact]
-        public void TestValidateRequiresContextOrGlobal()
-        {
-            var mapping = new SqlMapping(
-            [
-                new TableMapping("transactions", "tbl_buchungen", [new ColumnMapping("amount", "betrag"), new ColumnMapping("purpose", "zweck"), new ColumnMapping("bookedAt", "gebucht_am")]),
-                new TableMapping("users", "benutzer", [new ColumnMapping("name", "name")], IsGlobal: true),
-                new TableMapping("categories", [new ColumnMapping("purpose", "zweck"), new ColumnMapping("category", "kategorie"), new ColumnMapping("budget", "budget")],
-                    Sql: "SELECT * FROM kategorien"),
-            ]);
-            Assert.Empty(mapping.Validate(TestModel.Model));
-            Assert.Equal(
-            [
-                "Table 'transactions' uses no context value such as {tenant}; mark it with IsGlobal if all users may see all rows",
-                "Table 'categories' uses no context value such as {tenant}; mark it with IsGlobal if all users may see all rows",
-            ], mapping.Validate(TestModel.Model, requireContext: true));
-            Assert.Empty(Mapping.Validate(TestModel.Model, requireContext: true));
         }
 
         [Theory]
