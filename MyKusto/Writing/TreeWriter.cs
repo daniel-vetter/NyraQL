@@ -1,56 +1,70 @@
-using System.Text;
-
 namespace MyKusto
 {
     public static class TreeWriter
     {
         public static string Write(SyntaxNode node)
         {
-            var sb = new StringBuilder();
-            Write(node, sb, 0);
-            return sb.ToString();
+            return string.Concat(WriteSegments(node).Select(s => s.Text));
         }
-        private static void Write(SyntaxNode node, StringBuilder sb, int indent)
+        public static IReadOnlyList<TreeSegment> WriteSegments(SyntaxNode node)
         {
-            sb.Append(' ', indent * 2);
+            var segments = new List<TreeSegment>();
+            Write(node, segments, 0);
+            return segments;
+        }
+        private static void Write(SyntaxNode node, List<TreeSegment> segments, int indent)
+        {
+            Append(segments, new string(' ', indent * 2), TreeSegmentKind.Punctuation);
             if (node is TokenNode token)
             {
-                AppendToken(sb, token, "");
+                AppendToken(segments, token, "");
                 return;
             }
 
-            sb.Append('(').Append(node.GetType().Name);
-            AppendError(sb, node);
+            Append(segments, "(", TreeSegmentKind.Punctuation);
+            Append(segments, node.GetType().Name, TreeSegmentKind.NodeName);
+            AppendError(segments, node);
             foreach (var child in node.GetChildren())
             {
                 if (child is TokenNode childToken)
                 {
-                    AppendToken(sb, childToken, " ");
+                    AppendToken(segments, childToken, " ");
                 }
                 else
                 {
-                    sb.Append('\n');
-                    Write(child, sb, indent + 1);
+                    Append(segments, "\n", TreeSegmentKind.Punctuation);
+                    Write(child, segments, indent + 1);
                 }
             }
 
-            sb.Append(')');
+            Append(segments, ")", TreeSegmentKind.Punctuation);
         }
-        private static void AppendToken(StringBuilder sb, TokenNode token, string separator)
+        private static void AppendToken(List<TreeSegment> segments, TokenNode token, string separator)
         {
             foreach (var skipped in token.SkippedBefore)
             {
-                AppendToken(sb, skipped, separator);
+                AppendToken(segments, skipped, separator);
                 separator = " ";
             }
 
-            sb.Append(separator).Append(Quote(token.Text));
-            AppendError(sb, token);
+            Append(segments, separator, TreeSegmentKind.Punctuation);
+            Append(segments, Quote(token.Text), TreeSegmentKind.Token);
+            AppendError(segments, token);
         }
-        private static void AppendError(StringBuilder sb, SyntaxNode node)
+        private static void AppendError(List<TreeSegment> segments, SyntaxNode node)
         {
             if (node.Error != null)
-                sb.Append(" !").Append(Quote(node.Error));
+                Append(segments, " !" + Quote(node.Error), TreeSegmentKind.Error);
+        }
+        private static void Append(List<TreeSegment> segments, string text, TreeSegmentKind kind)
+        {
+            if (text.Length == 0)
+                return;
+
+            if (segments.Count > 0 && segments[^1].Kind == kind)
+                segments[^1] = segments[^1] with { Text = segments[^1].Text + text };
+            else
+                segments.Add(new TreeSegment(text, kind));
         }
         private static string Quote(string s)
         {

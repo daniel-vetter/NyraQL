@@ -61,3 +61,21 @@ textarea {
 pre {
     background: #f7f7f7;
 }
+
+.punctuation {
+    color: #8a8a8a;
+}
+
+.node-name {
+    color: #0550ae;
+    font-weight: 600;
+}
+
+.token {
+    color: #116329;
+}
+
+.error {
+    color: #cf222e;
+    font-weight: 600;
+}

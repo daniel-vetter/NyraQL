@@ -15,12 +15,12 @@
             <span class="status @(RoundtripOk ? "ok" : "fail")">@(RoundtripOk ? "Roundtrip OK" : "Roundtrip FEHLER")</span>
             <span class="status @(ErrorCount == 0 ? "ok" : "fail")">@ErrorCount Fehler</span>
         </header>
-        <pre>@Tree</pre>
+        <pre>@foreach (var segment in Tree){<span class="@CssClass(segment.Kind)">@segment.Text</span>}</pre>
     </section>
 </div>
 
 @code {
-    private string _code = "(a + b) * \"Hallo\" // Kommentar";
+    private string _code = "someTable\n| where not name contains \"x\" // Kommentar\n| renderBarChart(title: \"Woob\")";
 
     private string Code
     {
@@ -32,7 +32,7 @@
         }
     }
 
-    private string Tree { get; set; } = "";
+    private IReadOnlyList<TreeSegment> Tree { get; set; } = [];
     private bool RoundtripOk { get; set; }
     private int ErrorCount { get; set; }
 
@@ -41,10 +41,18 @@
     private void Update()
     {
         var document = Parser.Parse(_code);
-        Tree = TreeWriter.Write(document);
+        Tree = TreeWriter.WriteSegments(document);
         RoundtripOk = CodeWriter.Write(document) == _code;
         ErrorCount = CountErrors(document);
     }
+
+    private static string CssClass(TreeSegmentKind kind) => kind switch
+    {
+        TreeSegmentKind.NodeName => "node-name",
+        TreeSegmentKind.Token => "token",
+        TreeSegmentKind.Error => "error",
+        _ => "punctuation",
+    };
 
     private static int CountErrors(SyntaxNode node) =>
         (node.Error != null ? 1 : 0) + node.GetChildren().Sum(CountErrors);
