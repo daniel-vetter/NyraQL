@@ -68,7 +68,7 @@ namespace MyKusto
 
         public override bool CanTranslate(ExpressionNode expression) =>
             _asciiCaseFolding || expression is not (CaseInsensitiveEqualsExpressionNode or CaseInsensitiveNotEqualsExpressionNode
-                or ContainsExpressionNode or StartsWithExpressionNode or EndsWithExpressionNode);
+                or ContainsExpressionNode or StartsWithExpressionNode or EndsWithExpressionNode or NotContainsExpressionNode or NotStartsWithExpressionNode or NotEndsWithExpressionNode);
 
         public override object? ConvertValue(object? value) => value switch
         {
@@ -100,11 +100,16 @@ namespace MyKusto
             (GreaterThanOrEqualExpressionNode, _, _) => $"({left} >= {right})",
             (ContainsExpressionNode, _, _) => $"(instr(lower({left}), lower({right})) > 0)",
             (StartsWithExpressionNode, _, _) => $"(substr(lower({left}), 1, length({right})) = lower({right}))",
-            (EndsWithExpressionNode, _, _) =>
-                $"(CASE WHEN length({right}) = 0 THEN (CASE WHEN {left} IS NULL THEN NULL ELSE TRUE END) ELSE substr(lower({left}), -length({right})) = lower({right}) END)",
+            (EndsWithExpressionNode, _, _) => EndsWith(left, right),
+            (NotContainsExpressionNode, _, _) => $"(instr(lower({left}), lower({right})) = 0)",
+            (NotStartsWithExpressionNode, _, _) => $"(substr(lower({left}), 1, length({right})) <> lower({right}))",
+            (NotEndsWithExpressionNode, _, _) => $"(NOT {EndsWith(left, right)})",
             (AndExpressionNode, _, _) => $"({left} AND {right})",
             (OrExpressionNode, _, _) => $"({left} OR {right})",
         };
+
+        private static string EndsWith(string left, string right) =>
+            $"(CASE WHEN length({right}) = 0 THEN (CASE WHEN {left} IS NULL THEN NULL ELSE TRUE END) ELSE substr(lower({left}), -length({right})) = lower({right}) END)";
 
         private static string Substring(SqlCall call)
         {

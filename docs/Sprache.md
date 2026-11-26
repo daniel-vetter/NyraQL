@@ -85,7 +85,7 @@ Von schwach bindend nach stark bindend:
 | 1    | `or`                                                                          |
 | 2    | `and`                                                                         |
 | 3    | `not`                                                                         |
-| 4    | `==` `!=` `=~` `!~` `<` `<=` `>` `>=` `contains` `startswith` `endswith` `in` |
+| 4    | Vergleiche: `==` `!=` `=~` `!~` `<` `<=` `>` `>=`, `contains`, `startswith`, `endswith`, `in` und ihre `!`-Varianten |
 | 5    | `+` `-`                                                                       |
 | 6    | `*` `/` `%`                                                                   |
 | 7    | vorangestelltes `-`                                                           |
@@ -122,17 +122,23 @@ transactions
 | `contains`             | Text enthält den Wert, ohne Beachtung der Groß-/Kleinschreibung   |
 | `startswith`           | Text beginnt mit dem Wert, ohne Beachtung der Groß-/Kleinschreibung |
 | `endswith`             | Text endet mit dem Wert, ohne Beachtung der Groß-/Kleinschreibung |
+| `!contains`, `!startswith`, `!endswith` | das Gegenteil, ebenfalls ohne Beachtung der Groß-/Kleinschreibung |
+
+Ein vorangestelltes `!` verneint den Operator: `!=`, `!~`, `!contains`, `!startswith`, `!endswith` und
+`!in`. Bei leeren Werten bleibt das Ergebnis leer: `null !contains "a"` ist `null`, nicht `true`.
 
 Zahlen verschiedener Typen lassen sich vergleichen: `amount > 100` mit `amount: decimal` ist in Ordnung.
 Andere Typen müssen zueinander passen. `purpose > 5` ist ein Fehler.
 
 ### Logik
 
-`and`, `or` und `not` verknüpfen Bedingungen vom Typ `bool`. Eine Negation schreibt man immer mit `not`:
+`and`, `or` und `not` verknüpfen Bedingungen vom Typ `bool`. `not` steht vor einer Bedingung und
+verneint sie, typischerweise eine zusammengesetzte. Einzelne Vergleiche verneint man meist mit der
+`!`-Variante:
 
 ```mykusto
 transactions
-| where not (purpose contains "miete") and not purpose in ("abo", "Kino")
+| where not (purpose == "Kino" and amount > 10) and purpose !contains "miete" and purpose !in ("abo")
 ```
 
 ### in
@@ -146,6 +152,7 @@ transactions
 ```
 
 Die Teilabfrage muss der einzige Wert in der Klammer sein. Ihr Spaltentyp muss zu `x` passen.
+`x !in (…)` ist das Gegenteil, mit Liste wie mit Teilabfrage.
 
 ### Funktionsaufrufe
 
@@ -431,8 +438,8 @@ Wer KQL kennt, sollte vor allem diese Unterschiede beachten:
 
 - **Benannte Argumente** sind Pflicht, außer bei Funktionen mit genau einem Parameter:
   `substring(text: s, start: 1)` statt `substring(s, 1)`.
-- **Negation mit `not`**: `not x in (...)` und `not (s contains "a")`. Varianten wie `!in` oder
-  `!contains` gibt es nicht. Nur `!=` und `!~` bleiben.
+- Die Varianten `!in`, `!contains`, `!startswith` und `!endswith` gibt es wie in KQL. `!has` und die
+  übrigen Varianten fehlen, weil es die Operatoren selbst nicht gibt.
 - **`sort` sortiert standardmäßig aufsteigend.** `top` sortiert weiterhin absteigend.
 - `contains`, `startswith` und `endswith` ignorieren die Groß-/Kleinschreibung. Varianten mit `_cs` gibt es nicht.
 - `let` kennt nur Werte und Abfragen, keine selbst definierten Funktionen.

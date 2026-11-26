@@ -1,0 +1,11 @@
+transactions | extend c = purpose !contains "MIETE", s = purpose !startswith "su", e = purpose !endswith "", i = purpose !in ("abo", "Kino"), n = amount !in (1200, null), q = purpose !in (categories | where budget > 100 | project purpose) | project purpose, amount, c, s, e, i, n, q
+---
+purpose | amount | c | s | e | i | n | q
+"Miete Januar" | 1200 | false | true | false | true | false | false
+"Supermarkt" | 54.9 | true | false | false | true | null | false
+"Versicherung 👍" | 250 | true | true | false | true | null | true
+"abo" | 9.99 | true | true | false | false | null | true
+"Miete Februar" | 1200 | false | true | false | true | false | false
+"Unbekannt" | null | true | true | false | true | null | true
+null | 75.5 | null | null | null | null | null | null
+"Miete Januar" | 1200 | false | true | false | true | false | false

@@ -58,6 +58,7 @@ function register(monaco) {
                 [/\d+(\.\d+)?(ms|d|h|m|s)\b/, "number"],
                 [/\d+(\.\d+)?/, "number"],
                 [/project-(away|rename)\b/, "keyword"],
+                [/!(in|contains|startswith|endswith)\b/, "keyword"],
                 [/[A-Za-z_]\w*/, { cases: { "@keywords": "keyword", "@default": "identifier" } }],
                 [/[|=<>!~+\-*\/%]+/, "operator"],
             ],

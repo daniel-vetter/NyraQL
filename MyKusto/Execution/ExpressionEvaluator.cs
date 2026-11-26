@@ -64,7 +64,7 @@ namespace MyKusto
             if (QueryPlanner.GetSubquery(@in) is { } subquery)
             {
                 var values = subqueries != null && subqueries.TryGetValue(subquery, out var loaded) ? loaded : throw new InvalidOperationException("The subquery was not loaded");
-                return values.Contains(left) ? true : values.SawNull ? null : false;
+                return values.Contains(left) ? !@in.IsNegated : values.SawNull ? null : @in.IsNegated;
             }
 
             var sawNull = false;
@@ -74,9 +74,9 @@ namespace MyKusto
                 if (value == null)
                     sawNull = true;
                 else if (Compare(left, value) == 0)
-                    return true;
+                    return !@in.IsNegated;
             }
-            return sawNull ? null : false;
+            return sawNull ? null : @in.IsNegated;
         }
 
         private async ValueTask<object?> EvaluateAndAsync(AndExpressionNode and, IReadOnlyList<ColumnDefinition>? columns, IReadOnlyList<object?>? row, CancellationToken cancellationToken)
@@ -149,6 +149,9 @@ namespace MyKusto
                 ContainsExpressionNode => Lower(left).Contains(Lower(right), StringComparison.Ordinal),
                 StartsWithExpressionNode => Lower(left).StartsWith(Lower(right), StringComparison.Ordinal),
                 EndsWithExpressionNode => Lower(left).EndsWith(Lower(right), StringComparison.Ordinal),
+                NotContainsExpressionNode => !Lower(left).Contains(Lower(right), StringComparison.Ordinal),
+                NotStartsWithExpressionNode => !Lower(left).StartsWith(Lower(right), StringComparison.Ordinal),
+                NotEndsWithExpressionNode => !Lower(left).EndsWith(Lower(right), StringComparison.Ordinal),
                 AndExpressionNode or OrExpressionNode => throw new InvalidOperationException("Logical operators are evaluated separately"),
             };
         }

@@ -55,6 +55,9 @@ namespace MyKusto
                 ContainsExpressionNode => new ContainsExpressionNode(left, op, right),
                 StartsWithExpressionNode => new StartsWithExpressionNode(left, op, right),
                 EndsWithExpressionNode => new EndsWithExpressionNode(left, op, right),
+                NotContainsExpressionNode => new NotContainsExpressionNode(left, op, right),
+                NotStartsWithExpressionNode => new NotStartsWithExpressionNode(left, op, right),
+                NotEndsWithExpressionNode => new NotEndsWithExpressionNode(left, op, right),
                 AndExpressionNode => new AndExpressionNode(left, op, right),
                 OrExpressionNode => new OrExpressionNode(left, op, right),
             };

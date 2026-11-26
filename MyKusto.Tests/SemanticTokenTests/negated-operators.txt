@@ -1,0 +1,12 @@
+transactions | where purpose !contains "x" and purpose !in ("a")
+---
+table "transactions"
+operator "|"
+keyword "where"
+column "purpose"
+keyword "!contains"
+string ""x""
+keyword "and"
+column "purpose"
+keyword "!in"
+string ""a""

@@ -32,6 +32,9 @@ namespace MyKusto
             ("contains", ComparisonPrecedence, (l, op, r) => new ContainsExpressionNode(l, op, r)),
             ("startswith", ComparisonPrecedence, (l, op, r) => new StartsWithExpressionNode(l, op, r)),
             ("endswith", ComparisonPrecedence, (l, op, r) => new EndsWithExpressionNode(l, op, r)),
+            ("!contains", ComparisonPrecedence, (l, op, r) => new NotContainsExpressionNode(l, op, r)),
+            ("!startswith", ComparisonPrecedence, (l, op, r) => new NotStartsWithExpressionNode(l, op, r)),
+            ("!endswith", ComparisonPrecedence, (l, op, r) => new NotEndsWithExpressionNode(l, op, r)),
             ("and", AndPrecedence, (l, op, r) => new AndExpressionNode(l, op, r)),
             ("or", OrPrecedence, (l, op, r) => new OrExpressionNode(l, op, r)),
         ];
@@ -75,7 +78,7 @@ namespace MyKusto
 
         private bool TryParseInOperator([NotNullWhen(true)] out TokenNode? token)
         {
-            return TryParseKeyword("in", out token);
+            return TryParseKeyword("in", out token) || TryParseNegatedKeyword("in", out token);
         }
 
         private InExpressionNode ParseInExpression(ExpressionNode left, TokenNode operatorToken)
@@ -119,7 +122,21 @@ namespace MyKusto
 
         private bool TryParseOperatorToken(string text, [NotNullWhen(true)] out TokenNode? token)
         {
+            if (text[0] == '!' && text.Length > 1 && IsIdentifierStart(text[1]))
+                return TryParseNegatedKeyword(text[1..], out token);
             return IsIdentifierStart(text[0]) ? TryParseKeyword(text, out token) : TryParseToken(text, out token);
+        }
+
+        private bool TryParseNegatedKeyword(string keyword, [NotNullWhen(true)] out TokenNode? token)
+        {
+            return TryParseToken(() =>
+            {
+                if (_reader.Peek() != '!')
+                    return false;
+                _reader.Position++;
+                var start = _reader.Position;
+                return IsIdentifierStart(_reader.Peek()) && SkipWhile(IsIdentifierPart) && _reader.Substring(start) == keyword;
+            }, out token);
         }
 
         private bool TryParsePrimaryExpression([NotNullWhen(true)] out ExpressionNode? expression)

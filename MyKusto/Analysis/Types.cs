@@ -62,7 +62,7 @@ namespace MyKusto
                 or CaseInsensitiveEqualsExpressionNode or CaseInsensitiveNotEqualsExpressionNode
                 or LessThanExpressionNode or LessThanOrEqualExpressionNode
                 or GreaterThanExpressionNode or GreaterThanOrEqualExpressionNode
-                or ContainsExpressionNode or StartsWithExpressionNode or EndsWithExpressionNode
+                or ContainsExpressionNode or StartsWithExpressionNode or EndsWithExpressionNode or NotContainsExpressionNode or NotStartsWithExpressionNode or NotEndsWithExpressionNode
                 or AndExpressionNode or OrExpressionNode)
                 return ScalarType.Bool;
 

@@ -1,0 +1,15 @@
+transactions | where purpose !startswith "a" and amount !in (1200) | project purpose
+---
+[SQL]    Scan transactions
+           -> amount: decimal, purpose: string
+[SQL]    Filter amount !in (1200)
+           -> amount: decimal, purpose: string
+[Memory] Filter purpose !startswith "a"
+           -> amount: decimal, purpose: string
+[Memory] Project purpose = purpose
+           -> purpose: string
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose" FROM "tbl_buchungen"),
+s1 AS (SELECT * FROM s0 WHERE ("amount" NOT IN (1200)))
+SELECT * FROM s1

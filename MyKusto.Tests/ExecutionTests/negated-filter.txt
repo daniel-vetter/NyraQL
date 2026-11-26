@@ -1,0 +1,6 @@
+transactions | where purpose !contains "miete" and purpose !in ("abo") | project purpose
+---
+purpose
+"Supermarkt"
+"Versicherung 👍"
+"Unbekannt"

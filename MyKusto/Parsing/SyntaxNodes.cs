@@ -121,6 +121,7 @@ namespace MyKusto
         public TokenNode OpenParen { get; }
         public ExpressionListNode Values { get; }
         public TokenNode CloseParen { get; }
+        public bool IsNegated => OperatorToken.Text == "!in";
         public override IEnumerable<SyntaxNode> GetChildren() => [Left, OperatorToken, OpenParen, Values, CloseParen];
         public static new InExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionListNode.CreateMissing(), TokenNode.CreateMissing()) { Error = error };
     }
@@ -299,6 +300,21 @@ namespace MyKusto
     public sealed class EndsWithExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
     {
         public static new EndsWithExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class NotContainsExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
+    {
+        public static new NotContainsExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class NotStartsWithExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
+    {
+        public static new NotStartsWithExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
+    }
+
+    public sealed class NotEndsWithExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)
+    {
+        public static new NotEndsWithExpressionNode CreateMissing(string? error = null) => new(ExpressionNode.CreateMissing(), TokenNode.CreateMissing(), ExpressionNode.CreateMissing()) { Error = error };
     }
 
     public sealed class AndExpressionNode(ExpressionNode left, TokenNode operatorToken, ExpressionNode right) : BinaryExpressionNode(left, operatorToken, right)

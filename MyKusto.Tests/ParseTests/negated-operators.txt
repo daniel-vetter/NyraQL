@@ -1,0 +1,25 @@
+T | where a !contains "x" and b !startswith "y" or c !endswith "z" and d !in (1, 2) and e !inx
+---
+(DocumentNode
+  (PipeExpressionNode
+    (NameReferenceNode "T") "|"
+    (WhereOperatorNode "where"
+      (OrExpressionNode
+        (AndExpressionNode
+          (NotContainsExpressionNode
+            (NameReferenceNode "a") "!contains"
+            (StringLiteralExpressionNode "\"x\"")) "and"
+          (NotStartsWithExpressionNode
+            (NameReferenceNode "b") "!startswith"
+            (StringLiteralExpressionNode "\"y\""))) "or"
+        (AndExpressionNode
+          (AndExpressionNode
+            (NotEndsWithExpressionNode
+              (NameReferenceNode "c") "!endswith"
+              (StringLiteralExpressionNode "\"z\"")) "and"
+            (InExpressionNode
+              (NameReferenceNode "d") "!in" "("
+              (ExpressionListNode
+                (NumberLiteralExpressionNode "1") ","
+                (NumberLiteralExpressionNode "2")) ")")) "and"
+          (NameReferenceNode "e"))))) "!" !"Unexpected token" "inx" !"Unexpected token" "")

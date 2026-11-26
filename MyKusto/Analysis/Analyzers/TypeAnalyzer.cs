@@ -34,7 +34,7 @@ namespace MyKusto
             var valid = binary switch
             {
                 AndExpressionNode or OrExpressionNode => left == ScalarType.Bool && right == ScalarType.Bool,
-                CaseInsensitiveEqualsExpressionNode or CaseInsensitiveNotEqualsExpressionNode or ContainsExpressionNode or StartsWithExpressionNode or EndsWithExpressionNode
+                CaseInsensitiveEqualsExpressionNode or CaseInsensitiveNotEqualsExpressionNode or ContainsExpressionNode or StartsWithExpressionNode or EndsWithExpressionNode or NotContainsExpressionNode or NotStartsWithExpressionNode or NotEndsWithExpressionNode
                     => left == ScalarType.String && right == ScalarType.String,
                 EqualsExpressionNode or NotEqualsExpressionNode or LessThanExpressionNode or LessThanOrEqualExpressionNode or GreaterThanExpressionNode or GreaterThanOrEqualExpressionNode
                     => Types.Unify(left, right) != null,

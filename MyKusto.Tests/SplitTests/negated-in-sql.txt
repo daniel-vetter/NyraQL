@@ -1,0 +1,16 @@
+transactions | where purpose !contains "miete" and purpose !in (categories | project purpose) | project amount
+---
+[SQL]    Scan transactions
+           -> amount: decimal, purpose: string
+[SQL]    Filter purpose !contains "miete" and purpose !in (categories | project purpose)
+           -> amount: decimal, purpose: string
+[SQL]    Project amount = amount
+           -> amount: decimal
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose" FROM "tbl_buchungen"),
+s1 AS (SELECT "zweck" AS "purpose", "kategorie" AS "category", "budget" AS "budget" FROM "kategorien"),
+s2 AS (SELECT "purpose" AS "purpose" FROM s1),
+s3 AS (SELECT * FROM s0 WHERE ((strpos(lower("purpose"), lower($1)) = 0) AND ("purpose" NOT IN (SELECT "purpose" FROM s2)))),
+s4 AS (SELECT "amount" AS "amount" FROM s3)
+SELECT * FROM s4

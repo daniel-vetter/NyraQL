@@ -1,0 +1,4 @@
+transactions|where purpose!contains"x" and purpose !in("a","b")
+---
+transactions
+| where purpose !contains "x" and purpose !in ("a", "b")

@@ -22,7 +22,7 @@ namespace MyKusto.Tests
             "2026-01-01", "strlen(", "substring(", "ago(", "now()", "count()", "sum(", "value:", "text:", "start:", "render(", "dedupe()",
             "in", "true", "false", "null", "iff(", "coalesce(", "round(", "tostring(", "tolong(", "isnull(", "replace(", "condition:",
             "then:", "else:", "@minAmount", "@since", "@window", "@", "@nope", "top", "distinct", "count", "join", "left", "inner", "on",
-            "categories", "category", "budget", "bin(", "size:", "startofmonth(", "getyear(", "project-away", "project-rename", "union", "+ \"x\"", "in (categories | project purpose)", "let", ";", "let x = 1;", "let t = categories | where budget > x;", "t",
+            "categories", "category", "budget", "bin(", "size:", "startofmonth(", "getyear(", "project-away", "project-rename", "union", "+ \"x\"", "in (categories | project purpose)", "!contains", "!startswith", "!endswith", "!in", "!", "let", ";", "let x = 1;", "let t = categories | where budget > x;", "t",
             "// c\n", "\n", " ", "  ",
         ];
         private static readonly string Alphabet = "abcxyz_019 \t\n\r|()=,:<>!~+-*/%\"'.\\#@äß👍";

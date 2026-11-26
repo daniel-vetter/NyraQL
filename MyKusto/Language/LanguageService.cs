@@ -44,11 +44,15 @@ namespace MyKusto
             ["contains"] = "Der Text enthält den Wert, ohne Beachtung der Groß-/Kleinschreibung.",
             ["startswith"] = "Der Text beginnt mit dem Wert, ohne Beachtung der Groß-/Kleinschreibung.",
             ["endswith"] = "Der Text endet mit dem Wert, ohne Beachtung der Groß-/Kleinschreibung.",
+            ["!contains"] = "Der Text enthält den Wert nicht, ohne Beachtung der Groß-/Kleinschreibung.",
+            ["!startswith"] = "Der Text beginnt nicht mit dem Wert, ohne Beachtung der Groß-/Kleinschreibung.",
+            ["!endswith"] = "Der Text endet nicht mit dem Wert, ohne Beachtung der Groß-/Kleinschreibung.",
             ["=~"] = "Gleich, ohne Beachtung der Groß-/Kleinschreibung.",
             ["!~"] = "Ungleich, ohne Beachtung der Groß-/Kleinschreibung.",
             ["in"] = "Der Wert ist einer der aufgelisteten Werte, z. B. `purpose in (\"Miete\", \"Strom\")`.",
+            ["!in"] = "Der Wert ist keiner der aufgelisteten Werte.",
         };
-        private static readonly string[] WordOperators = ["and", "or", "contains", "startswith", "endswith", "in"];
+        private static readonly string[] WordOperators = ["and", "or", "contains", "startswith", "endswith", "in", "!contains", "!startswith", "!endswith", "!in"];
 
         private readonly LanguageModel _model;
         private readonly IReadOnlyList<Func<AnalysisContext, IEnumerable<Diagnostic>>> _analyzers;
@@ -171,7 +175,7 @@ namespace MyKusto
                 SortOperatorNode or TakeOperatorNode or SummarizeOperatorNode or SortKeyNode or TopOperatorNode or DistinctOperatorNode or CountOperatorNode or JoinOperatorNode or ProjectAwayOperatorNode or ProjectRenameOperatorNode or UnionOperatorNode => SemanticTokenKind.Keyword,
                 JoinConditionNode condition when condition.EqualsToken == token => SemanticTokenKind.Operator,
                 JoinConditionNode => SemanticTokenKind.Column,
-                BinaryExpressionNode binary when binary.OperatorToken == token => char.IsLetter(token.Text[0]) ? SemanticTokenKind.Keyword : SemanticTokenKind.Operator,
+                BinaryExpressionNode binary when binary.OperatorToken == token => char.IsLetter(token.Text.TrimStart('!').FirstOrDefault()) ? SemanticTokenKind.Keyword : SemanticTokenKind.Operator,
                 PipeExpressionNode pipe when pipe.Pipe == token => SemanticTokenKind.Operator,
                 _ => null,
             };
@@ -406,7 +410,7 @@ namespace MyKusto
         }
 
         private IEnumerable<CompletionItem> Operators() =>
-            WordOperators.Select(o => Item(o, CompletionKind.Operator, "Operator", OperatorDocs[o], o == "in" ? o + " (" : o + " "));
+            WordOperators.Select(o => Item(o, CompletionKind.Operator, "Operator", OperatorDocs[o], o is "in" or "!in" ? o + " (" : o + " "));
 
         private IEnumerable<CompletionItem> ExpressionItems(AnalysisContext context, TokenNode previous, bool inAggregation)
         {

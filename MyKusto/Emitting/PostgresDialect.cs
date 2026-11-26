@@ -109,6 +109,9 @@ namespace MyKusto
             ContainsExpressionNode => $"(strpos(lower({left}), lower({right})) > 0)",
             StartsWithExpressionNode => $"starts_with(lower({left}), lower({right}))",
             EndsWithExpressionNode => $"(right(lower({left}), length({right})) = lower({right}))",
+            NotContainsExpressionNode => $"(strpos(lower({left}), lower({right})) = 0)",
+            NotStartsWithExpressionNode => $"(NOT starts_with(lower({left}), lower({right})))",
+            NotEndsWithExpressionNode => $"(right(lower({left}), length({right})) <> lower({right}))",
             AndExpressionNode => $"({left} AND {right})",
             OrExpressionNode => $"({left} OR {right})",
         };
