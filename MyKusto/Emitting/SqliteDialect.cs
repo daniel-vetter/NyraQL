@@ -55,6 +55,13 @@ namespace MyKusto
         public override string ParameterReference(int number) => "$p" + number.ToString(CultureInfo.InvariantCulture);
         public override string? ParameterName(int number) => ParameterReference(number);
         public override string Bool(bool value) => value ? "TRUE" : "FALSE";
+
+        public override string ScanColumn(string column, ColumnMapping mapping) => mapping.Storage switch
+        {
+            DateTimeStorage.Utc => column,
+            DateTimeStorage.WithTimeZone => $"datetime({column})",
+            DateTimeStorage.LocalTime => throw new NotSupportedException($"SQLite does not know time zones; store '{mapping.Name}' as UTC or with an offset"),
+        };
         public override string Interval(TimeSpan value) => Seconds(value);
         public override string Timestamp(DateTime value) => $"'{FormatDateTime(value)}'";
 

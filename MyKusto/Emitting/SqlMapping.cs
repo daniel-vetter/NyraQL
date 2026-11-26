@@ -13,6 +13,11 @@ namespace MyKusto
                     throw new ArgumentException($"Table '{table.Name}' needs either a SQL table name or a SQL query", nameof(tables));
                 if (table.Sql != null)
                     SqlTemplate.GetPlaceholders(table.Sql);
+                foreach (var column in table.Columns)
+                {
+                    if ((column.Storage == DateTimeStorage.LocalTime) != (column.TimeZone != null))
+                        throw new ArgumentException($"Column '{table.Name}.{column.Name}' needs a TimeZone exactly when its storage is LocalTime", nameof(tables));
+                }
             }
         }
 
@@ -51,5 +56,12 @@ namespace MyKusto
         public ColumnMapping? FindColumn(string name) => Columns.FirstOrDefault(c => c.Name == name);
     }
 
-    public sealed record ColumnMapping(string Name, string SqlName);
+    public sealed record ColumnMapping(string Name, string SqlName, DateTimeStorage Storage = DateTimeStorage.Utc, string? TimeZone = null);
+
+    public enum DateTimeStorage
+    {
+        Utc,
+        WithTimeZone,
+        LocalTime,
+    }
 }

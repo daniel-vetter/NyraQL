@@ -6,13 +6,15 @@ namespace MyKusto
 {
     public static class SqlReader
     {
-        public static TableStream Read(DbConnection connection, SqlQuery query, IReadOnlyList<ColumnDefinition> columns, CancellationToken cancellationToken = default) =>
-            new(columns, ReadRowsAsync(connection, query, columns, cancellationToken));
+        public static TableStream Read(DbConnection connection, SqlQuery query, IReadOnlyList<ColumnDefinition> columns, CancellationToken cancellationToken = default, long? maxRows = null, TimeSpan? timeout = null) =>
+            new(columns, ReadRowsAsync(connection, query, columns, maxRows, timeout, cancellationToken));
 
-        private static async IAsyncEnumerable<IReadOnlyList<object?>> ReadRowsAsync(DbConnection connection, SqlQuery query, IReadOnlyList<ColumnDefinition> columns, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        private static async IAsyncEnumerable<IReadOnlyList<object?>> ReadRowsAsync(DbConnection connection, SqlQuery query, IReadOnlyList<ColumnDefinition> columns, long? maxRows, TimeSpan? timeout, [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             await using var command = connection.CreateCommand();
             command.CommandText = query.Sql;
+            if (timeout is { } limit)
+                command.CommandTimeout = Math.Max(1, (int)Math.Ceiling(limit.TotalSeconds));
             for (var i = 0; i < query.Parameters.Count; i++)
             {
                 var parameter = command.CreateParameter();
@@ -24,8 +26,11 @@ namespace MyKusto
 
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
             var ordinals = columns.Select(c => reader.GetOrdinal(c.Name)).ToArray();
+            var count = 0L;
             while (await reader.ReadAsync(cancellationToken))
             {
+                if (++count > maxRows)
+                    throw new QueryLimitException($"The database returned more than {maxRows} rows; narrow the query, e.g. with where or take");
                 var row = new object?[columns.Count];
                 for (var i = 0; i < columns.Count; i++)
                     row[i] = Normalize(reader.GetValue(ordinals[i]), columns[i].Type);

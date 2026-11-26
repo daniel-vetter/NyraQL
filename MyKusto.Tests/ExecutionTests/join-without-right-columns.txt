@@ -1,0 +1,4 @@
+transactions | join categories on purpose | summarize n = count(), total = sum(value: amount)
+---
+n | total
+6 | 3674.88

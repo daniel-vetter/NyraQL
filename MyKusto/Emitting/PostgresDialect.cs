@@ -64,6 +64,13 @@ namespace MyKusto
         public override string ParameterReference(int number) => "$" + number.ToString(CultureInfo.InvariantCulture);
         public override string Bool(bool value) => value ? "TRUE" : "FALSE";
 
+        public override string ScanColumn(string column, ColumnMapping mapping) => mapping.Storage switch
+        {
+            DateTimeStorage.Utc => column,
+            DateTimeStorage.WithTimeZone => $"({column} AT TIME ZONE 'UTC')",
+            DateTimeStorage.LocalTime => $"(({column} AT TIME ZONE '{mapping.TimeZone!.Replace("'", "''")}') AT TIME ZONE 'UTC')",
+        };
+
         public override string Interval(TimeSpan value) =>
             $"INTERVAL '{(value.Ticks / (decimal)TimeSpan.TicksPerSecond).ToString(CultureInfo.InvariantCulture)} seconds'";
 

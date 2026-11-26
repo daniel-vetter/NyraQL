@@ -132,25 +132,48 @@ namespace MyKusto.Tests
             return ((TableData)result!).Rows.ToList();
         }
 
+        [PostgresFact]
+        public async Task TestPostgresSeparatesTenants()
+        {
+            var postgres = new QueryEngine(TestModel.Model, Mapping);
+            await using var connection = new Npgsql.NpgsqlConnection(Environment.GetEnvironmentVariable(PostgresTheoryAttribute.Variable));
+            await connection.OpenAsync();
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText = Setup("CREATE TEMP TABLE", "NUMERIC", "TIMESTAMP");
+                await command.ExecuteNonQueryAsync();
+            }
+
+            foreach (var (tenant, days, total) in new[] { (1, 3L, 1400m), (2, 1L, 50m) })
+            {
+                var query = postgres.Prepare("transactions | join (transactions | project purpose, other = amount) on purpose | summarize n = dcount(value: bookedAt), total = sum(value: amount)");
+                var result = (TableData)(await TableStream.MaterializeAsync(await postgres.ExecuteAsync(query, connection, context: new Dictionary<string, object?> { ["tenant"] = tenant })))!;
+                Assert.Equal(days, result.Rows[0][0]);
+                Assert.Equal(total, result.Rows[0][1]);
+            }
+        }
+
+        private static string Setup(string create, string decimalType, string dateType) => $"""
+            {create} konten (id INTEGER, mandant_id INTEGER, geloescht INTEGER);
+            INSERT INTO konten VALUES (10, 1, 0), (11, 1, 0), (12, 1, 1), (20, 2, 0);
+            {create} tbl_buchungen (betrag {decimalType}, zweck TEXT, gebucht_am {dateType}, konto_id INTEGER);
+            INSERT INTO tbl_buchungen VALUES
+                (1200, 'Miete Januar', '2026-01-03 00:00:00', 10),
+                (54.9, 'Supermarkt', '2026-01-05 00:00:00', 11),
+                (45.1, 'Supermarkt', '2026-01-06 00:00:00', 11),
+                (999, 'Gelöscht', '2026-01-07 00:00:00', 12),
+                (50, 'Kino', '2026-01-08 00:00:00', 20);
+            {create} benutzer (name TEXT);
+            {create} kategorien (zweck TEXT, kategorie TEXT, budget INTEGER);
+            INSERT INTO kategorien VALUES ('Kino', 'Freizeit', 30), ('Miete Januar', 'Wohnen', 1500);
+            """;
+
         private static async Task<SqliteConnection> CreateDatabaseAsync()
         {
             var connection = new SqliteConnection("Data Source=:memory:");
             await connection.OpenAsync();
             await using var command = connection.CreateCommand();
-            command.CommandText = """
-                CREATE TABLE konten (id INTEGER, mandant_id INTEGER, geloescht INTEGER);
-                INSERT INTO konten VALUES (10, 1, 0), (11, 1, 0), (12, 1, 1), (20, 2, 0);
-                CREATE TABLE tbl_buchungen (betrag REAL, zweck TEXT, gebucht_am TEXT, konto_id INTEGER);
-                INSERT INTO tbl_buchungen VALUES
-                    (1200, 'Miete Januar', '2026-01-03 00:00:00', 10),
-                    (54.9, 'Supermarkt', '2026-01-05 00:00:00', 11),
-                    (45.1, 'Supermarkt', '2026-01-06 00:00:00', 11),
-                    (999, 'Gelöscht', '2026-01-07 00:00:00', 12),
-                    (50, 'Kino', '2026-01-08 00:00:00', 20);
-                CREATE TABLE benutzer (name TEXT);
-                CREATE TABLE kategorien (zweck TEXT, kategorie TEXT, budget INTEGER);
-                INSERT INTO kategorien VALUES ('Kino', 'Freizeit', 30), ('Miete Januar', 'Wohnen', 1500);
-                """;
+            command.CommandText = Setup("CREATE TABLE", "REAL", "TEXT");
             await command.ExecuteNonQueryAsync();
             return connection;
         }

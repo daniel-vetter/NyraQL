@@ -68,7 +68,7 @@ namespace MyKusto
             var columns = scan.Columns!.Select(column =>
             {
                 var columnMapping = mapping.FindColumn(column.Name) ?? throw new NotSupportedException($"Column '{table.Name}.{column.Name}' has no SQL mapping");
-                return $"{Quote(columnMapping.SqlName)} AS {Quote(column.Name)}";
+                return $"{_dialect.ScanColumn(Quote(columnMapping.SqlName), columnMapping)} AS {Quote(column.Name)}";
             });
             var source = mapping.Sql == null
                 ? Quote(mapping.SqlName!)
@@ -110,7 +110,8 @@ namespace MyKusto
 
             var rightColumns = join.RightColumns.Select(c => $"r.{Quote(c.RightName)} AS {Quote(c.OutputName)}");
             var condition = string.Join(" AND ", join.Keys.Select(k => $"l.{Quote(k.Left)} = r.{Quote(k.Right)}"));
-            return AddStage($"SELECT l.*, {string.Join(", ", rightColumns)} FROM {input} l {(join.IsLeft ? "LEFT JOIN" : "JOIN")} {right} r ON {condition}");
+            var selected = string.Join(", ", ["l.*", .. rightColumns]);
+            return AddStage($"SELECT {selected} FROM {input} l {(join.IsLeft ? "LEFT JOIN" : "JOIN")} {right} r ON {condition}");
         }
 
         private string EmitSummarize(SummarizeStage summarize, string input)
