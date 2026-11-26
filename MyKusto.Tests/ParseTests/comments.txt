@@ -1,0 +1,7 @@
+a // eins
+* b // zwei
+---
+(QueryNode
+  (MultiplyExpressionNode
+    (NameReferenceNode "a") "*"
+    (NameReferenceNode "b")) "")

@@ -1,0 +1,6 @@
+1 + 2
+---
+(QueryNode
+  (AddExpressionNode
+    (LiteralExpressionNode "1") "+"
+    (LiteralExpressionNode "2")) "")

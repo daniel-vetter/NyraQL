@@ -1,0 +1,4 @@
+1 2 #
+---
+(QueryNode
+  (LiteralExpressionNode "1") "2" !"Unexpected token" "#" !"Unexpected token" "")

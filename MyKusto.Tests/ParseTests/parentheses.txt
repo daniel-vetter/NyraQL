@@ -1,0 +1,9 @@
+(a+b)/2
+---
+(QueryNode
+  (DivideExpressionNode
+    (ParenthesizedExpressionNode "("
+      (AddExpressionNode
+        (NameReferenceNode "a") "+"
+        (NameReferenceNode "b")) ")") "/"
+    (LiteralExpressionNode "2")) "")

@@ -1,0 +1,8 @@
+x-y-z
+---
+(QueryNode
+  (SubtractExpressionNode
+    (SubtractExpressionNode
+      (NameReferenceNode "x") "-"
+      (NameReferenceNode "y")) "-"
+    (NameReferenceNode "z")) "")

@@ -1,0 +1,98 @@
+using System.Diagnostics.CodeAnalysis;
+
+namespace MyKusto
+{
+    public partial class Parser
+    {
+        private bool TryParseToken(string text, [NotNullWhen(true)] out TokenNode? token)
+        {
+            return TryParseToken(() =>
+            {
+                for (var i = 0; i < text.Length; i++)
+                    if (_reader.Peek(i) != text[i])
+                        return false;
+                _reader.Position += text.Length;
+                return true;
+            }, out token);
+        }
+
+        private bool TryParseNumber([NotNullWhen(true)] out TokenNode? token)
+        {
+            return TryParseToken(() =>
+            {
+                if (!SkipWhile(char.IsDigit))
+                    return false;
+                if (_reader.Peek() == '.' && char.IsDigit(_reader.Peek(1)))
+                {
+                    _reader.Read();
+                    SkipWhile(char.IsDigit);
+                }
+                return true;
+            }, out token);
+        }
+
+        private bool TryParseIdentifier([NotNullWhen(true)] out TokenNode? token)
+        {
+            return TryParseToken(() => IsIdentifierStart(_reader.Peek()) && SkipWhile(IsIdentifierPart), out token);
+        }
+
+        private bool TryParseEndOfFile([NotNullWhen(true)] out TokenNode? token)
+        {
+            return TryParseToken(() => _reader.IsAtEnd, out token);
+        }
+
+        private TokenNode ParseAnyToken()
+        {
+            if (TryParseNumber(out var token) || TryParseIdentifier(out token))
+                return token;
+
+            var trivia = ParseTrivia();
+            var start = _reader.Position;
+            _reader.Read();
+            return new TokenNode(trivia, _reader.Substring(start));
+        }
+
+        private bool TryParseToken(Func<bool> parseText, [NotNullWhen(true)] out TokenNode? token)
+        {
+            var start = _reader.Position;
+            var trivia = ParseTrivia();
+            var textStart = _reader.Position;
+
+            if (!parseText())
+            {
+                _reader.Position = start;
+                token = null;
+                return false;
+            }
+
+            token = new TokenNode(trivia, _reader.Substring(textStart));
+            return true;
+        }
+
+        private string ParseTrivia()
+        {
+            var start = _reader.Position;
+            while (!_reader.IsAtEnd)
+            {
+                if (char.IsWhiteSpace(_reader.Peek()))
+                    _reader.Read();
+                else if (_reader.Peek() == '/' && _reader.Peek(1) == '/')
+                    SkipWhile(c => c != '\n' && c != '\r');
+                else
+                    break;
+            }
+            return _reader.Substring(start);
+        }
+
+        private bool SkipWhile(Func<char, bool> predicate)
+        {
+            var start = _reader.Position;
+            while (!_reader.IsAtEnd && predicate(_reader.Peek()))
+                _reader.Read();
+            return _reader.Position > start;
+        }
+
+        private static bool IsIdentifierStart(char c) => char.IsLetter(c) || c == '_';
+        private static bool IsIdentifierPart(char c) => char.IsLetterOrDigit(c) || c == '_';
+    }
+}

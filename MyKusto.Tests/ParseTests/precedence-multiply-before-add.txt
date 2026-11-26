@@ -1,0 +1,8 @@
+1+2*3
+---
+(QueryNode
+  (AddExpressionNode
+    (LiteralExpressionNode "1") "+"
+    (MultiplyExpressionNode
+      (LiteralExpressionNode "2") "*"
+      (LiteralExpressionNode "3"))) "")
