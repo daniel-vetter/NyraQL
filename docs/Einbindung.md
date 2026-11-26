@@ -10,14 +10,14 @@ sich gefahrlos zwischen Threads und Requests teilen lässt, etwa als Singleton:
 
 ```csharp
 services.AddSingleton(QueryEngine.Create(SqlDialect.Postgres)
-    .AddTable("transactions", t => t
-        .FromSql("SELECT * FROM buchungen WHERE mandant = {tenant}")
-        .Column("amount", DataType.Decimal, sqlName: "betrag")
-        .Column("purpose", DataType.String, sqlName: "zweck")
-        .Column("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
-    .AddTable("users", t => t
-        .FromTable("benutzer")
-        .Column("name", DataType.String)
+    .AddSqlTable("transactions", t => t
+        .Sql("SELECT * FROM buchungen WHERE mandant = {tenant}")
+        .AddColumn("amount", DataType.Decimal, sqlName: "betrag")
+        .AddColumn("purpose", DataType.String, sqlName: "zweck")
+        .AddColumn("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
+    .AddSqlTable("users", t => t
+        .Table("benutzer")
+        .AddColumn("name", DataType.String)
         .Global())
     .AddFunction("net", f => f
         .Description("Betrag ohne 19 % Umsatzsteuer.")
@@ -38,26 +38,42 @@ benutzt. Spätere Änderungen am Builder ändern eine bereits gebaute Engine nic
 
 ## Tabellen
 
-`AddTable(name, t => …)` beschreibt eine Tabelle: woher sie kommt und welche Spalten sie hat.
+SQL-Tabellen und Tabellen aus dem Speicher werden getrennt angelegt. Zuerst kommt die Quelle, danach
+die Spalten. Ohne Quelle kommt man gar nicht an `AddColumn`:
+
+```csharp
+.AddSqlTable("transactions", t => t
+    .Sql("SELECT * FROM buchungen WHERE mandant = {tenant}")
+    .AddColumn("amount", DataType.Decimal, sqlName: "betrag"))
+.AddSqlTable("users", t => t
+    .Table("benutzer")
+    .AddColumn("name", DataType.String)
+    .Global())
+.AddMemoryTable("labels", t => t
+    .Load(ctx => LoadLabels(ctx.Values["tenant"]))
+    .AddColumn("label", DataType.String))
+.AddMemoryTable("fixed", t => t.Data(tableData))
+```
 
 | Quelle | Bedeutung |
 |---|---|
-| `.FromTable("tbl")` | eine Tabelle der Datenbank |
-| `.FromSql("SELECT … {tenant}")` | eine SQL-Abfrage, `{name}` wird beim Ausführen aus dem Kontext gebunden |
-| `.FromMemory(ctx => …)` | Daten aus dem Speicher, `ctx.Values` enthält den Kontext |
-| `.FromData(tableData)` | feste Daten aus dem Speicher, die Spalten kommen aus den Daten |
+| `.Table("tbl")` | eine Tabelle der Datenbank |
+| `.Sql("SELECT … {tenant}")` | eine SQL-Abfrage, `{name}` wird beim Ausführen aus dem Kontext gebunden |
+| `.Load(ctx => …)` | lädt die Daten bei jeder Ausführung, `ctx.Values` enthält den Kontext |
+| `.Data(tableData)` | feste Daten, die Spalten kommen aus den Daten |
 
-- `.Column(name, type, sqlName:, storage:, timeZone:)` legt eine Spalte an. Ohne `sqlName` heißt sie in
-  SQL so wie in der Sprache. `storage` und `timeZone` legen fest, wie Zeitpunkte gespeichert sind (UTC, mit
-  Zeitzone oder lokale Zeit). Diese drei gelten nur für SQL-Tabellen.
-- Jede Tabelle braucht genau eine Quelle und mindestens eine Spalte.
+- `.AddColumn(name, type, sqlName:, storage:, timeZone:)` legt eine SQL-Spalte an. Ohne `sqlName` heißt
+  sie in SQL so wie in der Sprache. `storage` und `timeZone` legen fest, wie Zeitpunkte gespeichert sind
+  (UTC, mit Zeitzone oder lokale Zeit). Speicher-Tabellen kennen nur Name und Typ.
+- Jede Tabelle braucht mindestens eine Spalte.
 - `RequireContext()` prüft beim Bauen, dass jede SQL-Tabelle einen Kontextwert wie `{tenant}` nutzt oder
   mit `.Global()` ausdrücklich für alle freigegeben ist.
 - SQL- und Speicher-Tabellen lassen sich in einer Abfrage mischen. Was nur SQL-Tabellen betrifft, läuft in
   der Datenbank, der Rest im Speicher.
 
 Statt des Lambdas lässt sich auch eine fertige Quelle übergeben: `AddTable(name, new SqlTableSource { … })`
-oder `InMemoryTableSource.From(tableData)`. Das ist praktisch, wenn mehrere Engines dieselbe Tabelle nutzen.
+oder `AddTable(name, InMemoryTableSource.From(tableData))`. Das ist praktisch, wenn mehrere Engines
+dieselbe Tabelle nutzen.
 
 ## Ausführen
 

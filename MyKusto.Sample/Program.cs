@@ -4,11 +4,11 @@ using MyKusto.Sample;
 await using var connection = await SampleDatabase.CreateAsync();
 
 var engine = QueryEngine.Create(SqlDialect.Detect(connection))
-    .AddTable("transactions", t => t
-        .FromSql("SELECT * FROM buchungen WHERE mandant = {tenant}")
-        .Column("amount", DataType.Decimal, sqlName: "betrag")
-        .Column("purpose", DataType.String, sqlName: "zweck")
-        .Column("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
+    .AddSqlTable("transactions", t => t
+        .Sql("SELECT * FROM buchungen WHERE mandant = {tenant}")
+        .AddColumn("amount", DataType.Decimal, sqlName: "betrag")
+        .AddColumn("purpose", DataType.String, sqlName: "zweck")
+        .AddColumn("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
     .AddFunction("net", f => f
         .Description("Betrag ohne 19 % Umsatzsteuer.")
         .Parameter("value", DataType.Decimal)

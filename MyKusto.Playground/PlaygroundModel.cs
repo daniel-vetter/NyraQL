@@ -65,19 +65,19 @@ namespace MyKusto.Playground
         public static TableStream GetData(TableDefinition table) => Data[table.Name].ToStream();
 
         private static QueryEngineBuilder Configure(SqlDialect dialect) => QueryEngine.Create(dialect)
-            .AddTable("transactions", t => t
-                .FromTable("tbl_buchungen")
-                .Column("amount", DataType.Decimal, sqlName: "betrag")
-                .Column("purpose", DataType.String, sqlName: "zweck")
-                .Column("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
-            .AddTable("users", t => t
-                .FromTable("benutzer")
-                .Column("name", DataType.String)
-                .Column("email", DataType.String, sqlName: "e_mail"))
-            .AddTable("categories", t => t
-                .FromTable("kategorien")
-                .Column("purpose", DataType.String, sqlName: "zweck")
-                .Column("category", DataType.String, sqlName: "kategorie"))
+            .AddSqlTable("transactions", t => t
+                .Table("tbl_buchungen")
+                .AddColumn("amount", DataType.Decimal, sqlName: "betrag")
+                .AddColumn("purpose", DataType.String, sqlName: "zweck")
+                .AddColumn("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
+            .AddSqlTable("users", t => t
+                .Table("benutzer")
+                .AddColumn("name", DataType.String)
+                .AddColumn("email", DataType.String, sqlName: "e_mail"))
+            .AddSqlTable("categories", t => t
+                .Table("kategorien")
+                .AddColumn("purpose", DataType.String, sqlName: "zweck")
+                .AddColumn("category", DataType.String, sqlName: "kategorie"))
             .AddFunction("renderBarChart", f => f
                 .Description("Zeigt das Ergebnis der Query als Balkendiagramm an: die erste Text- oder Datumsspalte als Beschriftung, die erste Zahlenspalte als Balkenlänge.")
                 .TableInput()

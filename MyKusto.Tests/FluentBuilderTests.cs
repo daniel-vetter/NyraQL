@@ -3,11 +3,11 @@ namespace MyKusto.Tests
     public class FluentBuilderTests
     {
         private static QueryEngineBuilder Configure() => QueryEngine.Create(SqlDialect.Sqlite)
-            .AddTable("transactions", t => t
-                .FromTable("tbl_buchungen")
-                .Column("amount", DataType.Decimal, sqlName: "betrag")
-                .Column("purpose", DataType.String, sqlName: "zweck")
-                .Column("bookedAt", DataType.DateTime, sqlName: "gebucht_am"));
+            .AddSqlTable("transactions", t => t
+                .Table("tbl_buchungen")
+                .AddColumn("amount", DataType.Decimal, sqlName: "betrag")
+                .AddColumn("purpose", DataType.String, sqlName: "zweck")
+                .AddColumn("bookedAt", DataType.DateTime, sqlName: "gebucht_am"));
 
         private static async Task<string> RunAsync(QueryEngine engine, string code)
         {
@@ -21,12 +21,12 @@ namespace MyKusto.Tests
         public async Task TestBuildsTablesAndFunctions()
         {
             var engine = Configure()
-                .AddTable("labels", t => t
-                    .Column("purpose", DataType.String)
-                    .Column("label", DataType.String)
-                    .FromMemory(_ => new TableData(
+                .AddMemoryTable("labels", t => t
+                    .Load(_ => new TableData(
                         [new ColumnDefinition("purpose", DataType.String), new ColumnDefinition("label", DataType.String)],
-                        [["Supermarkt", "Essen"]]).ToStream()))
+                        [["Supermarkt", "Essen"]]).ToStream())
+                    .AddColumn("purpose", DataType.String)
+                    .AddColumn("label", DataType.String))
                 .AddFunction("half", f => f
                     .Description("Die Hälfte.")
                     .Parameter("value", DataType.Decimal)
@@ -42,10 +42,10 @@ namespace MyKusto.Tests
         }
 
         [Fact]
-        public async Task TestFromDataTakesTheColumns()
+        public async Task TestDataTakesTheColumns()
         {
             var data = new TableData([new ColumnDefinition("n", DataType.Long)], [[1L], [2L]]);
-            var engine = QueryEngine.Create(SqlDialect.Sqlite).AddTable("numbers", t => t.FromData(data)).Build();
+            var engine = QueryEngine.Create(SqlDialect.Sqlite).AddMemoryTable("numbers", t => t.Data(data)).Build();
             var result = await engine.RunAsync("numbers | summarize total = sum(value: n)");
             Assert.Equal("total\n3", ResultWriter.Write(result.Value));
         }
@@ -88,10 +88,9 @@ namespace MyKusto.Tests
         [Fact]
         public void TestRejectsIncompleteDefinitions()
         {
-            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddTable("t", t => t.Column("x", DataType.Long)));
-            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddTable("t", t => t.FromTable("a").FromSql("SELECT 1").Column("x", DataType.Long)));
-            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddTable("t", t => t.FromTable("a")));
-            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddTable("t", t => t.Column("x", DataType.Long, sqlName: "y").FromMemory(_ => null!)));
+            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddSqlTable("t", t => t.Table("a")));
+            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddSqlTable("t", t => t.Table("a").AddColumn("x", DataType.Long).AddColumn("x", DataType.Long)));
+            Assert.Throws<ArgumentException>(() => QueryEngine.Create(SqlDialect.Sqlite).AddMemoryTable("t", t => t.Load(_ => null!)));
             Assert.Throws<ArgumentException>(() => Configure().AddFunction("f", f => f.Implementation(_ => 1L)));
             Assert.Throws<ArgumentException>(() => Configure().AddFunction("f", f => f.Returns(DataType.Long)));
             Assert.Throws<ArgumentException>(() => Configure().AddFunction("f", f => f.Parameter("x", DataType.Long).Parameter("x", DataType.Long)));
