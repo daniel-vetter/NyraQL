@@ -17,6 +17,7 @@
     <Description>A KQL-like query language for .NET: users write scripts with pipes, and the engine translates as much as possible to SQL (Postgres, SQLite) and runs the rest in memory, with identical semantics. Includes editor support for error markers, completion and hover.</Description>
     <PackageTags>kql;query-language;sql;postgres;sqlite;dsl</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
