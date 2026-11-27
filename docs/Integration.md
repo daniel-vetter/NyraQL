@@ -156,6 +156,31 @@ var result = await engine.RunAsync(query, connection, context: new Dictionary<st
 - `query.Diagnostics` lists the errors in the script, `query.Sql` holds the SQL that will be sent.
 - `RunAsync(code, …)` is the same as `RunAsync(engine.Prepare(code), …)`.
 - A prepared query belongs to the engine that created it.
+- `query.ReturnType` tells what the script returns before it runs: a `TableType` with its columns, a
+  scalar type, or a custom type such as `DataType.Opaque("Chart")`. The application can pick the
+  right view with it, for example a grid with paging or a chart.
+
+### Paging
+
+Users write their scripts without thinking about pages; the application asks for the part it shows:
+
+```csharp
+var result = await engine.RunAsync(query, connection, page: new QueryPage(Offset: 40, Size: 20));
+
+Show((TableData)result.Value!);          // at most 20 rows
+nextButton.Enabled = result.HasMore;     // rows follow after this page
+```
+
+- The page is applied behind the last step of the script. If everything runs in the database it becomes
+  `LIMIT`/`OFFSET` there; otherwise the engine stops reading as soon as the page is full.
+- `HasMore` costs one extra row, not a second query. There is no total count; run `… | count` if you need one.
+- A page only applies if the script returns a table. For a chart or a single value it is ignored and
+  `HasMore` is `false`, because a function such as a chart needs its whole input.
+- Without a `sort` in the script the database does not guarantee an order, so pages may overlap or skip
+  rows. Require a `sort` if that matters.
+- The page size must not exceed `MaxResultRows`. That limit keeps guarding runs without a page.
+- A high offset is cheap in the database but not behind an in-memory step such as a custom function:
+  the rows before the page are then read and dropped, and `MaxDatabaseRows` applies to them.
 
 For the editor, `engine.LanguageService` provides error markers, completion, hover,
 signature help and highlighting. It does not need a database for this.

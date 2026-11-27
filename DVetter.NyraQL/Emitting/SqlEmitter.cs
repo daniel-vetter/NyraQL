@@ -60,7 +60,7 @@ namespace DVetter.NyraQL
                 ProjectStage project => AddStage($"SELECT {string.Join(", ", project.Projections.Select(c => $"{EmitExpression(c.Expression)} AS {Quote(c.Name)}"))}{OrderSuffix} FROM {input}"),
                 ExtendStage extend => EmitExtend(extend, input),
                 SortStage sort => EmitSort(sort, input),
-                TakeStage take => AddStage($"SELECT * FROM {input}{(_ordered ? $" ORDER BY {Quote(OrderColumn)}" : "")} LIMIT {take.Count.ToString(CultureInfo.InvariantCulture)}"),
+                TakeStage take => AddStage($"SELECT * FROM {input}{(_ordered ? $" ORDER BY {Quote(OrderColumn)}" : "")} LIMIT {take.Count.ToString(CultureInfo.InvariantCulture)}{(take.Offset > 0 ? $" OFFSET {take.Offset.ToString(CultureInfo.InvariantCulture)}" : "")}"),
                 SummarizeStage summarize => EmitSummarize(summarize, input),
                 JoinStage join => EmitJoin(join, input),
                 UnionStage union => EmitUnion(union, input),

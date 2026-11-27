@@ -50,7 +50,7 @@ namespace DVetter.NyraQL
                 }
 
                 if (position != i)
-                    stages[position] = new TakeStage(take.Count, stages[position - 1].Columns);
+                    stages[position] = new TakeStage(take.Count, stages[position - 1].Columns, take.Offset);
             }
         }
 

@@ -20,7 +20,7 @@ namespace DVetter.NyraQL
                 FunctionStage function => $"Function {WriteExpression(function.Call)}",
                 EvaluateStage evaluate => $"Evaluate {WriteExpression(evaluate.Expression)}",
                 SortStage sort => $"Sort {string.Join(", ", sort.Keys.Select(k => WriteExpression(k.Expression) + (k.Descending ? " desc" : "")))}",
-                TakeStage take => $"Take {take.Count}",
+                TakeStage take => $"Take {take.Count}" + (take.Offset > 0 ? $" offset {take.Offset}" : ""),
                 SummarizeStage summarize => $"Summarize {WriteColumns(summarize.Aggregations)}" + (summarize.Groups.Count == 0 ? "" : $" by {WriteColumns(summarize.Groups)}"),
                 JoinStage join => $"Join {(join.IsLeft ? "left " : "")}({string.Join(" | ", join.Right.Stages.Select(WriteStageText))}) on {string.Join(", ", join.Keys.Select(k => $"{k.Left} == {k.Right}"))}",
                 UnionStage union => $"Union ({string.Join(" | ", union.Right.Stages.Select(WriteStageText))})",

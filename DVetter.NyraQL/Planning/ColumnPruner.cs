@@ -74,7 +74,7 @@ namespace DVetter.NyraQL
                 case SortStage sort:
                     return new SortStage(sort.Keys, input);
                 case TakeStage take:
-                    return new TakeStage(take.Count, input);
+                    return new TakeStage(take.Count, input, take.Offset);
                 case ExtendStage extend when input != null && extend.Columns != null:
                 {
                     var columns = input.ToList();

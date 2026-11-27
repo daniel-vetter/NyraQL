@@ -3,13 +3,14 @@ namespace DVetter.NyraQL
     /// <summary>A query checked and planned with <see cref="QueryEngine.Prepare"/>.</summary>
     public sealed record PreparedQuery
     {
-        internal PreparedQuery(AnalysisContext context, IReadOnlyList<Diagnostic> diagnostics, SplitPlan? plan, SqlQuery? sql, string? error)
+        internal PreparedQuery(AnalysisContext context, IReadOnlyList<Diagnostic> diagnostics, SplitPlan? plan, SqlQuery? sql, string? error, DataType? returnType = null)
         {
             Context = context;
             Diagnostics = diagnostics;
             Plan = plan;
             Sql = sql;
             Error = error;
+            ReturnType = returnType;
         }
 
         /// <summary>The syntax tree and the language model of the script.</summary>
@@ -22,6 +23,11 @@ namespace DVetter.NyraQL
         public SqlQuery? Sql { get; internal init; }
         /// <summary>The message explaining why the query cannot be executed; otherwise <c>null</c>.</summary>
         public string? Error { get; internal init; }
+        /// <summary>
+        /// What the script returns: a <see cref="TableType"/> with its columns, a <see cref="ScalarType"/> or a custom <see cref="OpaqueType"/> such as a chart.
+        /// <c>null</c> if the script contains errors or the type is not known before running.
+        /// </summary>
+        public DataType? ReturnType { get; internal init; }
         /// <summary>Whether the query can be executed.</summary>
         public bool CanExecute => Plan != null && (Sql != null || Plan.SqlStageCount == 0);
     }

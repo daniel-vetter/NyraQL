@@ -44,9 +44,10 @@ namespace DVetter.NyraQL
         public IReadOnlyList<SortKey> Keys { get; } = keys;
     }
 
-    public sealed class TakeStage(long count, IReadOnlyList<ColumnDefinition>? columns) : PlanStage(columns)
+    public sealed class TakeStage(long count, IReadOnlyList<ColumnDefinition>? columns, long offset = 0) : PlanStage(columns)
     {
         public long Count { get; } = count;
+        public long Offset { get; } = offset;
     }
 
     public sealed class SummarizeStage(IReadOnlyList<PlanColumn> groups, IReadOnlyList<PlanColumn> aggregations, IReadOnlyList<ColumnDefinition>? columns) : PlanStage(columns)

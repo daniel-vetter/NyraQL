@@ -84,9 +84,10 @@ namespace DVetter.NyraQL
 
             try
             {
-                var plan = Split(LimitResult(QueryPlanner.Build(context)));
+                var built = QueryPlanner.Build(context);
+                var plan = Split(LimitResult(built));
                 var sql = plan.SqlStageCount == 0 ? null : _dialect.Emit(plan.SqlPlan, _mapping, _functions);
-                return new PreparedQuery(context, diagnostics, plan, sql, null);
+                return new PreparedQuery(context, diagnostics, plan, sql, null, GetReturnType(context, built));
             }
             catch (NotSupportedException e)
             {
@@ -102,19 +103,21 @@ namespace DVetter.NyraQL
         /// <param name="connection">The database connection. Only needed if the query reads SQL tables. A closed connection is opened and closed again afterwards.</param>
         /// <param name="parameters">The values of the parameters declared with <see cref="QueryEngineBuilder.AddParameter"/>.</param>
         /// <param name="context">The context values for placeholders such as <c>{tenant}</c> in SQL tables; they are also available in <see cref="TableSourceContext.Values"/>.</param>
+        /// <param name="page">The part of the result to load. Only applies if the script returns a table, see <see cref="PreparedQuery.ReturnType"/>; <see cref="QueryResult.HasMore"/> tells whether rows follow.</param>
         /// <param name="transaction">An active transaction that is passed to every command.</param>
         /// <param name="cancellationToken">Cancels the execution.</param>
         /// <returns>The result with the value of the last expression; tables are returned as <see cref="TableData"/>.</returns>
         /// <exception cref="InvalidOperationException">The query reads from the database, but no connection was given.</exception>
-        /// <exception cref="ArgumentException">A context value required by an SQL table is missing.</exception>
+        /// <exception cref="ArgumentException">A context value required by an SQL table is missing, or the page is larger than <see cref="ExecutionLimits.MaxResultRows"/>.</exception>
         public async Task<QueryResult> RunAsync(
             string code,
             DbConnection? connection = null,
             IReadOnlyDictionary<string, object?>? parameters = null,
             IReadOnlyDictionary<string, object?>? context = null,
+            QueryPage? page = null,
             DbTransaction? transaction = null,
             CancellationToken cancellationToken = default) =>
-            await RunAsync(Prepare(code), connection, parameters, context, transaction, cancellationToken);
+            await RunAsync(Prepare(code), connection, parameters, context, page, transaction, cancellationToken);
 
         /// <summary>
         /// Executes a query prepared with <see cref="Prepare"/>, for example one that was checked when it was saved.
@@ -124,16 +127,18 @@ namespace DVetter.NyraQL
         /// <param name="connection">The database connection. Only needed if the query reads SQL tables. A closed connection is opened and closed again afterwards.</param>
         /// <param name="parameters">The values of the parameters declared with <see cref="QueryEngineBuilder.AddParameter"/>.</param>
         /// <param name="context">The context values for placeholders such as <c>{tenant}</c> in SQL tables; they are also available in <see cref="TableSourceContext.Values"/>.</param>
+        /// <param name="page">The part of the result to load. Only applies if the script returns a table, see <see cref="PreparedQuery.ReturnType"/>; <see cref="QueryResult.HasMore"/> tells whether rows follow.</param>
         /// <param name="transaction">An active transaction that is passed to every command.</param>
         /// <param name="cancellationToken">Cancels the execution.</param>
         /// <returns>The result with the value of the last expression; tables are returned as <see cref="TableData"/>.</returns>
         /// <exception cref="InvalidOperationException">The query reads from the database, but no connection was given.</exception>
-        /// <exception cref="ArgumentException">A context value required by an SQL table is missing.</exception>
+        /// <exception cref="ArgumentException">A context value required by an SQL table is missing, or the page is larger than <see cref="ExecutionLimits.MaxResultRows"/>.</exception>
         public async Task<QueryResult> RunAsync(
             PreparedQuery query,
             DbConnection? connection = null,
             IReadOnlyDictionary<string, object?>? parameters = null,
             IReadOnlyDictionary<string, object?>? context = null,
+            QueryPage? page = null,
             DbTransaction? transaction = null,
             CancellationToken cancellationToken = default)
         {
@@ -149,8 +154,15 @@ namespace DVetter.NyraQL
 
             try
             {
-                var value = await ExecuteAsync(query, connection, parameters, context, transaction, cancellationToken);
-                return QueryResult.Succeeded(await TableStream.MaterializeAsync(value, cancellationToken));
+                if (page == null || query.ReturnType is not TableType { Columns: not null })
+                    return QueryResult.Succeeded(await TableStream.MaterializeAsync(await ExecuteAsync(query, connection, parameters, context, transaction, cancellationToken), cancellationToken));
+
+                var paged = Split(AddPage(QueryPlanner.Build(query.Context), page));
+                var sql = paged.SqlStageCount == 0 ? null : _dialect.Emit(paged.SqlPlan, _mapping, _functions);
+                var value = await TableStream.MaterializeAsync(await ExecuteAsync(paged, sql, false, connection, parameters, context, transaction, cancellationToken), cancellationToken);
+                return value is TableData data && data.Rows.Count > page.Size
+                    ? QueryResult.Succeeded(data with { Rows = data.Rows.Take(page.Size).ToList() }, hasMore: true)
+                    : QueryResult.Succeeded(value);
             }
             catch (Exception e) when (e is QueryRuntimeException or QueryLimitException)
             {
@@ -174,11 +186,41 @@ namespace DVetter.NyraQL
             if (query.Plan == null || !query.CanExecute)
                 throw new InvalidOperationException(query.Error ?? "The query cannot be executed");
 
+            return await ExecuteAsync(query.Plan, query.Sql, true, connection, parameters, context, transaction, cancellationToken);
+        }
+
+        private async ValueTask<object?> ExecuteAsync(
+            SplitPlan plan,
+            SqlQuery? sql,
+            bool limitRows,
+            DbConnection? connection,
+            IReadOnlyDictionary<string, object?>? parameters,
+            IReadOnlyDictionary<string, object?>? context,
+            DbTransaction? transaction,
+            CancellationToken cancellationToken)
+        {
             var values = QueryParameters.Normalize(_model, parameters);
             var timeout = StartTimeout(cancellationToken);
             var database = new Database(connection, transaction, context);
-            return await GuardAsync(() => RunAsync(query.Plan, query.Sql, database, values, timeout.Token), timeout, cancellationToken);
+            return await GuardAsync(() => RunAsync(plan, sql, database, values, timeout.Token), timeout, cancellationToken, limitRows);
         }
+
+        private QueryPlan AddPage(QueryPlan plan, QueryPage page)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(page.Offset, nameof(page));
+            ArgumentOutOfRangeException.ThrowIfLessThan(page.Size, 1, nameof(page));
+            if (page.Size > _limits.MaxResultRows)
+                throw new ArgumentException($"The page size {page.Size} exceeds the limit of {_limits.MaxResultRows} result rows", nameof(page));
+            return plan with { Stages = [.. plan.Stages, new TakeStage(page.Size + 1L, plan.Stages[^1].Columns, page.Offset)] };
+        }
+
+        private static DataType? GetReturnType(AnalysisContext context, QueryPlan plan) => plan.Stages[^1] switch
+        {
+            FunctionStage function => function.OutputType,
+            EvaluateStage evaluate => Types.GetDataType(context, evaluate.Expression),
+            { Columns: { } columns } => DataType.Table(columns),
+            _ => null,
+        };
 
         internal async ValueTask<object?> ExecuteInMemoryAsync(PreparedQuery query, Func<TableDefinition, TableStream>? tables = null, IReadOnlyDictionary<string, object?>? parameters = null, CancellationToken cancellationToken = default)
         {
@@ -221,7 +263,7 @@ namespace DVetter.NyraQL
             return source;
         }
 
-        private async ValueTask<object?> GuardAsync(Func<ValueTask<object?>> run, CancellationTokenSource timeout, CancellationToken cancellationToken)
+        private async ValueTask<object?> GuardAsync(Func<ValueTask<object?>> run, CancellationTokenSource timeout, CancellationToken cancellationToken, bool limitRows = true)
         {
             object? result;
             try
@@ -232,10 +274,10 @@ namespace DVetter.NyraQL
             {
                 throw TimedOut(e);
             }
-            return result is TableStream stream ? stream with { Rows = GuardRows(stream.Rows, timeout, cancellationToken) } : result;
+            return result is TableStream stream ? stream with { Rows = GuardRows(stream.Rows, timeout, limitRows, cancellationToken) } : result;
         }
 
-        private async IAsyncEnumerable<IReadOnlyList<object?>> GuardRows(IAsyncEnumerable<IReadOnlyList<object?>> rows, CancellationTokenSource timeout, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        private async IAsyncEnumerable<IReadOnlyList<object?>> GuardRows(IAsyncEnumerable<IReadOnlyList<object?>> rows, CancellationTokenSource timeout, bool limitRows, [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             await using var enumerator = rows.GetAsyncEnumerator(cancellationToken);
             var count = 0L;
@@ -251,7 +293,7 @@ namespace DVetter.NyraQL
                     throw TimedOut(e);
                 }
 
-                if (++count > _limits.MaxResultRows)
+                if (limitRows && ++count > _limits.MaxResultRows)
                     throw new QueryLimitException($"The result has more than {_limits.MaxResultRows} rows; narrow the query, e.g. with where or take");
                 yield return enumerator.Current;
             }

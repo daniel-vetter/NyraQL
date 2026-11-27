@@ -124,7 +124,7 @@ namespace DVetter.NyraQL
                 case TakeStage take:
                 {
                     var table = AsTable(input);
-                    return new TableStream(table.Columns, TakeAsync(table, take.Count, cancellationToken));
+                    return new TableStream(table.Columns, TakeAsync(table, take.Count, take.Offset, cancellationToken));
                 }
                 case SummarizeStage summarize:
                 {
@@ -231,14 +231,20 @@ namespace DVetter.NyraQL
             return 0;
         }
 
-        private static async IAsyncEnumerable<IReadOnlyList<object?>> TakeAsync(TableStream input, long count, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        private static async IAsyncEnumerable<IReadOnlyList<object?>> TakeAsync(TableStream input, long count, long offset, [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             if (count <= 0)
                 yield break;
 
+            var skipped = 0L;
             var taken = 0L;
             await foreach (var row in input.Rows.WithCancellation(cancellationToken))
             {
+                if (skipped < offset)
+                {
+                    skipped++;
+                    continue;
+                }
                 yield return row;
                 if (++taken >= count)
                     yield break;
