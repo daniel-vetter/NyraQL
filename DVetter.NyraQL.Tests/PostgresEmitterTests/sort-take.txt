@@ -1,0 +1,9 @@
+transactions | sort by purpose, amount desc | take 5 | extend x = amount * 2 | where x > 1
+---
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT "amount", "purpose", "bookedAt", row_number() OVER (ORDER BY "purpose" COLLATE "C" ASC NULLS LAST, "amount" DESC NULLS FIRST) AS "__nyraql_order" FROM s0),
+s2 AS (SELECT * FROM s1 ORDER BY "__nyraql_order" LIMIT 5),
+s3 AS (SELECT "amount", "purpose", "bookedAt", ("amount" * 2) AS "x", "__nyraql_order" FROM s2),
+s4 AS (SELECT * FROM s3 WHERE ("x" > 1))
+SELECT "amount", "purpose", "bookedAt", "x" FROM s4 ORDER BY "__nyraql_order"

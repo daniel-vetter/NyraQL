@@ -12,27 +12,27 @@ jobs:
       postgres:
         image: postgres:18
         env:
-          POSTGRES_USER: mykusto
-          POSTGRES_PASSWORD: mykusto
-          POSTGRES_DB: mykusto
+          POSTGRES_USER: nyraql
+          POSTGRES_PASSWORD: nyraql
+          POSTGRES_DB: nyraql
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U mykusto"
+          --health-cmd "pg_isready -U nyraql"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
-      MYKUSTO_POSTGRES: Host=127.0.0.1;Port=5432;Username=mykusto;Password=mykusto;Database=mykusto
+      NYRAQL_POSTGRES: Host=127.0.0.1;Port=5432;Username=nyraql;Password=nyraql;Database=nyraql
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.0.x
-      - run: dotnet build MyKusto.Tests --configuration Release
-      - run: dotnet test MyKusto.Tests --configuration Release --no-build
-      - run: dotnet build MyKusto.Sample --configuration Release
-      - run: dotnet pack MyKusto --configuration Release --output artifacts
+      - run: dotnet build DVetter.NyraQL.Tests --configuration Release
+      - run: dotnet test DVetter.NyraQL.Tests --configuration Release --no-build
+      - run: dotnet build DVetter.NyraQL.Sample --configuration Release
+      - run: dotnet pack DVetter.NyraQL --configuration Release --output artifacts
       - uses: actions/upload-artifact@v4
         with:
           name: package

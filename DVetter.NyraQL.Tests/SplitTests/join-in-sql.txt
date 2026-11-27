@@ -1,0 +1,21 @@
+transactions | where amount > 10 | join left categories on purpose | top 2 by amount
+---
+[SQL]    Scan transactions
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[SQL]    Filter amount > 10
+           -> amount: decimal, purpose: string, bookedAt: datetime
+[SQL]    Join left (Scan categories) on purpose == purpose
+           -> amount: decimal, purpose: string, bookedAt: datetime, purpose1: string, category: string, budget: long
+[SQL]    Sort amount desc
+           -> amount: decimal, purpose: string, bookedAt: datetime, purpose1: string, category: string, budget: long
+[SQL]    Take 2
+           -> amount: decimal, purpose: string, bookedAt: datetime, purpose1: string, category: string, budget: long
+
+WITH
+s0 AS (SELECT "betrag" AS "amount", "zweck" AS "purpose", "gebucht_am" AS "bookedAt" FROM "tbl_buchungen"),
+s1 AS (SELECT * FROM s0 WHERE ("amount" > 10)),
+s2 AS (SELECT "zweck" AS "purpose", "kategorie" AS "category", "budget" AS "budget" FROM "kategorien"),
+s3 AS (SELECT l.*, r."purpose" AS "purpose1", r."category" AS "category", r."budget" AS "budget" FROM s1 l LEFT JOIN s2 r ON l."purpose" = r."purpose"),
+s4 AS (SELECT "amount", "purpose", "bookedAt", "purpose1", "category", "budget", row_number() OVER (ORDER BY "amount" DESC NULLS FIRST) AS "__nyraql_order" FROM s3),
+s5 AS (SELECT * FROM s4 ORDER BY "__nyraql_order" LIMIT 2)
+SELECT "amount", "purpose", "bookedAt", "purpose1", "category", "budget" FROM s5 ORDER BY "__nyraql_order"

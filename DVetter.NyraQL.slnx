@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="DVetter.NyraQL.Playground/DVetter.NyraQL.Playground.csproj" />
+  <Project Path="DVetter.NyraQL.Sample/DVetter.NyraQL.Sample.csproj" />
+  <Project Path="DVetter.NyraQL.Tests/DVetter.NyraQL.Tests.csproj" />
+  <Project Path="DVetter.NyraQL/DVetter.NyraQL.csproj" />
+</Solution>

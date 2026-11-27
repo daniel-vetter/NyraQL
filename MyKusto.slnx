@@ -1,6 +1,0 @@
-<Solution>
-  <Project Path="MyKusto.Playground/MyKusto.Playground.csproj" />
-  <Project Path="MyKusto.Sample/MyKusto.Sample.csproj" />
-  <Project Path="MyKusto.Tests/MyKusto.Tests.csproj" />
-  <Project Path="MyKusto/MyKusto.csproj" />
-</Solution>

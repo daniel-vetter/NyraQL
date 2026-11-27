@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "playground",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "../DVetter.NyraQL.Playground", "--launch-profile", "http"],
+      "port": 5078
+    }
+  ]
+}

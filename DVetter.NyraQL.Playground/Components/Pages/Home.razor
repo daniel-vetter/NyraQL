@@ -1,0 +1,329 @@
+﻿@page "/"
+@rendermode InteractiveServer
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@using DVetter.NyraQL
+@using DVetter.NyraQL.Playground
+
+<PageTitle>NyraQL Playground</PageTitle>
+
+<div class="playground">
+    <section class="pane">
+        <header>
+            Code
+            <span class="dialects">
+                @foreach (var (name, code) in Scenarios)
+                {
+                    <button class="dialect @(_code == code ? "active" : "")" @onclick="() => SelectScenarioAsync(code)">@name</button>
+                }
+            </span>
+        </header>
+        <div class="editor" @ref="_editorElement"></div>
+        <header class="problems-header">
+            Errors
+            <span class="status @(Problems.Count == 0 ? "ok" : "fail")">@Problems.Count</span>
+        </header>
+        <ul class="problems">
+            @if (Problems.Count == 0)
+            {
+                <li class="no-problems">No errors</li>
+            }
+            @foreach (var problem in Problems)
+            {
+                <li><span class="location">@problem.Location</span> @problem.Message</li>
+            }
+        </ul>
+    </section>
+    <section class="pane">
+        <header>
+            Tree
+            <span class="status @(RoundtripOk ? "ok" : "fail")">@(RoundtripOk ? "Roundtrip OK" : "Roundtrip FAILED")</span>
+        </header>
+        <pre>@foreach (var segment in Tree){<span class="@CssClass(segment.Kind)">@segment.Text</span>}</pre>
+    </section>
+    <section class="pane execution">
+        <header>
+            Execution
+            <span class="badge sql">SQL</span>
+            <span class="badge memory">In-Memory</span>
+            <span class="dialects">
+                @foreach (var dialect in new[] { SqlDialect.Postgres, SqlDialect.Sqlite })
+                {
+                    <button class="dialect @(Dialect == dialect ? "active" : "")" @onclick="() => SelectDialectAsync(dialect)">@dialect.Name</button>
+                }
+            </span>
+        </header>
+        @if (Query?.Plan is { } plan)
+        {
+            <ol class="stages">
+                @for (var i = 0; i < plan.Plan.Stages.Count; i++)
+                {
+                    var stage = plan.Plan.Stages[i];
+                    var inSql = i < plan.SqlStageCount;
+                    <li class="stage @(inSql ? "sql" : "memory")">
+                        <span class="badge @(inSql ? "sql" : "memory")">@(inSql ? "SQL" : "In-Memory")</span>
+                        <code>@PlanWriter.WriteStageText(stage)</code>
+                        <div class="columns">@ColumnsText(stage)</div>
+                        @if (stage is ScanStage scan)
+                        {
+                            @foreach (var load in SourceLoads.Where(l => l.Table == scan.Table.Name))
+                            {
+                                <div class="load">
+                                    <div class="load-request">@load.Request</div>
+                                    <div><span class="load-label">filters</span> @(load.Filters.Count == 0 ? "none" : string.Join(" and ", load.Filters.Select(FilterText)))</div>
+                                    <div><span class="load-label">columns</span> @string.Join(", ", load.Columns)</div>
+                                    <div><span class="load-label">returned</span> @load.Rows rows</div>
+                                </div>
+                            }
+                        }
+                    </li>
+                }
+            </ol>
+            <h3>SQL <span class="hint">runs on @Dialect.Name</span></h3>
+            <div class="parameters">Application parameters: @foreach (var (name, value) in PlaygroundModel.ParameterValues){<code>@("@" + name) = @ResultWriter.FormatValue(value)</code>}</div>
+            <pre class="sql">@(Sql == "" ? "-- No SQL: every stage runs in memory" : Sql)</pre>
+            <h3>Result <span class="hint">sample data, SQL part simulated in memory here</span></h3>
+            @switch (Result)
+            {
+                case TableData table:
+                    <div class="result">
+                        <table>
+                            <thead><tr>@foreach (var column in table.Columns){<th>@column.Name</th>}</tr></thead>
+                            <tbody>
+                                @foreach (var row in table.Rows)
+                                {
+                                    <tr>@foreach (var value in row){<td class="@(value == null ? "null" : "")">@ResultWriter.FormatValue(value)</td>}</tr>
+                                }
+                            </tbody>
+                        </table>
+                        <div class="row-count">@table.Rows.Count rows</div>
+                    </div>
+                    break;
+                case ChartResult chart:
+                    <div class="chart">
+                        <div class="chart-title">@chart.Title</div>
+                        @{ var max = chart.Bars.Count == 0 ? 1 : Math.Max(1, chart.Bars.Max(b => b.Value)); }
+                        @foreach (var bar in chart.Bars)
+                        {
+                            <div class="bar-row">
+                                <span class="bar-label">@bar.Label</span>
+                                <span class="bar" style="width: @((bar.Value / max * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span>
+                                <span class="bar-value">@bar.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)</span>
+                            </div>
+                        }
+                    </div>
+                    break;
+                default:
+                    <pre class="sql-message">@ResultError</pre>
+                    break;
+            }
+        }
+        else
+        {
+            <pre class="sql-message">@(Query?.Diagnostics.Count > 0 ? "The query contains errors." : Query?.Error)</pre>
+        }
+    </section>
+</div>
+
+@code {
+    private static readonly IReadOnlyList<(string Name, string Code)> Scenarios =
+    [
+        ("Transactions", "transactions\n| where bookedAt > ago(365d)\n| extend suspicious = isSuspicious(purpose)\n| where amount > @minAmount and not suspicious\n| summarize n = count(), total = sum(value: amount) by purpose\n| sort by total desc\n| take 3"),
+        ("HTTP source", "rates\n| where day >= ago(30d) and currency in (\"USD\", \"CHF\")\n| where rate > 0.9 or currency == \"USD\"\n| summarize average = avg(rate) by currency"),
+    ];
+
+    private string _code = Scenarios[0].Code;
+    private IReadOnlyList<SourceLoad> SourceLoads { get; set; } = [];
+
+    private ElementReference _editorElement;
+    private DotNetObjectReference<Home>? _self;
+    private IJSObjectReference? _editorModule;
+    private IJSObjectReference? _editor;
+
+    private IReadOnlyList<TreeSegment> Tree { get; set; } = [];
+    private bool RoundtripOk { get; set; }
+    private IReadOnlyList<(string Location, string Message)> Problems { get; set; } = [];
+    private PreparedQuery? Query { get; set; }
+    private SqlDialect Dialect { get; set; } = SqlDialect.Postgres;
+    private QueryEngine Engine => Dialect == SqlDialect.Sqlite ? PlaygroundModel.SqliteEngine : PlaygroundModel.Engine;
+
+    private async Task SelectScenarioAsync(string code)
+    {
+        try
+        {
+            if (_editor != null)
+                await _editor.InvokeVoidAsync("setValue", code);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    private async Task SelectDialectAsync(SqlDialect dialect)
+    {
+        Dialect = dialect;
+        Update();
+        await ExecuteAsync();
+    }
+    private string Sql { get; set; } = "";
+    private object? Result { get; set; }
+    private string? ResultError { get; set; }
+
+    private CancellationTokenSource? _execution;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Update();
+        await ExecuteAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        _self = DotNetObjectReference.Create(this);
+        try
+        {
+            _editorModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/nyraql-editor.js");
+            _editor = await _editorModule.InvokeAsync<IJSObjectReference>("create", _editorElement, _self, _code);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _execution?.Cancel();
+        try
+        {
+            if (_editor != null)
+                await _editor.InvokeVoidAsync("dispose");
+            if (_editorModule != null)
+                await _editorModule.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        _self?.Dispose();
+    }
+
+    [JSInvokable]
+    public IReadOnlyList<LanguageDiagnostic> OnCodeChanged(string code)
+    {
+        if (code != _code)
+        {
+            _code = code;
+            Update();
+            StateHasChanged();
+            _ = ExecuteAndRenderAsync();
+        }
+        return PlaygroundModel.Language.GetDiagnostics(code);
+    }
+
+    [JSInvokable]
+    public IReadOnlyList<CompletionItem> GetCompletions(string code, int offset) => PlaygroundModel.Language.GetCompletions(code, offset);
+
+    [JSInvokable]
+    public HoverInfo? GetHover(string code, int offset) => PlaygroundModel.Language.GetHover(code, offset);
+
+    [JSInvokable]
+    public SignatureHelpInfo? GetSignatureHelp(string code, int offset) => PlaygroundModel.Language.GetSignatureHelp(code, offset);
+
+    [JSInvokable]
+    public string? Format(string code) => CodeFormatter.Format(code);
+
+    [JSInvokable]
+    public IReadOnlyList<SemanticToken> GetSemanticTokens(string code) => PlaygroundModel.Language.GetSemanticTokens(code);
+
+    private async Task ExecuteAndRenderAsync()
+    {
+        await ExecuteAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void Update()
+    {
+        Query = Engine.Prepare(_code);
+        var index = Query.Context.Index;
+        Tree = TreeWriter.WriteSegments(Query.Context.Document);
+        RoundtripOk = index.Text == _code;
+        Problems = Query.Diagnostics
+            .Select(d =>
+            {
+                var position = index.GetLinePosition(index.GetSpan(d.Node).Start);
+                return ($"{position.Line + 1}:{position.Character + 1}", d.Message);
+            })
+            .ToList();
+
+        Sql = "";
+        if (Query.Sql is { } sql)
+        {
+            var parameters = sql.Parameters.Select((p, i) => $"-- {sql.ParameterNames?[i] ?? "$" + (i + 1)} = {ResultWriter.FormatValue(p)}");
+            Sql = string.Join("\n", [sql.Sql, .. parameters]);
+        }
+
+    }
+
+    private async Task ExecuteAsync()
+    {
+        _execution?.Cancel();
+        var execution = _execution = new CancellationTokenSource();
+        var query = Query;
+        if (query == null || !query.CanExecute)
+            return;
+
+        try
+        {
+            var loads = PlaygroundModel.TrackLoads();
+            var result = await TableStream.MaterializeAsync(
+                await Engine.ExecuteInMemoryAsync(query, PlaygroundModel.GetData, PlaygroundModel.ParameterValues, execution.Token),
+                execution.Token);
+            if (execution.IsCancellationRequested)
+                return;
+
+            Result = result;
+            SourceLoads = loads;
+            ResultError = result is TableData or ChartResult ? null : ResultWriter.Write(result);
+        }
+        catch (OperationCanceledException) when (execution.IsCancellationRequested)
+        {
+        }
+        catch (Exception e)
+        {
+            ResultError = "Execution error: " + e.Message;
+        }
+    }
+
+    private static string ColumnsText(PlanStage stage) => stage switch
+    {
+        { Columns: { } columns } => string.Join(", ", columns.Select(c => $"{c.Name}: {c.Type.ToString().ToLowerInvariant()}")),
+        FunctionStage { OutputType: { } type } => Types.GetDisplayName(type),
+        _ => "unknown",
+    };
+
+    private static string FilterText(SourceFilter filter) => filter.Operator switch
+    {
+        FilterOperator.In => $"{filter.Column} in ({string.Join(", ", filter.Values.Select(ResultWriter.FormatValue))})",
+        _ => $"{filter.Column} {OperatorText(filter.Operator)} {ResultWriter.FormatValue(filter.Value)}",
+    };
+
+    private static string OperatorText(FilterOperator op) => op switch
+    {
+        FilterOperator.Equal => "==",
+        FilterOperator.NotEqual => "!=",
+        FilterOperator.LessThan => "<",
+        FilterOperator.LessThanOrEqual => "<=",
+        FilterOperator.GreaterThan => ">",
+        _ => ">=",
+    };
+
+    private static string CssClass(TreeSegmentKind kind) => kind switch
+    {
+        TreeSegmentKind.NodeName => "node-name",
+        TreeSegmentKind.Token => "token",
+        TreeSegmentKind.Error => "error",
+        _ => "punctuation",
+    };
+}

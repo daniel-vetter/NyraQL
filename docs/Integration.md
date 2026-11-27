@@ -1,4 +1,4 @@
-# Integrating MyKusto
+# Integrating NyraQL
 
 This page covers the C# side: how an application builds an engine, provides tables and functions,
 and runs scripts. The language itself is described in [Language.md](Language.md).

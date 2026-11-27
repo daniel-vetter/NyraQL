@@ -1,4 +1,4 @@
-# MyKusto
+# NyraQL
 
 A KQL-like query language for .NET applications. Users write scripts with pipes; the engine
 translates as much as possible to SQL and runs the rest in memory, with identical semantics.
@@ -50,7 +50,7 @@ else
 ```
 
 The engine is immutable after `Build()` and can be shared as a singleton. A complete,
-runnable example is in [MyKusto.Sample](MyKusto.Sample/Program.cs).
+runnable example is in [DVetter.NyraQL.Sample](DVetter.NyraQL.Sample/Program.cs).
 
 ## Documentation
 
@@ -61,22 +61,22 @@ runnable example is in [MyKusto.Sample](MyKusto.Sample/Program.cs).
 
 | Project | Contents |
 |---|---|
-| `MyKusto` | the library |
-| `MyKusto.Tests` | tests, including comparisons of SQL and in-memory execution against Postgres and SQLite |
-| `MyKusto.Playground` | Blazor app with Monaco editor, shows plan, SQL and result |
-| `MyKusto.Sample` | small console app |
+| `DVetter.NyraQL` | the library |
+| `DVetter.NyraQL.Tests` | tests, including comparisons of SQL and in-memory execution against Postgres and SQLite |
+| `DVetter.NyraQL.Playground` | Blazor app with Monaco editor, shows plan, SQL and result |
+| `DVetter.NyraQL.Sample` | small console app |
 
 ## Tests
 
 ```
-dotnet test MyKusto.Tests
+dotnet test DVetter.NyraQL.Tests
 ```
 
-The Postgres comparisons run when `MYKUSTO_POSTGRES` contains a connection string:
+The Postgres comparisons run when `NYRAQL_POSTGRES` contains a connection string:
 
 ```
-docker run -d --rm -p 55432:5432 -e POSTGRES_PASSWORD=mykusto -e POSTGRES_USER=mykusto -e POSTGRES_DB=mykusto postgres:18
-MYKUSTO_POSTGRES="Host=127.0.0.1;Port=55432;Username=mykusto;Password=mykusto;Database=mykusto" dotnet test MyKusto.Tests
+docker run -d --rm -p 55432:5432 -e POSTGRES_PASSWORD=nyraql -e POSTGRES_USER=nyraql -e POSTGRES_DB=nyraql postgres:18
+NYRAQL_POSTGRES="Host=127.0.0.1;Port=55432;Username=nyraql;Password=nyraql;Database=nyraql" dotnet test DVetter.NyraQL.Tests
 ```
 
 ## Status

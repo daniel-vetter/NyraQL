@@ -1,12 +1,12 @@
-# MyKusto – Language Reference
+# NyraQL – Language Reference
 
-MyKusto is a query language modeled on KQL (Kusto Query Language). A script consists of any number of
+NyraQL is a query language modeled on KQL (Kusto Query Language). A script consists of any number of
 [`let`](#let) lines followed by a final expression. The value of that expression is the
 result: usually a table, but it can also be a single value or the result of an
 [application function](#application-functions), such as a chart. A typical query starts with a
 table. Its rows then flow through a chain of operators separated by `|`:
 
-```mykusto
+```nyraql
 transactions
 | where amount > 100 and bookedAt > ago(90d)
 | summarize total = sum(value: amount) by purpose
@@ -45,7 +45,7 @@ exist. The examples here use these tables:
 - **Whitespace and line breaks** are free-form. By convention each operator goes on its own line, starting with `|`.
 - **Parentheses** group a query, for example as a source: `(transactions | where amount > 0) | take 5`.
 
-```mykusto
+```nyraql
 // The five largest transactions
 transactions
 | top 5 by amount
@@ -110,7 +110,7 @@ to force any other order.
 
 Division or modulo by 0 and `long` overflow abort the query with an error.
 
-```mykusto
+```nyraql
 transactions
 | extend net = amount / 1.19, label = purpose + " (" + tostring(amount) + ")", age = now() - bookedAt
 ```
@@ -144,7 +144,7 @@ Other types must be compatible. `purpose > 5` is an error.
 negates it, typically a compound one. Single comparisons are usually negated with the
 `!` variant:
 
-```mykusto
+```nyraql
 transactions
 | where not (purpose == "Kino" and amount > 10) and purpose !contains "miete" and purpose !in ("abo")
 ```
@@ -154,7 +154,7 @@ transactions
 `x in (a, b, c)` checks whether `x` equals one of the values. Instead of a list, a **subquery**
 that returns exactly one column is also allowed:
 
-```mykusto
+```nyraql
 transactions
 | where purpose in (categories | where budget > 100 | project purpose)
 ```
@@ -191,7 +191,7 @@ be omitted: `strlen(purpose)`, `ago(90d)`.
 - Aggregations such as `sum`, `avg`, `min`, `max` and `dcount` skip null values. `count()` counts rows.
 - In a `join`, null keys never find a match.
 
-```mykusto
+```nyraql
 transactions
 | extend known = coalesce(value: purpose, otherwise: "(no purpose)")
 | where amount != null and purpose != "abo"
@@ -203,7 +203,7 @@ transactions
 
 Keeps the rows for which the condition is `true`.
 
-```mykusto
+```nyraql
 transactions | where amount >= 50 and purpose startswith "Miete"
 ```
 
@@ -212,7 +212,7 @@ transactions | where amount >= 50 and purpose startswith "Miete"
 Selects, renames or computes columns. Afterwards only these columns exist, in this
 order. Computed columns need a name.
 
-```mykusto
+```nyraql
 transactions | project purpose, amount, month = startofmonth(bookedAt)
 ```
 
@@ -220,7 +220,7 @@ transactions | project purpose, amount, month = startofmonth(bookedAt)
 
 Removes columns, all others remain.
 
-```mykusto
+```nyraql
 transactions | project-away bookedAt
 ```
 
@@ -228,7 +228,7 @@ transactions | project-away bookedAt
 
 Renames columns, in the form `new = old`. The column order is preserved.
 
-```mykusto
+```nyraql
 transactions | project-rename what = purpose, when = bookedAt
 ```
 
@@ -237,7 +237,7 @@ transactions | project-rename what = purpose, when = bookedAt
 Adds computed columns or overwrites existing ones. Later expressions see the earlier ones from
 the same `extend`:
 
-```mykusto
+```nyraql
 transactions
 | extend net = amount / 1.19, tax = amount - net
 ```
@@ -247,7 +247,7 @@ transactions
 Groups rows. The aggregations come before `by`, the grouping after `by`. Without
 `by` the result is exactly one row.
 
-```mykusto
+```nyraql
 transactions
 | summarize n = count(), total = sum(value: amount), avg(value: amount) by purpose, month = startofmonth(bookedAt)
 ```
@@ -257,7 +257,7 @@ as argument, its name is appended: `avg(value: amount)` becomes `avg_amount`. Ag
 expressions, for example `share = sum(value: amount) / count()`. Columns outside an
 aggregation are not allowed there, though. Group by time with `bin`:
 
-```mykusto
+```nyraql
 transactions
 | summarize total = sum(value: amount) by day = bin(value: bookedAt, size: 1d)
 | sort by day
@@ -267,7 +267,7 @@ transactions
 
 Returns the distinct combinations of the given columns.
 
-```mykusto
+```nyraql
 transactions | distinct purpose
 ```
 
@@ -275,7 +275,7 @@ transactions | distinct purpose
 
 Returns one row with the column `count`, the number of rows.
 
-```mykusto
+```nyraql
 transactions | where amount > 100 | count
 ```
 
@@ -284,7 +284,7 @@ transactions | where amount > 100 | count
 Sorts by one or more keys. The default is **ascending** (`asc`), `desc` sorts descending.
 Strings are sorted by Unicode code point, so uppercase letters come before lowercase letters.
 
-```mykusto
+```nyraql
 transactions | sort by purpose, amount desc
 ```
 
@@ -292,7 +292,7 @@ transactions | sort by purpose, amount desc
 
 Keeps the first `n` rows. `n` is an integer or a `let` name for one.
 
-```mykusto
+```nyraql
 transactions | sort by bookedAt desc | take 20
 ```
 
@@ -300,7 +300,7 @@ transactions | sort by bookedAt desc | take 20
 
 Shorthand for `sort` and `take`. Here the default is **descending**.
 
-```mykusto
+```nyraql
 transactions | top 3 by amount
 ```
 
@@ -313,7 +313,7 @@ columns with null values.
 The keys follow `on`: either a column name that is the same on both sides, or
 `left == right`. Multiple keys are separated by commas.
 
-```mykusto
+```nyraql
 transactions
 | join left (categories | project purpose, category) on purpose
 | summarize total = sum(value: amount) by category
@@ -328,7 +328,7 @@ Appends the rows of a second table or query. Columns with the same name are
 merged and must be compatible. Columns that exist on only one side are null on the
 other. The row order afterwards is not guaranteed; sort if you need one.
 
-```mykusto
+```nyraql
 transactions
 | project what = purpose, amount
 | union (categories | project what = category, amount = budget)
@@ -339,7 +339,7 @@ transactions
 `let` gives a name to a value or a query. Each `let` ends with `;`, and all of them come before the
 actual query.
 
-```mykusto
+```nyraql
 let minimum = 100;
 let since = ago(30d);
 let large = transactions | where amount > minimum and bookedAt > since;
@@ -399,7 +399,7 @@ return calendar months.
 `format_datetime` supports the placeholders `yyyy`, `MM`, `dd`, `HH`, `mm` and `ss`; any other
 letter is an error. Punctuation and spaces are copied as is, for example in `"dd.MM.yyyy HH:mm"`:
 
-```mykusto
+```nyraql
 transactions
 | summarize total = sum(value: amount) by month = startofmonth(bookedAt)
 | extend label = format_datetime(value: month, format: "MM/yyyy")
@@ -440,7 +440,7 @@ Values passed in by the application at execution time start with `@`. The applic
 ones exist and their types. Parameters are never inserted into the query text; they are always
 passed separately.
 
-```mykusto
+```nyraql
 transactions
 | where amount > @minAmount and bookedAt > @since
 ```
@@ -451,7 +451,7 @@ The application can provide its own functions. Some work on single values like t
 Others work on the whole table and then follow `|` like an operator. Completion
 in the editor shows which ones exist. In the test model these include:
 
-```mykusto
+```nyraql
 transactions
 | dedupe()
 | render(title: "Transactions")
@@ -470,7 +470,7 @@ A parameter can require columns. `trend` in the test model, for example, expects
 `table(day: datetime, total: decimal)`, and signature help shows this. If one of these columns is missing or
 its type does not match, that is an error. Additional columns and a different order are allowed:
 
-```mykusto
+```nyraql
 let daily = transactions | summarize total = sum(value: amount) by day = startofday(bookedAt);
 trend(data: daily, title: "Revenue")
 ```
@@ -485,7 +485,7 @@ This gives you building blocks: one function describes an element with all its o
 several of them. What belongs together stays together, and the editor shows the options for each
 building block:
 
-```mykusto
+```nyraql
 let total = transactions | summarize total = sum(value: amount);
 let budget = categories | summarize budget = sum(value: budget);
 kpis(
@@ -502,21 +502,21 @@ error. Whatever the last function returns is the result of the script.
 
 A function that returns a table can also come first, like a table:
 
-```mykusto
+```nyraql
 sequence(count: 10)
 | where value % 2 == 0
 ```
 
 A script can also end with a simple value. Its result is then that value:
 
-```mykusto
+```nyraql
 let minimum = 100;
 minimum * 2
 ```
 
 ## Execution
 
-A query runs as SQL in the database as far as possible, and the rest in memory. MyKusto decides
+A query runs as SQL in the database as far as possible, and the rest in memory. NyraQL decides
 where the boundary lies. Conditions are pushed as far forward as possible, and
 columns that are not needed are never read. The result is the same either way.
 The rules in this reference apply regardless of where a part is executed.
