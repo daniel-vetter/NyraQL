@@ -1,4 +1,3 @@
-#if !NET11_0_OR_GREATER
 namespace System.Runtime.CompilerServices
 {
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
@@ -6,4 +5,3 @@ namespace System.Runtime.CompilerServices
     {
     }
 }
-#endif
