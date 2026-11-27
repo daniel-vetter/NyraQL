@@ -30,7 +30,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="DVetter.NyraQL.Tests" />
-    <InternalsVisibleTo Include="DVetter.NyraQL.Playground" />
   </ItemGroup>
 
 </Project>

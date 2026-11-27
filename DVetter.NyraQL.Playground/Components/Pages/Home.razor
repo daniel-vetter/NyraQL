@@ -2,6 +2,7 @@
 @rendermode InteractiveServer
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject PlaygroundDatabase Database
 @using DVetter.NyraQL
 @using DVetter.NyraQL.Playground
 
@@ -82,7 +83,7 @@
             <h3>SQL <span class="hint">runs on @Dialect.Name</span></h3>
             <div class="parameters">Application parameters: @foreach (var (name, value) in PlaygroundModel.ParameterValues){<code>@("@" + name) = @ResultWriter.FormatValue(value)</code>}</div>
             <pre class="sql">@(Sql == "" ? "-- No SQL: every stage runs in memory" : Sql)</pre>
-            <h3>Result <span class="hint">sample data, SQL part simulated in memory here</span></h3>
+            <h3>Result <span class="hint">sample data in a real @Dialect.Name database</span></h3>
             @switch (Result)
             {
                 case TableData table:
@@ -171,10 +172,10 @@
 
     private CancellationTokenSource? _execution;
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         Update();
-        await ExecuteAsync();
+        ResultError = "Starting the database … The first start of Postgres downloads its image, which can take a minute.";
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -182,6 +183,7 @@
         if (!firstRender)
             return;
 
+        _ = ExecuteAndRenderAsync();
         _self = DotNetObjectReference.Create(this);
         try
         {
@@ -277,21 +279,21 @@
         try
         {
             var loads = PlaygroundModel.TrackLoads();
-            var result = await TableStream.MaterializeAsync(
-                await Engine.ExecuteInMemoryAsync(query, PlaygroundModel.GetData, PlaygroundModel.ParameterValues, execution.Token),
-                execution.Token);
+            await using var connection = await Database.OpenAsync(Dialect, execution.Token);
+            var result = await Engine.RunAsync(query, connection, PlaygroundModel.ParameterValues, cancellationToken: execution.Token);
             if (execution.IsCancellationRequested)
                 return;
 
-            Result = result;
+            Result = result.Value;
             SourceLoads = loads;
-            ResultError = result is TableData or ChartResult ? null : ResultWriter.Write(result);
+            ResultError = result.Error ?? (result.Value is TableData or ChartResult ? null : ResultWriter.Write(result.Value));
         }
         catch (OperationCanceledException) when (execution.IsCancellationRequested)
         {
         }
         catch (Exception e)
         {
+            Result = null;
             ResultError = "Execution error: " + e.Message;
         }
     }

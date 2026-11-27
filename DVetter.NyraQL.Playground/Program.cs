@@ -1,4 +1,5 @@
 using Microsoft.Extensions.FileProviders;
+using DVetter.NyraQL.Playground;
 using DVetter.NyraQL.Playground.Components;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -6,6 +7,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+builder.Services.AddSingleton<PostgresContainer>();
+builder.Services.AddSingleton<PlaygroundDatabase>();
 
 var app = builder.Build();
 

@@ -79,7 +79,12 @@ namespace DVetter.NyraQL.Playground
             ]),
         };
 
-        public static TableStream GetData(TableDefinition table) => Data[table.Name].ToStream();
+        public static IReadOnlyList<SeedTable> SeedTables { get; } =
+        [
+            new SeedTable { SqlName = "tbl_buchungen", SqlColumns = ["betrag", "zweck", "gebucht_am"], Data = Data["transactions"] },
+            new SeedTable { SqlName = "benutzer", SqlColumns = ["name", "e_mail"], Data = Data["users"] },
+            new SeedTable { SqlName = "kategorien", SqlColumns = ["zweck", "kategorie"], Data = Data["categories"] },
+        ];
 
         public static List<SourceLoad> TrackLoads() => Loads.Value = [];
 

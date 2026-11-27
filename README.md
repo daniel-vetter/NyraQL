@@ -63,7 +63,7 @@ runnable example is in [DVetter.NyraQL.Sample](DVetter.NyraQL.Sample/Program.cs)
 |---|---|
 | `DVetter.NyraQL` | the library |
 | `DVetter.NyraQL.Tests` | tests, including comparisons of SQL and in-memory execution against Postgres and SQLite |
-| `DVetter.NyraQL.Playground` | Blazor app with Monaco editor, shows plan, SQL and result |
+| `DVetter.NyraQL.Playground` | Blazor app with Monaco editor, shows plan, SQL and result. Runs the queries against SQLite in memory and against a Postgres container it starts itself with `wslc`, `docker` or `podman` |
 | `DVetter.NyraQL.Sample` | small console app |
 
 ## Tests
