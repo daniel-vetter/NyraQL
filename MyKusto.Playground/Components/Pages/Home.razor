@@ -9,7 +9,15 @@
 
 <div class="playground">
     <section class="pane">
-        <header>Code</header>
+        <header>
+            Code
+            <span class="dialects">
+                @foreach (var (name, code) in Scenarios)
+                {
+                    <button class="dialect @(_code == code ? "active" : "")" @onclick="() => SelectScenarioAsync(code)">@name</button>
+                }
+            </span>
+        </header>
         <div class="editor" @ref="_editorElement"></div>
         <header class="problems-header">
             Errors
@@ -56,12 +64,24 @@
                         <span class="badge @(inSql ? "sql" : "memory")">@(inSql ? "SQL" : "In-Memory")</span>
                         <code>@PlanWriter.WriteStageText(stage)</code>
                         <div class="columns">@ColumnsText(stage)</div>
+                        @if (stage is ScanStage scan)
+                        {
+                            @foreach (var load in SourceLoads.Where(l => l.Table == scan.Table.Name))
+                            {
+                                <div class="load">
+                                    <div class="load-request">@load.Request</div>
+                                    <div><span class="load-label">filters</span> @(load.Filters.Count == 0 ? "none" : string.Join(" and ", load.Filters.Select(FilterText)))</div>
+                                    <div><span class="load-label">columns</span> @string.Join(", ", load.Columns)</div>
+                                    <div><span class="load-label">returned</span> @load.Rows rows</div>
+                                </div>
+                            }
+                        }
                     </li>
                 }
             </ol>
             <h3>SQL <span class="hint">runs on @Dialect.Name</span></h3>
             <div class="parameters">Application parameters: @foreach (var (name, value) in PlaygroundModel.ParameterValues){<code>@("@" + name) = @ResultWriter.FormatValue(value)</code>}</div>
-            <pre class="sql">@Sql</pre>
+            <pre class="sql">@(Sql == "" ? "-- No SQL: every stage runs in memory" : Sql)</pre>
             <h3>Result <span class="hint">sample data, SQL part simulated in memory here</span></h3>
             @switch (Result)
             {
@@ -106,7 +126,14 @@
 </div>
 
 @code {
-    private string _code = "transactions\n| where bookedAt > ago(365d)\n| extend suspicious = isSuspicious(purpose)\n| where amount > @minAmount and not suspicious\n| summarize n = count(), total = sum(value: amount) by purpose\n| sort by total desc\n| take 3";
+    private static readonly IReadOnlyList<(string Name, string Code)> Scenarios =
+    [
+        ("Transactions", "transactions\n| where bookedAt > ago(365d)\n| extend suspicious = isSuspicious(purpose)\n| where amount > @minAmount and not suspicious\n| summarize n = count(), total = sum(value: amount) by purpose\n| sort by total desc\n| take 3"),
+        ("HTTP source", "rates\n| where day >= ago(30d) and currency in (\"USD\", \"CHF\")\n| where rate > 0.9 or currency == \"USD\"\n| summarize average = avg(rate) by currency"),
+    ];
+
+    private string _code = Scenarios[0].Code;
+    private IReadOnlyList<SourceLoad> SourceLoads { get; set; } = [];
 
     private ElementReference _editorElement;
     private DotNetObjectReference<Home>? _self;
@@ -119,6 +146,18 @@
     private PreparedQuery? Query { get; set; }
     private SqlDialect Dialect { get; set; } = SqlDialect.Postgres;
     private QueryEngine Engine => Dialect == SqlDialect.Sqlite ? PlaygroundModel.SqliteEngine : PlaygroundModel.Engine;
+
+    private async Task SelectScenarioAsync(string code)
+    {
+        try
+        {
+            if (_editor != null)
+                await _editor.InvokeVoidAsync("setValue", code);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
 
     private async Task SelectDialectAsync(SqlDialect dialect)
     {
@@ -237,6 +276,7 @@
 
         try
         {
+            var loads = PlaygroundModel.TrackLoads();
             var result = await TableStream.MaterializeAsync(
                 await Engine.ExecuteInMemoryAsync(query, PlaygroundModel.GetData, PlaygroundModel.ParameterValues, execution.Token),
                 execution.Token);
@@ -244,6 +284,7 @@
                 return;
 
             Result = result;
+            SourceLoads = loads;
             ResultError = result is TableData or ChartResult ? null : ResultWriter.Write(result);
         }
         catch (OperationCanceledException) when (execution.IsCancellationRequested)
@@ -260,6 +301,22 @@
         { Columns: { } columns } => string.Join(", ", columns.Select(c => $"{c.Name}: {c.Type.ToString().ToLowerInvariant()}")),
         FunctionStage { OutputType: { } type } => Types.GetDisplayName(type),
         _ => "unknown",
+    };
+
+    private static string FilterText(SourceFilter filter) => filter.Operator switch
+    {
+        FilterOperator.In => $"{filter.Column} in ({string.Join(", ", filter.Values.Select(ResultWriter.FormatValue))})",
+        _ => $"{filter.Column} {OperatorText(filter.Operator)} {ResultWriter.FormatValue(filter.Value)}",
+    };
+
+    private static string OperatorText(FilterOperator op) => op switch
+    {
+        FilterOperator.Equal => "==",
+        FilterOperator.NotEqual => "!=",
+        FilterOperator.LessThan => "<",
+        FilterOperator.LessThanOrEqual => "<=",
+        FilterOperator.GreaterThan => ">",
+        _ => ">=",
     };
 
     private static string CssClass(TreeSegmentKind kind) => kind switch

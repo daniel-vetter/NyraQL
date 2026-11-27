@@ -177,7 +177,7 @@ namespace MyKusto
         /// Executes a prepared query entirely in memory, without a database.
         /// </summary>
         /// <param name="query">The prepared query.</param>
-        /// <param name="tables">Supplies the data of a table. If omitted, the engine's in-memory tables are loaded with an empty context; SQL tables then cause an <see cref="InvalidOperationException"/>.</param>
+        /// <param name="tables">Supplies the data of the SQL tables, e.g. sample data. The engine's in-memory tables are always loaded from their own source, with an empty context. Without this function, SQL tables cause an <see cref="InvalidOperationException"/>.</param>
         /// <param name="parameters">The values of the parameters declared with <see cref="QueryEngineBuilder.AddParameter"/>.</param>
         /// <param name="cancellationToken">Cancels the execution.</param>
         /// <returns>The value of the last expression; a table as a <see cref="TableStream"/>.</returns>
@@ -191,16 +191,17 @@ namespace MyKusto
 
             var values = QueryParameters.Normalize(_model, parameters);
             var timeout = StartTimeout(cancellationToken);
-            var load = tables ?? (table => LoadMemoryTable(table, null, timeout.Token));
-            return await GuardAsync(() => InMemoryExecutor.ExecuteAsync(_model, query.Plan.Plan.Stages, null, load, timeout.Token, values, subqueries: query.Plan.Plan.Subqueries), timeout, cancellationToken);
+            TableStream Scan(TableDefinition table, ScanRequest request) =>
+                tables != null && !_memoryTables.ContainsKey(table.Name) ? tables(table) : LoadMemoryTable(table, null, request, timeout.Token);
+            return await GuardAsync(() => InMemoryExecutor.ExecuteAsync(_model, query.Plan.Plan.Stages, null, null, Scan, timeout.Token, values, null, query.Plan.Plan.Subqueries), timeout, cancellationToken);
         }
 
         private SplitPlan Split(QueryPlan plan) =>
             QuerySplitter.Split(plan, _functions.ContainsKey, _dialect.CanTranslate, table => !_memoryTables.ContainsKey(table.Name));
 
-        private TableStream LoadMemoryTable(TableDefinition table, IReadOnlyDictionary<string, object?>? context, CancellationToken cancellationToken) =>
+        private TableStream LoadMemoryTable(TableDefinition table, IReadOnlyDictionary<string, object?>? context, ScanRequest request, CancellationToken cancellationToken) =>
             _memoryTables.TryGetValue(table.Name, out var source)
-                ? source.Load(new TableSourceContext(context ?? new Dictionary<string, object?>(), cancellationToken))
+                ? source.Load(new TableSourceContext(context ?? new Dictionary<string, object?>(), cancellationToken, request.Columns, request.Filters))
                 : throw new InvalidOperationException($"Table '{table.Name}' is read from the database, but no connection was given");
 
         private static LanguageDiagnostic ToLanguageDiagnostic(PreparedQuery query, Diagnostic diagnostic)
@@ -272,13 +273,13 @@ namespace MyKusto
                 var columns = plan.SqlStages[^1].Columns ?? throw new InvalidOperationException("The columns of the SQL part are unknown");
                 data = SqlReader.Read(connection, sql.Bind(values, database.Context), columns, cancellationToken, _limits.MaxDatabaseRows, _limits.Timeout, database.Transaction);
             }
-            return await InMemoryExecutor.ExecuteAsync(_model, plan.InMemoryStages, data, table => LoadMemoryTable(table, database.Context, cancellationToken), cancellationToken, values,
-                subquery: (subplan, token) =>
+            return await InMemoryExecutor.ExecuteAsync(_model, plan.InMemoryStages, data, null, (table, request) => LoadMemoryTable(table, database.Context, request, cancellationToken), cancellationToken, values,
+                (subplan, token) =>
                 {
                     var split = Split(subplan);
                     return RunAsync(split, split.SqlStageCount == 0 ? null : _dialect.Emit(split.SqlPlan, _mapping, _functions), database, values, token);
                 },
-                subqueries: plan.Plan.Subqueries);
+                plan.Plan.Subqueries);
         }
 
         private sealed record Database(DbConnection? Connection, DbTransaction? Transaction, IReadOnlyDictionary<string, object?>? Context);

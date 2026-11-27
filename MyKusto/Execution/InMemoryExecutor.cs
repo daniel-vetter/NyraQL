@@ -4,14 +4,26 @@ namespace MyKusto
 {
     public static class InMemoryExecutor
     {
-        public static async ValueTask<object?> ExecuteAsync(LanguageModel model, IReadOnlyList<PlanStage> stages, object? input, Func<TableDefinition, TableStream>? tables = null, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, object?>? parameters = null, Func<QueryPlan, CancellationToken, ValueTask<object?>>? subquery = null, IReadOnlyDictionary<ExpressionNode, QueryPlan>? subqueries = null)
+        public static async ValueTask<object?> ExecuteAsync(LanguageModel model, IReadOnlyList<PlanStage> stages, object? input, Func<TableDefinition, TableStream>? tables = null, CancellationToken cancellationToken = default, IReadOnlyDictionary<string, object?>? parameters = null, Func<QueryPlan, CancellationToken, ValueTask<object?>>? subquery = null, IReadOnlyDictionary<ExpressionNode, QueryPlan>? subqueries = null) =>
+            await ExecuteAsync(model, stages, input, tables, null, cancellationToken, parameters, subquery, subqueries);
+
+        internal static async ValueTask<object?> ExecuteAsync(LanguageModel model, IReadOnlyList<PlanStage> stages, object? input, Func<TableDefinition, TableStream>? tables, Func<TableDefinition, ScanRequest, TableStream>? scan, CancellationToken cancellationToken, IReadOnlyDictionary<string, object?>? parameters, Func<QueryPlan, CancellationToken, ValueTask<object?>>? subquery, IReadOnlyDictionary<ExpressionNode, QueryPlan>? subqueries)
         {
-            subquery ??= (plan, token) => ExecuteAsync(model, plan.Stages, null, tables, token, parameters, subqueries: plan.Subqueries);
+            subquery ??= (plan, token) => ExecuteAsync(model, plan.Stages, null, tables, scan, token, parameters, null, plan.Subqueries);
             var values = await LoadSubqueriesAsync(stages, subqueries, subquery, cancellationToken);
             var evaluator = new ExpressionEvaluator(model, parameters, values);
             var current = input;
-            foreach (var stage in stages)
-                current = await ExecuteStageAsync(evaluator, stage, current, tables, subquery, cancellationToken);
+            for (var i = 0; i < stages.Count; i++)
+            {
+                if (stages[i] is ScanStage scanStage && scan != null)
+                {
+                    var filters = stages.Skip(i + 1).TakeWhile(s => s is FilterStage).Cast<FilterStage>();
+                    var request = await ScanHints.BuildAsync(scanStage, filters, evaluator, cancellationToken);
+                    current = Project(scanStage, scan(scanStage.Table, request));
+                    continue;
+                }
+                current = await ExecuteStageAsync(evaluator, stages[i], current, tables, subquery, cancellationToken);
+            }
             return current;
         }
 
@@ -66,13 +78,7 @@ namespace MyKusto
                 case ScanStage scan:
                 {
                     var source = tables ?? throw new InvalidOperationException($"No data for table '{scan.Table.Name}'");
-                    var data = source(scan.Table);
-                    CheckSchema(data.Columns, scan.Table.Columns, $"table '{scan.Table.Name}'");
-                    var columns = RequireColumns(scan);
-                    if (columns.SequenceEqual(data.Columns))
-                        return data;
-                    var ordinals = columns.Select(c => TableStream.GetOrdinal(data.Columns, c.Name)).ToArray();
-                    return new TableStream(columns, data.Rows.Select(row => (IReadOnlyList<object?>)ordinals.Select(i => row[i]).ToArray()));
+                    return Project(scan, source(scan.Table));
                 }
                 case FilterStage filter:
                 {
@@ -263,6 +269,16 @@ namespace MyKusto
                 }
                 yield return result;
             }
+        }
+
+        private static TableStream Project(ScanStage scan, TableStream data)
+        {
+            CheckSchema(data.Columns, scan.Table.Columns, $"table '{scan.Table.Name}'");
+            var columns = RequireColumns(scan);
+            if (columns.SequenceEqual(data.Columns))
+                return data;
+            var ordinals = columns.Select(c => TableStream.GetOrdinal(data.Columns, c.Name)).ToArray();
+            return new TableStream(columns, data.Rows.Select(row => (IReadOnlyList<object?>)ordinals.Select(i => row[i]).ToArray()));
         }
 
         private static TableStream AsTable(object? value) =>

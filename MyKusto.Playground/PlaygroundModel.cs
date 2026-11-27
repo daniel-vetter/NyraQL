@@ -27,6 +27,23 @@ namespace MyKusto.Playground
             ["minAmount"] = 100m,
             ["since"] = new DateTime(2026, 1, 1),
         };
+        private static readonly string[] Currencies = ["USD", "GBP", "CHF", "JPY"];
+        private static readonly DateTime Today = DateTime.UtcNow.Date;
+        private static readonly AsyncLocal<List<SourceLoad>?> Loads = new();
+        private static readonly TableData Rates = new(
+            [
+                new ColumnDefinition("day", DataType.DateTime),
+                new ColumnDefinition("currency", DataType.String),
+                new ColumnDefinition("rate", DataType.Decimal),
+            ],
+            Enumerable.Range(0, 180)
+                .SelectMany(day => Currencies.Select((currency, i) => (IReadOnlyList<object?>)
+                [
+                    Today.AddDays(-day),
+                    currency,
+                    Math.Round(new[] { 1.08m, 0.86m, 0.94m, 162m }[i] * (1 + (decimal)Math.Sin(day / 9.0 + i) / 40), 4),
+                ]))
+                .ToList());
         public static readonly QueryEngine Engine = Configure(SqlDialect.Postgres).Build();
         public static readonly QueryEngine SqliteEngine = Configure(SqlDialect.Sqlite).Build();
         public static LanguageService Language => Engine.LanguageService;
@@ -64,6 +81,49 @@ namespace MyKusto.Playground
 
         public static TableStream GetData(TableDefinition table) => Data[table.Name].ToStream();
 
+        public static List<SourceLoad> TrackLoads() => Loads.Value = [];
+
+        private static TableStream LoadRates(TableSourceContext context)
+        {
+            var query = new List<string>();
+            var rows = Rates.Rows.AsEnumerable();
+            foreach (var filter in context.Filters)
+            {
+                switch (filter)
+                {
+                    case { Column: "currency", Operator: FilterOperator.Equal, Value: string currency }:
+                        query.Add($"currency={currency}");
+                        rows = rows.Where(r => (string?)r[1] == currency);
+                        break;
+                    case { Column: "currency", Operator: FilterOperator.In }:
+                        var currencies = filter.Values.OfType<string>().ToList();
+                        query.Add($"currency={string.Join(",", currencies)}");
+                        rows = rows.Where(r => currencies.Contains((string)r[1]!));
+                        break;
+                    case { Column: "day", Operator: FilterOperator.GreaterThan or FilterOperator.GreaterThanOrEqual, Value: DateTime from }:
+                        query.Add($"from={from:yyyy-MM-dd}");
+                        rows = rows.Where(r => (DateTime)r[0]! >= from.Date);
+                        break;
+                    case { Column: "day", Operator: FilterOperator.LessThan or FilterOperator.LessThanOrEqual, Value: DateTime to }:
+                        query.Add($"to={to:yyyy-MM-dd}");
+                        rows = rows.Where(r => (DateTime)r[0]! <= to);
+                        break;
+                }
+            }
+            if (context.Columns.Count < Rates.Columns.Count)
+                query.Add($"fields={string.Join(",", context.Columns)}");
+            var result = new TableData(Rates.Columns, rows.ToList());
+            Loads.Value?.Add(new SourceLoad
+            {
+                Table = "rates",
+                Request = "GET https://rates.example.com/v1/rates" + (query.Count == 0 ? "" : "?" + string.Join("&", query)),
+                Columns = context.Columns,
+                Filters = context.Filters,
+                Rows = result.Rows.Count,
+            });
+            return result.ToStream();
+        }
+
         private static QueryEngineBuilder Configure(SqlDialect dialect) => QueryEngine.Create(dialect)
             .AddTable("transactions", t => t
                 .Sql("SELECT * FROM tbl_buchungen")
@@ -78,6 +138,11 @@ namespace MyKusto.Playground
                 .Sql("SELECT * FROM kategorien")
                 .Column("purpose", DataType.String, sqlName: "zweck")
                 .Column("category", DataType.String, sqlName: "kategorie"))
+            .AddTable("rates", t => t
+                .Load(LoadRates)
+                .Column("day", DataType.DateTime)
+                .Column("currency", DataType.String)
+                .Column("rate", DataType.Decimal))
             .AddFunction("renderBarChart", f => f
                 .Description("Shows the query result as a bar chart: the first text or date column as labels, the first numeric column as bar lengths.")
                 .TableInput()

@@ -221,6 +221,9 @@ export async function create(element, service, code) {
     await update();
 
     return {
+        setValue(value) {
+            model.setValue(value);
+        },
         dispose() {
             services.delete(model.uri.toString());
             editor.dispose();

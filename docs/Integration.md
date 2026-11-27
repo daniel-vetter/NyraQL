@@ -86,6 +86,38 @@ share the same table:
 .AddTable(InMemoryTableSource.From("fixed", tableData))
 ```
 
+### Filter and column hints
+
+A `Load` function learns which part of the table the query needs. That matters when the data
+comes from an expensive source such as an HTTP API: for `stuff | where ts >= ago(90d)` it does not
+have to fetch the whole history.
+
+```csharp
+.AddTable("stuff", t => t
+    .Load(ctx =>
+    {
+        var since = ctx.Filters
+            .FirstOrDefault(f => f is { Column: "ts", Operator: FilterOperator.GreaterThanOrEqual })?.Value as DateTime?;
+        return FetchStuff(since, ctx.Columns, ctx.CancellationToken);
+    })
+    .Column("ts", DataType.DateTime)
+    .Column("value", DataType.Long))
+```
+
+- `ctx.Columns` lists the columns the query actually uses. The source may still return all of them.
+- `ctx.Filters` lists the conditions of the `where` clauses that directly follow the table. The
+  planner moves a `where` in front of an `extend` it does not depend on, so those count too. Each one is a `column operator value`
+  with the operators `==`, `!=`, `<`, `<=`, `>`, `>=` and `in` (then `Values` holds the list). The column
+  may be on either side; `100 < value` arrives as `value > 100`.
+- The value is already evaluated: literals, parameters such as `@since` and built-in functions such as
+  `ago(90d)` or `@since + 30d` become plain values.
+- Only conditions joined with `and` count. `or`, negations, comparisons between two columns and
+  conditions with your own functions are left out, because the engine cannot describe them as a
+  simple restriction.
+- The filters are hints. The engine applies every condition again after loading, so a source may
+  ignore some or all of them, or filter more coarsely (for example by day instead of by second). It
+  must never return fewer rows than the filters allow.
+
 ## Running scripts
 
 ```csharp
