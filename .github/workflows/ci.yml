@@ -29,11 +29,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.0.x
-      - run: dotnet build DVetter.NyraQL.Tests --configuration Release
-      - run: dotnet test DVetter.NyraQL.Tests --configuration Release --no-build
-      - run: dotnet build DVetter.NyraQL.Sample --configuration Release
-      - run: dotnet pack DVetter.NyraQL --configuration Release --output artifacts
-      - uses: actions/upload-artifact@v4
-        with:
-          name: package
-          path: artifacts
+      - name: Build
+        run: dotnet build DVetter.NyraQL.slnx --configuration Release
+      - name: Test
+        run: dotnet test DVetter.NyraQL.Tests --configuration Release --no-build
