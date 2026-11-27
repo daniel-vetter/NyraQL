@@ -100,10 +100,6 @@ namespace MyKusto
             (DivideExpressionNode, _, _) => $"(CASE WHEN {right} = 0 THEN {RaiseError} ELSE {left} / {right} END)",
             (ModuloExpressionNode, LongType, LongType) => $"(CASE WHEN {right} = 0 THEN {RaiseError} ELSE {left} % {right} END)",
             (ModuloExpressionNode, _, _) => $"(CASE WHEN {right} = 0 THEN {RaiseError} ELSE {left} - {right} * CAST({left} / {right} AS INTEGER) END)",
-            (EqualsExpressionNode, _, _) => $"({left} = {right})",
-            (NotEqualsExpressionNode, _, _) => $"({left} <> {right})",
-            (CaseInsensitiveEqualsExpressionNode, _, _) => $"(lower({left}) = lower({right}))",
-            (CaseInsensitiveNotEqualsExpressionNode, _, _) => $"(lower({left}) <> lower({right}))",
             (LessThanExpressionNode, _, _) => $"({left} < {right})",
             (LessThanOrEqualExpressionNode, _, _) => $"({left} <= {right})",
             (GreaterThanExpressionNode, _, _) => $"({left} > {right})",
@@ -116,6 +112,7 @@ namespace MyKusto
             (NotEndsWithExpressionNode, _, _) => $"(NOT {EndsWith(left, right)})",
             (AndExpressionNode, _, _) => $"({left} AND {right})",
             (OrExpressionNode, _, _) => $"({left} OR {right})",
+            _ => throw new InvalidOperationException("Equality is emitted separately"),
         };
 
         private static string FormatPattern(SqlCall call) => string.Concat(DateTimeFormat.Parse(call.Constant("format")!).Parts.Select(p => !p.IsField ? p.Text.Replace("%", "%%") : p.Text switch

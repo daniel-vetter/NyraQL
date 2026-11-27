@@ -9,6 +9,8 @@ namespace MyKusto
             {
                 var key = name.TrimStart('@');
                 var definition = model.FindParameter(key) ?? throw new ArgumentException($"Unknown parameter '@{key}'", nameof(values));
+                if (definition.Type == DataType.TimeSpan && value is not (null or TimeSpan))
+                    throw new ArgumentException($"Value for parameter '@{key}' must be a timespan", nameof(values));
                 try
                 {
                     result[key] = SqlReader.Normalize(value, definition.Type);
@@ -17,8 +19,6 @@ namespace MyKusto
                 {
                     throw new ArgumentException($"Value for parameter '@{key}' must be a {Types.GetDisplayName(definition.Type)}", nameof(values), e);
                 }
-                if (definition.Type == DataType.TimeSpan && result[key] is not (null or TimeSpan))
-                    throw new ArgumentException($"Value for parameter '@{key}' must be a timespan", nameof(values));
             }
             return result;
         }

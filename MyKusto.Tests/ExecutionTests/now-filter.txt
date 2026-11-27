@@ -1,0 +1,4 @@
+transactions | where bookedAt < now() and bookedAt > now() - 36500d | count
+---
+count
+8

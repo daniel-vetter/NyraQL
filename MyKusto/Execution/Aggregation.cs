@@ -76,10 +76,17 @@ namespace MyKusto
                 return values.Aggregate((a, b) => ExpressionEvaluator.CompareValues(a, b) <= 0 ? a : b);
             if (function == BuiltinFunctions.Max)
                 return values.Aggregate((a, b) => ExpressionEvaluator.CompareValues(a, b) >= 0 ? a : b);
-            if (function == BuiltinFunctions.Sum)
-                return Sum(values);
-            if (function == BuiltinFunctions.Avg)
-                return values[0] is double ? values.Sum(v => (double)v) / values.Count : values.Sum(ToDecimal) / values.Count;
+            try
+            {
+                if (function == BuiltinFunctions.Sum)
+                    return Sum(values);
+                if (function == BuiltinFunctions.Avg)
+                    return values[0] is double ? values.Sum(v => (double)v) / values.Count : values.Sum(ToDecimal) / values.Count;
+            }
+            catch (OverflowException e)
+            {
+                throw new QueryRuntimeException("Value out of range", e);
+            }
             throw new NotSupportedException($"Aggregate '{function.Name}' is not supported in memory");
         }
 

@@ -1,0 +1,5 @@
+users | project name, n = strlen("a\tb\rc\nd"), tab = replace(text: "a\tb", find: "\t", with: "-"), cr = replace(text: "a\rb", find: "\r", with: "+")
+---
+name | n | tab | cr
+"Anna" | 7 | "a-b" | "a+b"
+"Bernd" | 7 | "a-b" | "a+b"

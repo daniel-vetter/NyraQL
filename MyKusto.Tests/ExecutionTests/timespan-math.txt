@@ -1,0 +1,4 @@
+transactions | where purpose == "Supermarkt" | project a = 1d + 12h, b = 2d - 12h, c = 1d > 12h, d = 30m <= 1h, e = -(1h), f = -toreal(amount), g = (bookedAt - datetime(2026-01-01)) + 1d
+---
+a | b | c | d | e | f | g
+1.12:00:00 | 1.12:00:00 | true | true | -01:00:00 | -54.9 | 5.00:00:00

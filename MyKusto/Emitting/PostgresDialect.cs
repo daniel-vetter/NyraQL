@@ -121,10 +121,6 @@ namespace MyKusto
             MultiplyExpressionNode => $"({left} * {right})",
             DivideExpressionNode => $"({left} / {right})",
             ModuloExpressionNode => $"({left} % {right})",
-            EqualsExpressionNode => $"({left} = {right})",
-            NotEqualsExpressionNode => $"({left} <> {right})",
-            CaseInsensitiveEqualsExpressionNode => $"(lower({left}) = lower({right}))",
-            CaseInsensitiveNotEqualsExpressionNode => $"(lower({left}) <> lower({right}))",
             LessThanExpressionNode => $"({left} < {right})",
             LessThanOrEqualExpressionNode => $"({left} <= {right})",
             GreaterThanExpressionNode => $"({left} > {right})",
@@ -137,6 +133,7 @@ namespace MyKusto
             NotEndsWithExpressionNode => $"(right(lower({left}), length({right})) <> lower({right}))",
             AndExpressionNode => $"({left} AND {right})",
             OrExpressionNode => $"({left} OR {right})",
+            _ => throw new InvalidOperationException("Equality is emitted separately"),
         };
     }
 }

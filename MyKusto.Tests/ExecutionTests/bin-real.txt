@@ -1,0 +1,9 @@
+categories | where isnotnull(budget) | project category, budget, a = bin(value: toreal(budget), size: 100), b = bin(value: budget, size: toreal(64)), c = bin(value: toreal(budget), size: toreal(64)) | sort by category asc, budget asc
+---
+category | budget | a | b | c
+"Abos" | 20 | 0 | 0 | 0
+"Essen" | 400 | 400 | 384 | 384
+"Freizeit" | 30 | 0 | 0 | 0
+"Freizeit" | 50 | 0 | 0 | 0
+"Wohnen" | 1500 | 1500 | 1472 | 1472
+"Wohnen" | 1500 | 1500 | 1472 | 1472

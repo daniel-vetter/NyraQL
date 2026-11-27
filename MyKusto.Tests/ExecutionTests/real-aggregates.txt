@@ -1,0 +1,9 @@
+transactions | where isnotnull(amount) | summarize s = sum(toreal(amount)), a = avg(toreal(amount)), al = avg(tolong(amount)), sl = sum(tolong(amount)) by purpose | project purpose, s = round(value: s, digits: 2), a = round(value: a, digits: 2), al = round(value: al, digits: 2), sl | sort by purpose asc
+---
+purpose | s | a | al | sl
+"Miete Februar" | 1200 | 1200 | 1200 | 1200
+"Miete Januar" | 2400 | 1200 | 1200 | 2400
+"Supermarkt" | 54.9 | 54.9 | 54 | 54
+"Versicherung 👍" | 250 | 250 | 250 | 250
+"abo" | 9.99 | 9.99 | 9 | 9
+null | 75.5 | 75.5 | 75 | 75

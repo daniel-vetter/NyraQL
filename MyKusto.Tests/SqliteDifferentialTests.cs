@@ -6,6 +6,7 @@ namespace MyKusto.Tests
     {
         private static readonly QueryEngine Engine = new(TestModel.Model, TestModel.Mapping, dialect: SqlDialect.Sqlite);
 
+        private static readonly QueryEngine AsciiEngine = new(TestModel.Model, TestModel.Mapping, dialect: new SqliteDialect(asciiCaseFolding: true));
         public static IEnumerable<object[]> Cases() => DataDrivenTest.Cases("ExecutionTests");
 
         [Theory]
@@ -17,6 +18,17 @@ namespace MyKusto.Tests
 
             await using var connection = await SqliteTestDatabase.CreateAsync();
             await DifferentialTest.AssertSameAsync(Engine, query, connection, GetStoredData);
+        }
+
+        [Theory]
+        [MemberData(nameof(Cases))]
+        public async Task SqlMatchesInMemoryWithAsciiCaseFolding(string name)
+        {
+            var query = AsciiEngine.Prepare(DataDrivenTest.ReadCode("ExecutionTests", name));
+            Assert.True(query.CanExecute, query.Error);
+
+            await using var connection = await SqliteTestDatabase.CreateAsync();
+            await DifferentialTest.AssertSameAsync(AsciiEngine, query, connection, GetStoredData);
         }
 
         [Fact]

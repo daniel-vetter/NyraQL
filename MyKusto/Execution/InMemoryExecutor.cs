@@ -273,8 +273,9 @@ namespace MyKusto
 
         private static TableStream Project(ScanStage scan, TableStream data)
         {
-            CheckSchema(data.Columns, scan.Table.Columns, $"table '{scan.Table.Name}'");
             var columns = RequireColumns(scan);
+            if (data.Columns.Except(scan.Table.Columns).Any() || columns.Except(data.Columns).Any())
+                throw new InvalidOperationException($"The data of table '{scan.Table.Name}' does not match the declared columns");
             if (columns.SequenceEqual(data.Columns))
                 return data;
             var ordinals = columns.Select(c => TableStream.GetOrdinal(data.Columns, c.Name)).ToArray();

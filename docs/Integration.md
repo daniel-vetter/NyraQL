@@ -104,7 +104,7 @@ have to fetch the whole history.
     .Column("value", DataType.Long))
 ```
 
-- `ctx.Columns` lists the columns the query actually uses. The source may still return all of them.
+- `ctx.Columns` lists the columns the query actually uses. The source may return exactly these or all declared columns, in any order.
 - `ctx.Filters` lists the conditions of the `where` clauses that directly follow the table. The
   planner moves a `where` in front of an `extend` it does not depend on, so those count too. Each one is a `column operator value`
   with the operators `==`, `!=`, `<`, `<=`, `>`, `>=` and `in` (then `Values` holds the list). The column

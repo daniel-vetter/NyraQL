@@ -1,0 +1,10 @@
+categories | project category, a = tolong(budget), b = toreal(budget), c = toreal(toreal(budget)), d = tostring(category), e = todecimal(toreal(budget)), f = abs(toreal(budget) - 500), g = abs(budget - 500) | sort by category asc, a asc
+---
+category | a | b | c | d | e | f | g
+"Abos" | 20 | 20 | 20 | "Abos" | 20 | 480 | 480
+"Essen" | 400 | 400 | 400 | "Essen" | 400 | 100 | 100
+"Freizeit" | 30 | 30 | 30 | "Freizeit" | 30 | 470 | 470
+"Freizeit" | 50 | 50 | 50 | "Freizeit" | 50 | 450 | 450
+"Ohne Zweck" | null | null | null | "Ohne Zweck" | null | null | null
+"Wohnen" | 1500 | 1500 | 1500 | "Wohnen" | 1500 | 1000 | 1000
+"Wohnen" | 1500 | 1500 | 1500 | "Wohnen" | 1500 | 1000 | 1000

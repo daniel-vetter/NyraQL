@@ -1,0 +1,11 @@
+transactions | where amount > 1000 | project r = toreal(amount), b = amount > 100, t = datetime(2026-03-01) - bookedAt, l = tolong(amount) | union (users | project name) | union (categories | where budget < 100 | project budget)
+---
+r | b | t | l | name | budget
+1200 | true | 57.00:00:00 | 1200 | null | null
+1200 | true | 26.00:00:00 | 1200 | null | null
+1200 | true | 57.00:00:00 | 1200 | null | null
+null | null | null | null | "Anna" | null
+null | null | null | null | "Bernd" | null
+null | null | null | null | null | 50
+null | null | null | null | null | 20
+null | null | null | null | null | 30
