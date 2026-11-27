@@ -122,8 +122,8 @@ have to fetch the whole history.
 
 ```csharp
 var result = await engine.RunAsync(code, connection,
-    parameters: new() { ["since"] = DateTime.UtcNow.AddDays(-30) },
-    context: new() { ["tenant"] = tenantId },
+    parameters: new Dictionary<string, object?> { ["since"] = DateTime.UtcNow.AddDays(-30) },
+    context: new Dictionary<string, object?> { ["tenant"] = tenantId },
     transaction: currentTransaction);
 
 if (!result.IsSuccess)
@@ -139,6 +139,23 @@ else
 - The engine opens a closed connection itself and closes it again afterwards. An active
   transaction is passed to every command.
 - A `DbConnection` is not thread-safe. Concurrent executions need their own connections.
+
+### Checking a script without running it
+
+`Prepare` checks and plans a script without touching the database, for example when a user saves a
+report. The prepared query can be run later, any number of times:
+
+```csharp
+var query = engine.Prepare(code);
+if (!query.CanExecute)
+    return ShowErrors(query.Diagnostics, query.Error);
+
+var result = await engine.RunAsync(query, connection, context: new Dictionary<string, object?> { ["tenant"] = tenantId });
+```
+
+- `query.Diagnostics` lists the errors in the script, `query.Sql` holds the SQL that will be sent.
+- `RunAsync(code, …)` is the same as `RunAsync(engine.Prepare(code), …)`.
+- A prepared query belongs to the engine that created it.
 
 For the editor, `engine.LanguageService` provides error markers, completion, hover,
 signature help and highlighting. It does not need a database for this.

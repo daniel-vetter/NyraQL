@@ -113,9 +113,30 @@ namespace DVetter.NyraQL
             IReadOnlyDictionary<string, object?>? parameters = null,
             IReadOnlyDictionary<string, object?>? context = null,
             DbTransaction? transaction = null,
+            CancellationToken cancellationToken = default) =>
+            await RunAsync(Prepare(code), connection, parameters, context, transaction, cancellationToken);
+
+        /// <summary>
+        /// Executes a query prepared with <see cref="Prepare"/>, for example one that was checked when it was saved.
+        /// Runtime errors and exceeded limits are reported in the result.
+        /// </summary>
+        /// <param name="query">The prepared query; it must come from this engine.</param>
+        /// <param name="connection">The database connection. Only needed if the query reads SQL tables. A closed connection is opened and closed again afterwards.</param>
+        /// <param name="parameters">The values of the parameters declared with <see cref="QueryEngineBuilder.AddParameter"/>.</param>
+        /// <param name="context">The context values for placeholders such as <c>{tenant}</c> in SQL tables; they are also available in <see cref="TableSourceContext.Values"/>.</param>
+        /// <param name="transaction">An active transaction that is passed to every command.</param>
+        /// <param name="cancellationToken">Cancels the execution.</param>
+        /// <returns>The result with the value of the last expression; tables are returned as <see cref="TableData"/>.</returns>
+        /// <exception cref="InvalidOperationException">The query reads from the database, but no connection was given.</exception>
+        /// <exception cref="ArgumentException">A context value required by an SQL table is missing.</exception>
+        public async Task<QueryResult> RunAsync(
+            PreparedQuery query,
+            DbConnection? connection = null,
+            IReadOnlyDictionary<string, object?>? parameters = null,
+            IReadOnlyDictionary<string, object?>? context = null,
+            DbTransaction? transaction = null,
             CancellationToken cancellationToken = default)
         {
-            var query = Prepare(code);
             if (!query.CanExecute)
                 return QueryResult.Failed(query.Diagnostics.Select(d => ToLanguageDiagnostic(query, d)).ToList(), query.Error);
 
@@ -142,21 +163,7 @@ namespace DVetter.NyraQL
             }
         }
 
-        /// <summary>
-        /// Executes a query prepared with <see cref="Prepare"/>. Unlike <see cref="QueryEngine.RunAsync(string, System.Data.Common.DbConnection, System.Collections.Generic.IReadOnlyDictionary{string, object}, System.Collections.Generic.IReadOnlyDictionary{string, object}, System.Data.Common.DbTransaction, System.Threading.CancellationToken)"/>, the result is not loaded,
-        /// and runtime errors as well as exceeded limits are thrown as exceptions.
-        /// </summary>
-        /// <param name="query">The prepared query.</param>
-        /// <param name="connection">The database connection; it must already be open if the query reads SQL tables.</param>
-        /// <param name="parameters">The values of the parameters declared with <see cref="QueryEngineBuilder.AddParameter"/>.</param>
-        /// <param name="context">The context values for placeholders such as <c>{tenant}</c> in SQL tables.</param>
-        /// <param name="transaction">An active transaction that is passed to every command.</param>
-        /// <param name="cancellationToken">Cancels the execution.</param>
-        /// <returns>The value of the last expression; a table as a <see cref="TableStream"/> whose rows are only produced when read.</returns>
-        /// <exception cref="InvalidOperationException">The query cannot be executed, or it reads from the database but no connection was given.</exception>
-        /// <exception cref="QueryRuntimeException">A runtime error in the script, such as a division by 0.</exception>
-        /// <exception cref="QueryLimitException">One of the <see cref="ExecutionLimits"/> was exceeded.</exception>
-        public async ValueTask<object?> ExecuteAsync(
+        internal async ValueTask<object?> ExecuteAsync(
             PreparedQuery query,
             DbConnection? connection,
             IReadOnlyDictionary<string, object?>? parameters = null,
@@ -173,18 +180,7 @@ namespace DVetter.NyraQL
             return await GuardAsync(() => RunAsync(query.Plan, query.Sql, database, values, timeout.Token), timeout, cancellationToken);
         }
 
-        /// <summary>
-        /// Executes a prepared query entirely in memory, without a database.
-        /// </summary>
-        /// <param name="query">The prepared query.</param>
-        /// <param name="tables">Supplies the data of the SQL tables, e.g. sample data. The engine's in-memory tables are always loaded from their own source, with an empty context. Without this function, SQL tables cause an <see cref="InvalidOperationException"/>.</param>
-        /// <param name="parameters">The values of the parameters declared with <see cref="QueryEngineBuilder.AddParameter"/>.</param>
-        /// <param name="cancellationToken">Cancels the execution.</param>
-        /// <returns>The value of the last expression; a table as a <see cref="TableStream"/>.</returns>
-        /// <exception cref="InvalidOperationException">The query could not be planned.</exception>
-        /// <exception cref="QueryRuntimeException">A runtime error in the script, such as a division by 0.</exception>
-        /// <exception cref="QueryLimitException">One of the <see cref="ExecutionLimits"/> was exceeded.</exception>
-        public async ValueTask<object?> ExecuteInMemoryAsync(PreparedQuery query, Func<TableDefinition, TableStream>? tables = null, IReadOnlyDictionary<string, object?>? parameters = null, CancellationToken cancellationToken = default)
+        internal async ValueTask<object?> ExecuteInMemoryAsync(PreparedQuery query, Func<TableDefinition, TableStream>? tables = null, IReadOnlyDictionary<string, object?>? parameters = null, CancellationToken cancellationToken = default)
         {
             if (query.Plan == null)
                 throw new InvalidOperationException(query.Error ?? "The query cannot be executed");

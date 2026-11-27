@@ -42,7 +42,7 @@ var engine = QueryEngine.Create(SqlDialect.Detect(connection))
         .Sql("({value} / 1.19)"))
     .Build();
 
-var result = await engine.RunAsync(code, connection, context: new() { ["tenant"] = tenantId });
+var result = await engine.RunAsync(code, connection, context: new Dictionary<string, object?> { ["tenant"] = tenantId });
 if (result.IsSuccess)
     Render(result.Value);
 else

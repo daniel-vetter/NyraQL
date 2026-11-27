@@ -24,8 +24,9 @@ var code = """
     | sort by total desc
     """;
 
-var result = await engine.RunAsync(code, connection, context: new Dictionary<string, object?> { ["tenant"] = 1L });
+var query = engine.Prepare(code);
+var result = await engine.RunAsync(query, connection, context: new Dictionary<string, object?> { ["tenant"] = 1L });
 
 ConsoleOutput.WriteScript(engine.LanguageService, code);
-ConsoleOutput.WriteSql(engine.Prepare(code).Sql?.Sql);
+ConsoleOutput.WriteSql(query.Sql?.Sql);
 ConsoleOutput.WriteResult(result);
