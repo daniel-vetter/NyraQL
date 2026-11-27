@@ -356,6 +356,11 @@ large
 - A name can be defined only once and must not be the name of a table.
 - If a column has the same name as a `let` value, the **column** wins.
 
+`let` stores the query, not its result, like an `IQueryable` in C#. Nothing runs when the `let` is
+defined. Each use runs the query again, and anything added afterwards (`where`, `summarize`, ...)
+becomes part of that query and can still run in the database. A `let` that the final expression
+never uses does not run at all.
+
 ## Functions
 
 ### Text
