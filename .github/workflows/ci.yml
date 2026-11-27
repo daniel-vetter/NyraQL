@@ -25,8 +25,8 @@ jobs:
     env:
       NYRAQL_POSTGRES: Host=127.0.0.1;Port=5432;Username=nyraql;Password=nyraql;Database=nyraql
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
       - name: Build
