@@ -66,9 +66,13 @@ namespace DVetter.NyraQL.Playground
                 await ExecuteAsync(connection, $"DROP TABLE IF EXISTS {table.SqlName}", []);
                 await ExecuteAsync(connection, $"CREATE TABLE {table.SqlName} ({string.Join(", ", columns)})", []);
 
-                var placeholders = string.Join(", ", table.SqlColumns.Select((_, i) => "@p" + i));
-                foreach (var row in table.Data.Rows)
-                    await ExecuteAsync(connection, $"INSERT INTO {table.SqlName} VALUES ({placeholders})", row.Select(value => Store(value, sqlite)).ToList());
+                foreach (var rows in table.Data.Rows.Chunk(500))
+                {
+                    var width = table.SqlColumns.Count;
+                    var placeholders = rows.Select((_, r) => $"({string.Join(", ", Enumerable.Range(r * width, width).Select(i => "@p" + i))})");
+                    var values = rows.SelectMany(row => row.Select(value => Store(value, sqlite))).ToList();
+                    await ExecuteAsync(connection, $"INSERT INTO {table.SqlName} VALUES {string.Join(", ", placeholders)}", values);
+                }
             }
         }
 

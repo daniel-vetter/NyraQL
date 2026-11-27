@@ -97,7 +97,19 @@
                                 }
                             </tbody>
                         </table>
-                        <div class="row-count">@table.Rows.Count rows</div>
+                        <div class="row-count">
+                            @if (Query?.ReturnType is TableType)
+                            {
+                                <button class="page" disabled="@(PageIndex == 0)" @onclick="() => ChangePageAsync(-1)">Previous</button>
+                                <span>@(table.Rows.Count == 0 ? "No rows" : $"Rows {PageIndex * PageSize + 1}–{PageIndex * PageSize + table.Rows.Count}")</span>
+                                <button class="page" disabled="@(!HasMore)" @onclick="() => ChangePageAsync(1)">Next</button>
+                                <span class="page-hint">page of @PageSize, loaded with QueryPage</span>
+                            }
+                            else
+                            {
+                                <span>@table.Rows.Count rows</span>
+                            }
+                        </div>
                     </div>
                     break;
                 case ChartResult chart:
@@ -130,10 +142,15 @@
     private static readonly IReadOnlyList<(string Name, string Code)> Scenarios =
     [
         ("Transactions", "transactions\n| where bookedAt > ago(365d)\n| extend suspicious = isSuspicious(purpose)\n| where amount > @minAmount and not suspicious\n| summarize n = count(), total = sum(value: amount) by purpose\n| sort by total desc\n| take 3"),
+        ("Paging", "transactions\n| where amount > @minAmount\n| sort by bookedAt desc\n| extend suspicious = isSuspicious(purpose)"),
         ("HTTP source", "rates\n| where day >= ago(30d) and currency in (\"USD\", \"CHF\")\n| where rate > 0.9 or currency == \"USD\"\n| summarize average = avg(rate) by currency"),
     ];
 
+    private const int PageSize = 20;
+
     private string _code = Scenarios[0].Code;
+    private int PageIndex { get; set; }
+    private bool HasMore { get; set; }
     private IReadOnlyList<SourceLoad> SourceLoads { get; set; } = [];
 
     private ElementReference _editorElement;
@@ -160,9 +177,16 @@
         }
     }
 
+    private async Task ChangePageAsync(int delta)
+    {
+        PageIndex = Math.Max(0, PageIndex + delta);
+        await ExecuteAsync();
+    }
+
     private async Task SelectDialectAsync(SqlDialect dialect)
     {
         Dialect = dialect;
+        PageIndex = 0;
         Update();
         await ExecuteAsync();
     }
@@ -217,6 +241,7 @@
         if (code != _code)
         {
             _code = code;
+            PageIndex = 0;
             Update();
             StateHasChanged();
             _ = ExecuteAndRenderAsync();
@@ -280,11 +305,13 @@
         {
             var loads = PlaygroundModel.TrackLoads();
             await using var connection = await Database.OpenAsync(Dialect, execution.Token);
-            var result = await Engine.RunAsync(query, connection, PlaygroundModel.ParameterValues, cancellationToken: execution.Token);
+            var page = query.ReturnType is TableType ? new QueryPage(PageIndex * PageSize, PageSize) : null;
+            var result = await Engine.RunAsync(query, connection, PlaygroundModel.ParameterValues, page: page, cancellationToken: execution.Token);
             if (execution.IsCancellationRequested)
                 return;
 
             Result = result.Value;
+            HasMore = result.HasMore;
             SourceLoads = loads;
             ResultError = result.Error ?? (result.Value is TableData or ChartResult ? null : ResultWriter.Write(result.Value));
         }

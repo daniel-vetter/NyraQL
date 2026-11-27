@@ -47,21 +47,22 @@ namespace DVetter.NyraQL.Playground
         public static readonly QueryEngine Engine = Configure(SqlDialect.Postgres).Build();
         public static readonly QueryEngine SqliteEngine = Configure(SqlDialect.Sqlite).Build();
         public static LanguageService Language => Engine.LanguageService;
+        private static readonly (string? Purpose, decimal Min, decimal Max)[] Purposes =
+        [
+            ("Miete", 1200m, 1200m),
+            ("Supermarkt", 10m, 180m),
+            ("Restaurant", 15m, 140m),
+            ("Versicherung", 80m, 400m),
+            ("Streaming Abo", 9.99m, 17.99m),
+            ("Bitcoin Kauf", 100m, 2000m),
+            ("Casino Royal", 50m, 900m),
+            ("Werkstatt", 120m, 1500m),
+            ("Tanken", 30m, 110m),
+            (null, 5m, 300m),
+        ];
         private static readonly Dictionary<string, TableData> Data = new()
         {
-            ["transactions"] = new(Transactions.Columns,
-            [
-                [1200.00m, "Miete Januar", new DateTime(2026, 1, 3)],
-                [54.90m, "Supermarkt", new DateTime(2026, 1, 5)],
-                [250.00m, "Versicherung", new DateTime(2026, 1, 10)],
-                [9.99m, "Streaming Abo", new DateTime(2026, 1, 12)],
-                [500.00m, "Bitcoin Kauf", new DateTime(2026, 1, 20)],
-                [1200.00m, "Miete Februar", new DateTime(2026, 2, 3)],
-                [320.00m, "Casino Royal", new DateTime(2026, 2, 8)],
-                [180.00m, "Werkstatt", new DateTime(2026, 2, 14)],
-                [75.50m, null, new DateTime(2026, 2, 15)],
-                [1200.00m, "Miete März", new DateTime(2026, 3, 3)],
-            ]),
+            ["transactions"] = new(Transactions.Columns, CreateTransactions()),
             ["users"] = new(Users.Columns,
             [
                 ["Anna", "anna@example.com"],
@@ -69,12 +70,12 @@ namespace DVetter.NyraQL.Playground
             ]),
             ["categories"] = new(Categories.Columns,
             [
-                ["Miete Januar", "Wohnen"],
-                ["Miete Februar", "Wohnen"],
-                ["Miete März", "Wohnen"],
+                ["Miete", "Wohnen"],
                 ["Supermarkt", "Essen"],
+                ["Restaurant", "Essen"],
                 ["Streaming Abo", "Freizeit"],
                 ["Werkstatt", "Auto"],
+                ["Tanken", "Auto"],
                 ["Versicherung", "Auto"],
             ]),
         };
@@ -85,6 +86,20 @@ namespace DVetter.NyraQL.Playground
             new SeedTable { SqlName = "benutzer", SqlColumns = ["name", "e_mail"], Data = Data["users"] },
             new SeedTable { SqlName = "kategorien", SqlColumns = ["zweck", "kategorie"], Data = Data["categories"] },
         ];
+
+        private static List<IReadOnlyList<object?>> CreateTransactions()
+        {
+            var random = new Random(42);
+            var start = Today.AddDays(-730);
+            return Enumerable.Range(0, 10000)
+                .Select(i =>
+                {
+                    var (purpose, min, max) = Purposes[random.Next(Purposes.Length)];
+                    var amount = Math.Round(min + (decimal)random.NextDouble() * (max - min), 2);
+                    return (IReadOnlyList<object?>)[amount, purpose, start.AddMinutes(i * 105 + random.Next(100))];
+                })
+                .ToList();
+        }
 
         public static List<SourceLoad> TrackLoads() => Loads.Value = [];
 
@@ -170,7 +185,7 @@ namespace DVetter.NyraQL.Playground
 
         private static async ValueTask<object?> IsSuspiciousAsync(FunctionInvocation invocation)
         {
-            await Task.Delay(1, invocation.CancellationToken);
+            await Task.Yield();
             var text = invocation.Get<string>("text");
             if (text == null)
                 return null;
