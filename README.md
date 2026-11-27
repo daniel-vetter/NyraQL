@@ -1,7 +1,7 @@
 # MyKusto
 
-Eine KQL-ähnliche Abfragesprache für .NET-Anwendungen. Nutzer schreiben Skripte mit Pipes, die Engine
-übersetzt so viel wie möglich nach SQL und führt den Rest im Speicher aus, mit identischer Bedeutung.
+A KQL-like query language for .NET applications. Users write scripts with pipes; the engine
+translates as much as possible to SQL and runs the rest in memory, with identical semantics.
 
 ```
 transactions
@@ -10,22 +10,22 @@ transactions
 | sort by month
 ```
 
-## Funktionen
+## Features
 
-- **Sprache nach dem Vorbild von KQL**: `where`, `project`, `extend`, `summarize`, `join`, `union`,
-  `let`, Teilabfragen mit `in`, nullsichere Vergleiche und mehr.
-- **SQL wo möglich, Speicher wo nötig**: Ein Splitter entscheidet pro Abfrage, welcher Teil in der
-  Datenbank läuft. Postgres und SQLite werden unterstützt.
-- **Mandantenfähig**: Tabellen sind SQL-Abfragen mit Kontextwerten wie `{tenant}`, die erst beim
-  Ausführen gebunden werden.
-- **Eigene Funktionen**: mit C#-Implementierung, optionaler SQL-Übersetzung, Tabellen und eigenen
-  Ergebnistypen als Argumenten. Damit lassen sich etwa Dashboards aus Bausteinen wie `kpi(...)` bauen.
-- **Editor-Unterstützung**: Fehlermarkierung, Vervollständigung, Hover, Signaturhilfe, Hervorhebung und
-  Formatierung, unabhängig von der Datenbank.
-- **Keine Abhängigkeiten**: Die Bibliothek arbeitet gegen `DbConnection`. Den Treiber bringt die
-  Anwendung mit.
+- **Language modeled on KQL**: `where`, `project`, `extend`, `summarize`, `join`, `union`,
+  `let`, subqueries with `in`, null-safe comparisons and more.
+- **SQL where possible, memory where necessary**: a splitter decides per query which part runs in the
+  database. Postgres and SQLite are supported.
+- **Multi-tenant**: tables are SQL queries with context values such as `{tenant}` that are bound only at
+  execution time.
+- **Custom functions**: with a C# implementation, optional SQL translation, and tables and custom
+  result types as arguments. This lets you build dashboards from building blocks such as `kpi(...)`.
+- **Editor support**: error markers, completion, hover, signature help, highlighting and
+  formatting, independent of the database.
+- **No dependencies**: the library works against `DbConnection`. The application brings the
+  driver.
 
-## Beispiel
+## Example
 
 ```csharp
 var engine = QueryEngine.Create(SqlDialect.Detect(connection))
@@ -35,7 +35,7 @@ var engine = QueryEngine.Create(SqlDialect.Detect(connection))
         .Column("purpose", DataType.String, sqlName: "zweck")
         .Column("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
     .AddFunction("net", f => f
-        .Description("Betrag ohne 19 % Umsatzsteuer.")
+        .Description("Amount without 19 % VAT.")
         .Parameter("value", DataType.Decimal)
         .Returns(DataType.Decimal)
         .Implementation(i => i.Get<decimal?>("value") / 1.19m)
@@ -49,22 +49,22 @@ else
     ShowErrors(result.Diagnostics, result.Error);
 ```
 
-Die Engine ist nach `Build()` unveränderlich und kann als Singleton geteilt werden. Ein vollständiges,
-lauffähiges Beispiel liegt in [MyKusto.Sample](MyKusto.Sample/Program.cs).
+The engine is immutable after `Build()` and can be shared as a singleton. A complete,
+runnable example is in [MyKusto.Sample](MyKusto.Sample/Program.cs).
 
-## Dokumentation
+## Documentation
 
-- [Sprachbeschreibung](docs/Sprache.md): Syntax, Operatoren, Funktionen und Unterschiede zu KQL
-- [Einbindung](docs/Einbindung.md): Engine, Tabellen, Funktionen und Ausführen aus C#
+- [Language reference](docs/Language.md): syntax, operators, functions and differences from KQL
+- [Integration](docs/Integration.md): engine, tables, functions and running scripts from C#
 
-## Projekte
+## Projects
 
-| Projekt | Inhalt |
+| Project | Contents |
 |---|---|
-| `MyKusto` | die Bibliothek |
-| `MyKusto.Tests` | Tests, darunter Vergleiche von SQL und Speicher gegen Postgres und SQLite |
-| `MyKusto.Playground` | Blazor-App mit Monaco-Editor, zeigt Plan, SQL und Ergebnis |
-| `MyKusto.Sample` | kleine Konsolen-App |
+| `MyKusto` | the library |
+| `MyKusto.Tests` | tests, including comparisons of SQL and in-memory execution against Postgres and SQLite |
+| `MyKusto.Playground` | Blazor app with Monaco editor, shows plan, SQL and result |
+| `MyKusto.Sample` | small console app |
 
 ## Tests
 
@@ -72,7 +72,7 @@ lauffähiges Beispiel liegt in [MyKusto.Sample](MyKusto.Sample/Program.cs).
 dotnet test MyKusto.Tests
 ```
 
-Die Vergleiche gegen Postgres laufen, wenn `MYKUSTO_POSTGRES` einen Connection-String enthält:
+The Postgres comparisons run when `MYKUSTO_POSTGRES` contains a connection string:
 
 ```
 docker run -d --rm -p 55432:5432 -e POSTGRES_PASSWORD=mykusto -e POSTGRES_USER=mykusto -e POSTGRES_DB=mykusto postgres:18
@@ -81,4 +81,4 @@ MYKUSTO_POSTGRES="Host=127.0.0.1;Port=55432;Username=mykusto;Password=mykusto;Da
 
 ## Status
 
-Vorabversion. Die API kann sich bis zur Version 1.0 noch ändern.
+Preview release. The API may still change before version 1.0.

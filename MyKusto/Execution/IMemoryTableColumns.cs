@@ -1,10 +1,10 @@
 namespace MyKusto
 {
-    /// <summary>Spalten einer Speicher-Tabelle im Tabellen-Builder.</summary>
+    /// <summary>Columns of an in-memory table in the table builder.</summary>
     public interface IMemoryTableColumns : ITable
     {
-        /// <summary>Legt eine Spalte mit Name und Typ an.</summary>
-        /// <exception cref="ArgumentException">Eine Spalte mit diesem Namen ist bereits definiert.</exception>
+        /// <summary>Defines a column with name and type.</summary>
+        /// <exception cref="ArgumentException">A column with this name is already defined.</exception>
         IMemoryTableColumns Column(string name, ScalarType type);
     }
 }

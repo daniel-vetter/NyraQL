@@ -1,6 +1,6 @@
 namespace MyKusto
 {
-    /// <summary>Das Ergebnis von <see cref="QueryEngine.RunAsync(string, System.Data.Common.DbConnection, System.Collections.Generic.IReadOnlyDictionary{string, object}, System.Collections.Generic.IReadOnlyDictionary{string, object}, System.Data.Common.DbTransaction, System.Threading.CancellationToken)"/>: der Wert oder die Fehler.</summary>
+    /// <summary>The result of <see cref="QueryEngine.RunAsync(string, System.Data.Common.DbConnection, System.Collections.Generic.IReadOnlyDictionary{string, object}, System.Collections.Generic.IReadOnlyDictionary{string, object}, System.Data.Common.DbTransaction, System.Threading.CancellationToken)"/>: the value or the errors.</summary>
     public sealed record QueryResult
     {
         internal QueryResult(object? value, IReadOnlyList<LanguageDiagnostic> diagnostics, string? error)
@@ -10,13 +10,13 @@ namespace MyKusto
             Error = error;
         }
 
-        /// <summary>Der Wert des letzten Ausdrucks im Skript, bei Tabellen vollständig geladen als <see cref="TableData"/>; <c>null</c> bei einem Fehler.</summary>
+        /// <summary>The value of the last expression in the script, with tables fully loaded as <see cref="TableData"/>; <c>null</c> on error.</summary>
         public object? Value { get; internal init; }
-        /// <summary>Die Fehler im Skript mit Position und Meldung.</summary>
+        /// <summary>The errors in the script with position and message.</summary>
         public IReadOnlyList<LanguageDiagnostic> Diagnostics { get; internal init; }
-        /// <summary>Die Fehlermeldung, wenn die Abfrage nicht ausgeführt werden konnte oder zur Laufzeit abbrach.</summary>
+        /// <summary>The error message if the query could not be executed or aborted at run time.</summary>
         public string? Error { get; internal init; }
-        /// <summary>Ob die Ausführung ohne Fehler durchlief.</summary>
+        /// <summary>Whether the execution completed without errors.</summary>
         public bool IsSuccess => Error == null && Diagnostics.Count == 0;
 
         internal static QueryResult Succeeded(object? value) => new(value, [], null);

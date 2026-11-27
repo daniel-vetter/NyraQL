@@ -1,6 +1,6 @@
 namespace MyKusto
 {
-    /// <summary>Kontext beim Laden einer <see cref="InMemoryTableSource"/>.</summary>
+    /// <summary>Context for loading an <see cref="InMemoryTableSource"/>.</summary>
     public sealed record TableSourceContext
     {
         internal TableSourceContext(IReadOnlyDictionary<string, object?> values, CancellationToken cancellationToken)
@@ -9,9 +9,9 @@ namespace MyKusto
             CancellationToken = cancellationToken;
         }
 
-        /// <summary>Die beim Ausführen übergebenen Kontextwerte, etwa <c>tenant</c>.</summary>
+        /// <summary>The context values passed at execution time, such as <c>tenant</c>.</summary>
         public IReadOnlyDictionary<string, object?> Values { get; internal init; }
-        /// <summary>Bricht das Laden ab.</summary>
+        /// <summary>Cancels loading.</summary>
         public CancellationToken CancellationToken { get; internal init; }
     }
 }

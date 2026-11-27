@@ -1,0 +1,172 @@
+# Integrating MyKusto
+
+This page covers the C# side: how an application builds an engine, provides tables and functions,
+and runs scripts. The language itself is described in [Language.md](Language.md).
+
+## Building an engine
+
+An engine is configured once at startup. `Build()` returns an immutable object that can be
+safely shared across threads and requests, for example as a singleton:
+
+```csharp
+services.AddSingleton(QueryEngine.Create(SqlDialect.Postgres)
+    .AddTable("transactions", t => t
+        .Sql("SELECT * FROM buchungen WHERE mandant = {tenant}")
+        .Column("amount", DataType.Decimal, sqlName: "betrag")
+        .Column("purpose", DataType.String, sqlName: "zweck")
+        .Column("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
+    .AddTable("users", t => t
+        .Sql("SELECT * FROM benutzer")
+        .Column("name", DataType.String))
+    .AddFunction("net", f => f
+        .Description("Amount without 19 % VAT.")
+        .Parameter("value", DataType.Decimal)
+        .Returns(DataType.Decimal)
+        .Implementation(i => i.Get<decimal?>("value") / 1.19m)
+        .Sql("({value} / 1.19)"))
+    .AddParameter("since", DataType.DateTime, "Start of the period")
+    .WithLimits(new ExecutionLimits(MaxResultRows: 10_000, Timeout: TimeSpan.FromSeconds(30)))
+    .Build());
+```
+
+`SqlDialect.Detect(connection)` detects the dialect from an Npgsql or SQLite connection.
+
+The builder itself is not thread-safe. Populate it on one thread, then use only the engine.
+Later changes to the builder do not affect an engine that has already been built.
+
+## Tables
+
+`AddTable(name, t => …)` adds a table. The first method chooses the kind of source, the columns
+follow. Without a source you cannot reach `Column` at all, and after `Sql` the builder only offers
+what fits SQL tables:
+
+```csharp
+.AddTable("transactions", t => t
+    .Sql("SELECT * FROM buchungen WHERE mandant = {tenant}")
+    .Column("amount", DataType.Decimal, sqlName: "betrag"))
+.AddTable("users", t => t
+    .Sql("SELECT * FROM benutzer")
+    .Column("name", DataType.String))
+.AddTable("labels", t => t
+    .Load(ctx => LoadLabels(ctx.Values["tenant"]))
+    .Column("label", DataType.String))
+.AddTable("fixed", t => t.Data(tableData))
+```
+
+| Source | Meaning |
+|---|---|
+| `.Sql("SELECT … {tenant}")` | an SQL query, `{name}` is bound from the context at execution time |
+| `.Load(ctx => …)` | loads the data on every execution, `ctx.Values` contains the context |
+| `.Data(tableData)` | fixed data, the columns come from the data |
+
+- An SQL table is always a query, never a database table directly. This way the application
+  decides deliberately what users see: which rows (for example only their own tenant) and which columns. The
+  storage model of the database stays separate from the model users work with. The query costs the
+  database nothing; it is resolved during planning.
+- `.Column(name, type, sqlName:, storage:, timeZone:)` adds an SQL column. Without `sqlName` its
+  SQL name is the same as in the language. `storage` and `timeZone` define how datetimes are stored
+  (UTC, with time zone or local time). In-memory tables only have a name and a type.
+- Every table needs at least one column.
+- A context value such as `{tenant}` must be supplied at execution time. If it is missing, execution aborts
+  instead of running without the filter. Whether every table actually filters by tenant is up to the application.
+- SQL and in-memory tables can be mixed in one query. Whatever involves only SQL tables runs in
+  the database, the rest in memory.
+
+The builders are a convenience. A ready-made source works just as well, for example when several engines
+share the same table:
+
+```csharp
+.AddTable(new SqlTableSource
+{
+    Name = "users",
+    Sql = "SELECT * FROM benutzer",
+    Columns = [new SqlColumn { Name = "name", Type = DataType.String }],
+})
+.AddTable(new InMemoryTableSource { Name = "labels", Columns = [...], Load = ctx => … })
+.AddTable(InMemoryTableSource.From("fixed", tableData))
+```
+
+## Running scripts
+
+```csharp
+var result = await engine.RunAsync(code, connection,
+    parameters: new() { ["since"] = DateTime.UtcNow.AddDays(-30) },
+    context: new() { ["tenant"] = tenantId },
+    transaction: currentTransaction);
+
+if (!result.IsSuccess)
+    ShowErrors(result.Diagnostics, result.Error);   // Diagnostics: Start, Length, Message
+else
+    Render(result.Value);                           // TableData, custom DTO or simple value
+```
+
+- `result.Value` is the value of the last expression in the script; tables are already fully loaded.
+- Script errors, runtime errors such as division by 0, and exceeded limits are returned in the
+  result. Programming errors remain exceptions, such as a missing connection when the query needs the
+  database. Errors from the database itself are also thrown as exceptions.
+- The engine opens a closed connection itself and closes it again afterwards. An active
+  transaction is passed to every command.
+- A `DbConnection` is not thread-safe. Concurrent executions need their own connections.
+
+For the editor, `engine.LanguageService` provides error markers, completion, hover,
+signature help and highlighting. It does not need a database for this.
+
+## Functions
+
+`AddFunction(name, f => …)` describes a function:
+
+| Method | Meaning |
+|---|---|
+| `.Description(text)` | text for hover and completion |
+| `.Parameter(name, type, isRequired:, description:)` | a parameter, `type` can also be `DataType.AnyTable` or a result type |
+| `.Returns(type)` / `.Returns(c => …)` | a fixed return type or one that depends on the call, such as `c => c.InputType` |
+| `.TableInput()` | the function follows `\|` and receives the table before it |
+| `.Implementation(i => …)` | the C# implementation, synchronous or `async` |
+| `.Validate(c => …)` | custom validation while typing, returns an error message or `null` |
+| `.Sql("…")` / `.Sql(c => …)` | optional SQL translation as a template or code |
+
+`Returns` and `Implementation` are required.
+
+```csharp
+.AddFunction("isSuspicious", f => f
+    .Parameter("text", DataType.String)
+    .Returns(DataType.Bool)
+    .Implementation(i => Suspicious.IsMatch(i.Get<string>("text") ?? ""))
+    .Sql("({text} ~* 'casino|lotto|wette')"))
+.AddFunction("shout", f => f
+    .Parameter("text", DataType.String)
+    .Parameter("suffix", DataType.String, isRequired: false)
+    .Returns(DataType.String)
+    .Implementation(i => i.Get<string>("text") + (i.Get<string>("suffix") ?? "!"))
+    .Sql(c => $"({c["text"]} || {c.Or("suffix", "'!'")})"))
+```
+
+- With `.Sql`, the part of the query that uses the function can run in the database. Without a
+  translation it runs in memory.
+- In a template, `{name}` stands for the already translated arguments. Unknown names and optional
+  parameters are an error at build time. For optional arguments or type-dependent SQL, use the
+  code form with `SqlCall`.
+- SQL and C# must return the same result. Otherwise the result depends on where that part of the
+  query is executed.
+- A ready-made `FunctionDefinition` can also be passed directly: `AddFunction(definition)`. This suits
+  definitions shared by several engines.
+
+### Replacing built-in functions
+
+`ReplaceFunction(name, f => …)` starts with the built-in function, its implementation and its
+SQL translation. You only change what you want to change:
+
+```csharp
+.ReplaceFunction("tolower", f => f.Sql("lower({text})"))
+.ReplaceFunction("trim", f => f.WithoutSql())
+.ReplaceFunction("trim", f => f
+    .Implementation(i => i.Get<string>("text")?.Trim())
+    .Sql("btrim({text}, E' \\t\\n')"))
+```
+
+- A new `Implementation` discards the inherited SQL translation, because it may change the meaning.
+  If you want both, specify `.Sql(…)` afterwards.
+- `.WithoutSql()` makes the function run in memory.
+- Aggregations (`count`, `sum`, `avg`, `min`, `max`, `dcount`) cannot be replaced.
+
+The dialects' built-in translations use the same templates and the same code form.

@@ -1,72 +1,72 @@
 namespace MyKusto
 {
-    /// <summary>Eine Tabelle im Sprachmodell.</summary>
-    /// <param name="Name">Der Name in der Sprache.</param>
-    /// <param name="Columns">Die Spalten.</param>
+    /// <summary>A table in the language model.</summary>
+    /// <param name="Name">The name in the language.</param>
+    /// <param name="Columns">The columns.</param>
     public sealed record TableDefinition(string Name, IReadOnlyList<ColumnDefinition> Columns)
     {
-        /// <summary>Liefert die Spalte mit diesem Namen oder <c>null</c>.</summary>
+        /// <summary>Returns the column with this name, or <c>null</c>.</summary>
         public ColumnDefinition? FindColumn(string name) => Columns.FirstOrDefault(c => c.Name == name);
     }
 
-    /// <summary>Eine Spalte mit Name und Typ.</summary>
-    /// <param name="Name">Der Name in der Sprache.</param>
-    /// <param name="Type">Der Typ der Werte.</param>
+    /// <summary>A column with name and type.</summary>
+    /// <param name="Name">The name in the language.</param>
+    /// <param name="Type">The type of the values.</param>
     public sealed record ColumnDefinition(string Name, ScalarType Type);
 
-    /// <summary>Beschreibt eine Funktion der Sprache: Parameter, Rückgabetyp, C#-Implementierung und optionale SQL-Übersetzung. Lässt sich direkt oder mit dem <see cref="FunctionBuilder"/> anlegen.</summary>
+    /// <summary>Describes a function of the language: parameters, return type, C# implementation and optional SQL translation. Can be created directly or with the <see cref="FunctionBuilder"/>.</summary>
     public sealed record FunctionDefinition
     {
-        /// <summary>Der Name in der Sprache.</summary>
+        /// <summary>The name in the language.</summary>
         public required string Name { get; init; }
-        /// <summary>Die Parameter in der Reihenfolge der Signatur.</summary>
+        /// <summary>The parameters in signature order.</summary>
         public IReadOnlyList<ParameterDefinition> Parameters { get; init; } = [];
-        /// <summary>Der feste Rückgabetyp; <c>null</c>, wenn <see cref="ReturnTypeOf"/> ihn bestimmt.</summary>
+        /// <summary>The fixed return type; <c>null</c> if <see cref="ReturnTypeOf"/> determines it.</summary>
         public DataType? ReturnType { get; init; }
-        /// <summary>Bestimmt den Rückgabetyp abhängig vom Aufruf; <c>null</c> als Ergebnis bedeutet einen ungültigen Aufruf.</summary>
+        /// <summary>Determines the return type depending on the call; a <c>null</c> result means an invalid call.</summary>
         public Func<ReturnTypeContext, DataType?>? ReturnTypeOf { get; init; }
-        /// <summary>Ob die Funktion hinter <c>|</c> steht und die Tabelle davor als Eingabe bekommt.</summary>
+        /// <summary>Whether the function follows a <c>|</c> and receives the table before it as input.</summary>
         public bool HasTableInput { get; init; }
-        /// <summary>Ob es eine Aggregation ist, etwa <c>count</c> oder <c>sum</c>. Aggregationen brauchen keine Implementierung und lassen sich nicht ersetzen.</summary>
+        /// <summary>Whether this is an aggregation, such as <c>count</c> or <c>sum</c>. Aggregations need no implementation and cannot be replaced.</summary>
         public bool IsAggregate { get; init; }
-        /// <summary>Der Text für Hover und Vervollständigung.</summary>
+        /// <summary>The text for hover and completion.</summary>
         public string? Description { get; init; }
-        /// <summary>Die C#-Implementierung.</summary>
+        /// <summary>The C# implementation.</summary>
         public Func<FunctionInvocation, ValueTask<object?>>? Implementation { get; init; }
-        /// <summary>Eigene Prüfung beim Schreiben; liefert eine Fehlermeldung oder <c>null</c>.</summary>
+        /// <summary>Custom validation while typing; returns an error message or <c>null</c>.</summary>
         public Func<ReturnTypeContext, string?>? Validate { get; init; }
-        /// <summary>Die optionale Übersetzung nach SQL. Ohne sie läuft der Teil der Abfrage mit dieser Funktion im Speicher.</summary>
+        /// <summary>The optional translation to SQL. Without it, the part of the query using this function runs in memory.</summary>
         public SqlTranslation? Sql { get; init; }
 
-        /// <summary>Liefert den Rückgabetyp für einen Aufruf, aus <see cref="ReturnTypeOf"/> oder sonst <see cref="ReturnType"/>.</summary>
+        /// <summary>Returns the return type for a call, from <see cref="ReturnTypeOf"/> or otherwise <see cref="ReturnType"/>.</summary>
         public DataType? GetReturnType(ReturnTypeContext context) => ReturnTypeOf != null ? ReturnTypeOf(context) : ReturnType;
     }
 
-    /// <summary>Ein Parameter, den Skripte als <c>@name</c> verwenden.</summary>
-    /// <param name="Name">Der Name ohne <c>@</c>.</param>
-    /// <param name="Type">Der Typ des Werts.</param>
-    /// <param name="Description">Text für Hover und Vervollständigung.</param>
+    /// <summary>A parameter that scripts use as <c>@name</c>.</summary>
+    /// <param name="Name">The name without <c>@</c>.</param>
+    /// <param name="Type">The type of the value.</param>
+    /// <param name="Description">Text for hover and completion.</param>
     public sealed record QueryParameterDefinition(string Name, ScalarType Type, string? Description = null);
 
-    /// <summary>Ein Parameter einer Funktion.</summary>
-    /// <param name="Name">Der Name, über den das Argument übergeben wird.</param>
-    /// <param name="Type">Der Typ; neben skalaren Typen auch Tabellen oder ein <see cref="OpaqueType"/>.</param>
-    /// <param name="IsRequired">Ob das Argument angegeben werden muss.</param>
-    /// <param name="Description">Text für die Signaturhilfe.</param>
+    /// <summary>A parameter of a function.</summary>
+    /// <param name="Name">The name by which the argument is passed.</param>
+    /// <param name="Type">The type; besides scalar types also tables or an <see cref="OpaqueType"/>.</param>
+    /// <param name="IsRequired">Whether the argument must be given.</param>
+    /// <param name="Description">Text for signature help.</param>
     public sealed record ParameterDefinition(string Name, DataType Type, bool IsRequired = true, string? Description = null);
 
-    /// <summary>Ein Funktionsaufruf, wie ihn Rückgabetyp und Prüfung einer <see cref="FunctionDefinition"/> sehen.</summary>
-    /// <param name="InputColumns">Die Spalten der Tabelle vor <c>|</c>; <c>null</c> ohne Tabelle als Eingabe.</param>
-    /// <param name="ArgumentTypes">Die Typen der skalaren Argumente nach Parametername.</param>
-    /// <param name="TableArguments">Die Spalten der Tabellen-Argumente nach Parametername.</param>
+    /// <summary>A function call as seen by the return type and validation of a <see cref="FunctionDefinition"/>.</summary>
+    /// <param name="InputColumns">The columns of the table before <c>|</c>; <c>null</c> without a table as input.</param>
+    /// <param name="ArgumentTypes">The types of the scalar arguments by parameter name.</param>
+    /// <param name="TableArguments">The columns of the table arguments by parameter name.</param>
     public sealed record ReturnTypeContext(
         IReadOnlyList<ColumnDefinition>? InputColumns,
         IReadOnlyDictionary<string, ScalarType> ArgumentTypes,
         IReadOnlyDictionary<string, IReadOnlyList<ColumnDefinition>>? TableArguments = null)
     {
-        /// <summary>Liefert die Spalten des Tabellen-Arguments mit diesem Namen oder <c>null</c>.</summary>
+        /// <summary>Returns the columns of the table argument with this name, or <c>null</c>.</summary>
         public IReadOnlyList<ColumnDefinition>? GetTableColumns(string name) => TableArguments?.GetValueOrDefault(name);
-        /// <summary>Der Typ der Tabelle vor <c>|</c>; <c>null</c> ohne Tabelle als Eingabe.</summary>
+        /// <summary>The type of the table before <c>|</c>; <c>null</c> without a table as input.</summary>
         public TableType? InputType => InputColumns == null ? null : DataType.Table(InputColumns);
     }
 }

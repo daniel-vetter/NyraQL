@@ -28,7 +28,7 @@ namespace MyKusto.Tests
                     .Column("purpose", DataType.String)
                     .Column("label", DataType.String))
                 .AddFunction("half", f => f
-                    .Description("Die Hälfte.")
+                    .Description("Half the value.")
                     .Parameter("value", DataType.Decimal)
                     .Returns(DataType.Decimal)
                     .Implementation(i => i.Get<decimal?>("value") / 2)
@@ -38,7 +38,7 @@ namespace MyKusto.Tests
             const string code = "transactions | where half(amount) > 20 | join (labels) on purpose | project label, h = half(amount)";
             Assert.Contains("(\"amount\" / 2)", engine.Prepare(code).Sql!.Sql);
             Assert.Equal("label | h\n\"Essen\" | 27.45", await RunAsync(engine, code));
-            Assert.Equal("Die Hälfte.", engine.Model.FindFunction("half")!.Description);
+            Assert.Equal("Half the value.", engine.Model.FindFunction("half")!.Description);
         }
 
         [Fact]
@@ -71,9 +71,9 @@ namespace MyKusto.Tests
         {
             const string code = "transactions | project p = trim(purpose)";
 
-            var described = Configure().ReplaceFunction("trim", f => f.Description("Eigene Beschreibung")).Build();
+            var described = Configure().ReplaceFunction("trim", f => f.Description("Custom description")).Build();
             Assert.Empty(described.Prepare(code).Plan!.InMemoryStages);
-            Assert.Equal("Eigene Beschreibung", described.Model.FindFunction("trim")!.Description);
+            Assert.Equal("Custom description", described.Model.FindFunction("trim")!.Description);
 
             var reimplemented = Configure().ReplaceFunction("trim", f => f.Implementation(i => i.Get<string>("text")?.Trim())).Build();
             Assert.NotEmpty(reimplemented.Prepare(code).Plan!.InMemoryStages);

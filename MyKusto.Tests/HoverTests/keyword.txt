@@ -3,4 +3,4 @@ transactions | whe$re amount > 1
 on "where"
 **where**
 
-Filtert die Zeilen nach einer Bedingung.
+Filters the rows by a condition.

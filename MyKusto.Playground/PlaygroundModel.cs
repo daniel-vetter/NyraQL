@@ -79,24 +79,24 @@ namespace MyKusto.Playground
                 .Column("purpose", DataType.String, sqlName: "zweck")
                 .Column("category", DataType.String, sqlName: "kategorie"))
             .AddFunction("renderBarChart", f => f
-                .Description("Zeigt das Ergebnis der Query als Balkendiagramm an: die erste Text- oder Datumsspalte als Beschriftung, die erste Zahlenspalte als Balkenlänge.")
+                .Description("Shows the query result as a bar chart: the first text or date column as labels, the first numeric column as bar lengths.")
                 .TableInput()
-                .Parameter("title", DataType.String, isRequired: false, description: "Überschrift über dem Diagramm.")
+                .Parameter("title", DataType.String, isRequired: false, description: "Title shown above the chart.")
                 .Returns(DataType.Opaque("Chart"))
                 .Validate(ValidateBarChart)
                 .Implementation(RenderBarChartAsync))
             .AddFunction("isSuspicious", f => f
-                .Description("Prüft asynchron (simulierter Dienstaufruf), ob ein Verwendungszweck verdächtig aussieht.")
-                .Parameter("text", DataType.String, description: "Der Verwendungszweck, der geprüft wird.")
+                .Description("Checks asynchronously (simulated service call) whether a payment purpose looks suspicious.")
+                .Parameter("text", DataType.String, description: "The payment purpose to check.")
                 .Returns(DataType.Bool)
                 .Implementation(IsSuspiciousAsync))
             .AddFunction("dedupe", f => f
-                .Description("Entfernt doppelte Zeilen.")
+                .Description("Removes duplicate rows.")
                 .TableInput()
                 .Returns(c => c.InputType)
                 .Implementation(i => i.Table with { Rows = i.Table.Rows.DistinctBy(r => string.Join("\u0001", r)) }))
-            .AddParameter("minAmount", DataType.Decimal, "Mindestbetrag, den die Anwendung vorgibt.")
-            .AddParameter("since", DataType.DateTime, "Beginn des Zeitraums, den die Anwendung vorgibt.");
+            .AddParameter("minAmount", DataType.Decimal, "Minimum amount set by the application.")
+            .AddParameter("since", DataType.DateTime, "Start of the period set by the application.");
 
         private static async ValueTask<object?> IsSuspiciousAsync(FunctionInvocation invocation)
         {

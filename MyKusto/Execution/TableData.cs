@@ -1,14 +1,14 @@
 namespace MyKusto
 {
-    /// <summary>Eine vollständig geladene Tabelle.</summary>
-    /// <param name="Columns">Die Spalten.</param>
-    /// <param name="Rows">Die Zeilen; jeder Wert steht an der Position seiner Spalte.</param>
+    /// <summary>A fully loaded table.</summary>
+    /// <param name="Columns">The columns.</param>
+    /// <param name="Rows">The rows; each value is at the position of its column.</param>
     public sealed record TableData(IReadOnlyList<ColumnDefinition> Columns, IReadOnlyList<IReadOnlyList<object?>> Rows)
     {
-        /// <summary>Liefert die Position der Spalte mit diesem Namen.</summary>
-        /// <exception cref="InvalidOperationException">Die Spalte gibt es nicht.</exception>
+        /// <summary>Returns the position of the column with this name.</summary>
+        /// <exception cref="InvalidOperationException">The column does not exist.</exception>
         public int GetOrdinal(string name) => TableStream.GetOrdinal(Columns, name);
-        /// <summary>Liefert die Daten als <see cref="TableStream"/>.</summary>
+        /// <summary>Returns the data as a <see cref="TableStream"/>.</summary>
         public TableStream ToStream() => new(Columns, Rows.ToAsyncEnumerable());
     }
 }

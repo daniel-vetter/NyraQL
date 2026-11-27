@@ -1,6 +1,6 @@
 namespace MyKusto
 {
-    /// <summary>Die Übersetzung einer Funktion nach SQL, als Vorlage oder als Code.</summary>
+    /// <summary>The translation of a function to SQL, as a template or as code.</summary>
     public sealed class SqlTranslation
     {
         private readonly string? _template;
@@ -12,17 +12,17 @@ namespace MyKusto
             _code = code;
         }
 
-        /// <summary>Eine Vorlage, in der <c>{name}</c> für das übersetzte Argument steht.</summary>
+        /// <summary>A template in which <c>{name}</c> stands for the translated argument.</summary>
         public static SqlTranslation Template(string template) => new(template, null);
 
-        /// <summary>Eine Übersetzung als Code, etwa für optionale Argumente oder typabhängiges SQL.</summary>
+        /// <summary>A translation as code, for example for optional arguments or type-dependent SQL.</summary>
         public static SqlTranslation Code(Func<SqlCall, string> code) => new(null, code);
 
-        /// <summary>Macht aus einem Text eine Vorlage, siehe <see cref="Template"/>.</summary>
+        /// <summary>Turns a string into a template; see <see cref="Template"/>.</summary>
         public static implicit operator SqlTranslation(string template) => Template(template);
 
-        /// <summary>Prüft die Übersetzung gegen die Funktion und liefert sie als ausführbare Form.</summary>
-        /// <exception cref="ArgumentException">Die Vorlage verwendet einen unbekannten oder optionalen Parameter.</exception>
+        /// <summary>Checks the translation against the function and returns it in executable form.</summary>
+        /// <exception cref="ArgumentException">The template uses an unknown or optional parameter.</exception>
         public Func<SqlCall, string> Compile(FunctionDefinition function)
         {
             if (_code != null)

@@ -47,14 +47,14 @@ namespace MyKusto.Tests
                 {
                     Name = "kpi",
                     Parameters = [
-                        new ParameterDefinition("value", DataType.AnyTable, Description: "Die Kennzahl, eine Zeile mit einer Spalte."),
-                        new ParameterDefinition("title", DataType.String, Description: "Überschrift der Kachel."),
-                        new ParameterDefinition("subtitle", DataType.String, IsRequired: false, Description: "Zeile unter dem Wert."),
-                        new ParameterDefinition("negative", DataType.String, IsRequired: false, Description: "Farbe für Werte unter 0."),
-                        new ParameterDefinition("positive", DataType.String, IsRequired: false, Description: "Farbe für Werte über 0."),
+                        new ParameterDefinition("value", DataType.AnyTable, Description: "The metric, one row with one column."),
+                        new ParameterDefinition("title", DataType.String, Description: "Title of the tile."),
+                        new ParameterDefinition("subtitle", DataType.String, IsRequired: false, Description: "Line below the value."),
+                        new ParameterDefinition("negative", DataType.String, IsRequired: false, Description: "Color for values below 0."),
+                        new ParameterDefinition("positive", DataType.String, IsRequired: false, Description: "Color for values above 0."),
                     ],
                     ReturnType = Kpi,
-                    Description = "Eine Kachel mit einer Kennzahl.",
+                    Description = "A tile with a metric.",
                     Implementation = FunctionImplementation.Sync(i => KpiTile.Create(
                         i.Get<TableData>("value")!, i.Get<string>("title")!, i.Get<string>("subtitle"), i.Get<string>("negative"), i.Get<string>("positive"))),
                     Validate = c => c.GetTableColumns("value") is { Count: not 1 } ? "'value' must have exactly one column" : null,
@@ -63,12 +63,12 @@ namespace MyKusto.Tests
                 {
                     Name = "kpis",
                     Parameters = [
-                        new ParameterDefinition("first", Kpi, Description: "Erste Kachel."),
+                        new ParameterDefinition("first", Kpi, Description: "First tile."),
                         new ParameterDefinition("second", Kpi, IsRequired: false),
                         new ParameterDefinition("third", Kpi, IsRequired: false),
                     ],
                     ReturnType = DataType.Opaque("Kpis"),
-                    Description = "Bis zu drei Kacheln nebeneinander.",
+                    Description = "Up to three tiles side by side.",
                     Implementation = FunctionImplementation.Sync(i => new KpiResult(
                         ((IEnumerable<string>)["first", "second", "third"]).Where(i.Has).Select(name => i.Get<KpiTile>(name)!).ToList())),
                 },
@@ -76,11 +76,11 @@ namespace MyKusto.Tests
                 {
                     Name = "trend",
                     Parameters = [
-                        new ParameterDefinition("data", DataType.Table([new ColumnDefinition("day", DataType.DateTime), new ColumnDefinition("total", DataType.Decimal)]), Description: "Tageswerte."),
+                        new ParameterDefinition("data", DataType.Table([new ColumnDefinition("day", DataType.DateTime), new ColumnDefinition("total", DataType.Decimal)]), Description: "Daily values."),
                         new ParameterDefinition("title", DataType.String),
                     ],
                     ReturnType = DataType.Opaque("Chart"),
-                    Description = "Ein Liniendiagramm über Tageswerte.",
+                    Description = "A line chart of daily values.",
                     Implementation = FunctionImplementation.Sync(i => $"Trend '{i.Get<string>("title")}' with {i.Get<TableData>("data")!.Rows.Count} points"),
                 },
                 new FunctionDefinition
@@ -113,10 +113,10 @@ namespace MyKusto.Tests
             ],
             parameters:
             [
-                new QueryParameterDefinition("minAmount", DataType.Decimal, "Mindestbetrag"),
-                new QueryParameterDefinition("since", DataType.DateTime, "Beginn des Zeitraums"),
-                new QueryParameterDefinition("pattern", DataType.String, "Suchtext"),
-                new QueryParameterDefinition("window", DataType.TimeSpan, "Zeitfenster"),
+                new QueryParameterDefinition("minAmount", DataType.Decimal, "Minimum amount"),
+                new QueryParameterDefinition("since", DataType.DateTime, "Start of the period"),
+                new QueryParameterDefinition("pattern", DataType.String, "Search text"),
+                new QueryParameterDefinition("window", DataType.TimeSpan, "Time window"),
             ]);
         public static readonly IReadOnlyDictionary<string, object?> ParameterValues = new Dictionary<string, object?>
         {

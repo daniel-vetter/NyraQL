@@ -1,11 +1,11 @@
 namespace MyKusto
 {
-    /// <summary>Eine Tabelle, die eine Engine bereitstellt: entweder <see cref="SqlTableSource"/> oder <see cref="InMemoryTableSource"/>.</summary>
+    /// <summary>A table provided by an engine: either <see cref="SqlTableSource"/> or <see cref="InMemoryTableSource"/>.</summary>
     public closed class TableSource
     {
-        /// <summary>Der Name der Tabelle in der Sprache.</summary>
+        /// <summary>The name of the table in the language.</summary>
         public required string Name { get; init; }
-        /// <summary>Die Spalten der Tabelle mit Name und Typ.</summary>
+        /// <summary>The columns of the table with name and type.</summary>
         public abstract IReadOnlyList<ColumnDefinition> Schema { get; }
     }
 }

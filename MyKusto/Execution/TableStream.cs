@@ -1,11 +1,11 @@
 namespace MyKusto
 {
-    /// <summary>Eine Tabelle, deren Zeilen erst beim Lesen ermittelt werden.</summary>
-    /// <param name="Columns">Die Spalten.</param>
-    /// <param name="Rows">Die Zeilen; jeder Wert steht an der Position seiner Spalte.</param>
+    /// <summary>A table whose rows are only produced when read.</summary>
+    /// <param name="Columns">The columns.</param>
+    /// <param name="Rows">The rows; each value is at the position of its column.</param>
     public sealed record TableStream(IReadOnlyList<ColumnDefinition> Columns, IAsyncEnumerable<IReadOnlyList<object?>> Rows)
     {
-        /// <summary>Liest alle Zeilen und liefert sie als <see cref="TableData"/>.</summary>
+        /// <summary>Reads all rows and returns them as <see cref="TableData"/>.</summary>
         public async ValueTask<TableData> ToTableDataAsync(CancellationToken cancellationToken = default)
         {
             var rows = new List<IReadOnlyList<object?>>();
@@ -14,12 +14,12 @@ namespace MyKusto
             return new TableData(Columns, rows);
         }
 
-        /// <summary>Lädt ein Ergebnis vollständig: ein <see cref="TableStream"/> wird zu <see cref="TableData"/>, andere Werte bleiben unverändert.</summary>
+        /// <summary>Fully loads a result: a <see cref="TableStream"/> becomes <see cref="TableData"/>; other values are returned unchanged.</summary>
         public static async ValueTask<object?> MaterializeAsync(object? result, CancellationToken cancellationToken = default) =>
             result is TableStream stream ? await stream.ToTableDataAsync(cancellationToken) : result;
 
-        /// <summary>Liefert die Position der Spalte mit diesem Namen.</summary>
-        /// <exception cref="InvalidOperationException">Die Spalte gibt es nicht.</exception>
+        /// <summary>Returns the position of the column with this name.</summary>
+        /// <exception cref="InvalidOperationException">The column does not exist.</exception>
         public static int GetOrdinal(IReadOnlyList<ColumnDefinition> columns, string name)
         {
             for (var i = 0; i < columns.Count; i++)

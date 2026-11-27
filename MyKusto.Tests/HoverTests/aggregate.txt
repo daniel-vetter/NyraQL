@@ -5,6 +5,6 @@ on "sum"
 sum(value: decimal) → any
 ```
 
-Summiert die Werte der Gruppe. Leere Werte werden übersprungen.
+Sums the values of the group. Null values are skipped.
 
-`value`: Die Zahl, die summiert wird.
+`value`: The number to sum.

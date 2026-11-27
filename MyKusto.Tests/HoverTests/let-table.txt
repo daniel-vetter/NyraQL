@@ -1,6 +1,6 @@
 let t = categories | project purpose; $t | take 1
 ---
 on "t"
-**t** (let, Tabelle)
+**t** (let, table)
 
 - `purpose`: string

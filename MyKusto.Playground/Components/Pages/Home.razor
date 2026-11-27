@@ -12,13 +12,13 @@
         <header>Code</header>
         <div class="editor" @ref="_editorElement"></div>
         <header class="problems-header">
-            Fehler
+            Errors
             <span class="status @(Problems.Count == 0 ? "ok" : "fail")">@Problems.Count</span>
         </header>
         <ul class="problems">
             @if (Problems.Count == 0)
             {
-                <li class="no-problems">Keine Fehler</li>
+                <li class="no-problems">No errors</li>
             }
             @foreach (var problem in Problems)
             {
@@ -28,14 +28,14 @@
     </section>
     <section class="pane">
         <header>
-            Baum
-            <span class="status @(RoundtripOk ? "ok" : "fail")">@(RoundtripOk ? "Roundtrip OK" : "Roundtrip FEHLER")</span>
+            Tree
+            <span class="status @(RoundtripOk ? "ok" : "fail")">@(RoundtripOk ? "Roundtrip OK" : "Roundtrip FAILED")</span>
         </header>
         <pre>@foreach (var segment in Tree){<span class="@CssClass(segment.Kind)">@segment.Text</span>}</pre>
     </section>
     <section class="pane execution">
         <header>
-            Ausführung
+            Execution
             <span class="badge sql">SQL</span>
             <span class="badge memory">In-Memory</span>
             <span class="dialects">
@@ -59,10 +59,10 @@
                     </li>
                 }
             </ol>
-            <h3>SQL <span class="hint">läuft in @Dialect.Name</span></h3>
-            <div class="parameters">Parameter der Anwendung: @foreach (var (name, value) in PlaygroundModel.ParameterValues){<code>@("@" + name) = @ResultWriter.FormatValue(value)</code>}</div>
+            <h3>SQL <span class="hint">runs on @Dialect.Name</span></h3>
+            <div class="parameters">Application parameters: @foreach (var (name, value) in PlaygroundModel.ParameterValues){<code>@("@" + name) = @ResultWriter.FormatValue(value)</code>}</div>
             <pre class="sql">@Sql</pre>
-            <h3>Ergebnis <span class="hint">Beispieldaten, SQL-Teil hier in-memory nachgestellt</span></h3>
+            <h3>Result <span class="hint">sample data, SQL part simulated in memory here</span></h3>
             @switch (Result)
             {
                 case TableData table:
@@ -76,7 +76,7 @@
                                 }
                             </tbody>
                         </table>
-                        <div class="row-count">@table.Rows.Count Zeilen</div>
+                        <div class="row-count">@table.Rows.Count rows</div>
                     </div>
                     break;
                 case ChartResult chart:
@@ -100,7 +100,7 @@
         }
         else
         {
-            <pre class="sql-message">@(Query?.Diagnostics.Count > 0 ? "Die Query enthält Fehler." : Query?.Error)</pre>
+            <pre class="sql-message">@(Query?.Diagnostics.Count > 0 ? "The query contains errors." : Query?.Error)</pre>
         }
     </section>
 </div>
@@ -251,7 +251,7 @@
         }
         catch (Exception e)
         {
-            ResultError = "Fehler bei der Ausführung: " + e.Message;
+            ResultError = "Execution error: " + e.Message;
         }
     }
 
@@ -259,7 +259,7 @@
     {
         { Columns: { } columns } => string.Join(", ", columns.Select(c => $"{c.Name}: {c.Type.ToString().ToLowerInvariant()}")),
         FunctionStage { OutputType: { } type } => Types.GetDisplayName(type),
-        _ => "unbekannt",
+        _ => "unknown",
     };
 
     private static string CssClass(TreeSegmentKind kind) => kind switch

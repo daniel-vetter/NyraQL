@@ -11,7 +11,7 @@ var engine = QueryEngine.Create(SqlDialect.Detect(connection))
         .Column("purpose", DataType.String, sqlName: "zweck")
         .Column("bookedAt", DataType.DateTime, sqlName: "gebucht_am"))
     .AddFunction("net", f => f
-        .Description("Betrag ohne 19 % Umsatzsteuer.")
+        .Description("Amount excluding 19% VAT.")
         .Parameter("value", DataType.Decimal)
         .Returns(DataType.Decimal)
         .Implementation(i => i.Get<decimal?>("value") / 1.19m)
@@ -30,14 +30,14 @@ var code = """
 
 AnsiConsole.MarkupLine(ScriptHighlighter.ToMarkup(engine.LanguageService, code));
 AnsiConsole.WriteLine();
-AnsiConsole.MarkupLine($"[grey]{Markup.Escape(engine.Prepare(code).Sql?.Sql ?? "(kein SQL)")}[/]");
+AnsiConsole.MarkupLine($"[grey]{Markup.Escape(engine.Prepare(code).Sql?.Sql ?? "(no SQL)")}[/]");
 AnsiConsole.WriteLine();
 
 var result = await engine.RunAsync(code, connection, context: new Dictionary<string, object?> { ["tenant"] = 1L });
 if (!result.IsSuccess)
 {
     foreach (var diagnostic in result.Diagnostics)
-        AnsiConsole.MarkupLine($"[red]Zeichen {diagnostic.Start}:[/] {Markup.Escape(diagnostic.Message)}");
+        AnsiConsole.MarkupLine($"[red]Position {diagnostic.Start}:[/] {Markup.Escape(diagnostic.Message)}");
     if (result.Diagnostics.Count == 0)
         AnsiConsole.MarkupLine($"[red]{Markup.Escape(result.Error ?? "")}[/]");
 }

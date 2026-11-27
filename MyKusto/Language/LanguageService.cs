@@ -2,24 +2,24 @@ using System.Text;
 
 namespace MyKusto
 {
-    /// <summary>Editor-Unterstützung für Skripte: Fehlermarkierungen, Hervorhebung, Hover, Vervollständigung und Signaturhilfe. Braucht keine Datenbank; verfügbar als <see cref="QueryEngine.LanguageService"/>.</summary>
+    /// <summary>Editor support for scripts: error markers, highlighting, hover, completion and signature help. Needs no database; available as <see cref="QueryEngine.LanguageService"/>.</summary>
     public sealed class LanguageService
     {
         private static readonly Dictionary<string, string> QueryOperatorDocs = new()
         {
-            ["where"] = "Filtert die Zeilen nach einer Bedingung.",
-            ["project"] = "Wählt oder berechnet Spalten. Alle anderen Spalten entfallen.",
-            ["extend"] = "Fügt berechnete Spalten hinzu oder überschreibt bestehende.",
-            ["summarize"] = "Fasst Zeilen zusammen, z. B. `summarize n = count(), sum(value: amount) by purpose`.",
-            ["sort"] = "Sortiert die Zeilen, z. B. `sort by amount desc, purpose`. Ohne Angabe aufsteigend.",
-            ["take"] = "Liefert höchstens die angegebene Anzahl Zeilen, z. B. `take 10`.",
-            ["top"] = "Liefert die ersten Zeilen nach einer Sortierung, z. B. `top 5 by amount`. Ohne Angabe absteigend.",
-            ["distinct"] = "Liefert die verschiedenen Kombinationen der Spalten, z. B. `distinct purpose`.",
-            ["count"] = "Liefert die Anzahl der Zeilen als Spalte `count`.",
-            ["join"] = "Verknüpft mit einer zweiten Tabelle, z. B. `join categories on purpose` oder `join left categories on purpose == label`.",
-            ["project-away"] = "Entfernt Spalten, z. B. `project-away bookedAt`.",
-            ["project-rename"] = "Benennt Spalten um, z. B. `project-rename betrag = amount`. Die Reihenfolge bleibt.",
-            ["union"] = "Hängt die Zeilen einer zweiten Tabelle an, z. B. `union (archive | where amount > 0)`. Fehlende Spalten werden leer.",
+            ["where"] = "Filters the rows by a condition.",
+            ["project"] = "Selects or computes columns. All other columns are dropped.",
+            ["extend"] = "Adds computed columns or overwrites existing ones.",
+            ["summarize"] = "Aggregates rows, e.g. `summarize n = count(), sum(value: amount) by purpose`.",
+            ["sort"] = "Sorts the rows, e.g. `sort by amount desc, purpose`. Ascending by default.",
+            ["take"] = "Returns at most the given number of rows, e.g. `take 10`.",
+            ["top"] = "Returns the first rows after sorting, e.g. `top 5 by amount`. Descending by default.",
+            ["distinct"] = "Returns the distinct combinations of the columns, e.g. `distinct purpose`.",
+            ["count"] = "Returns the number of rows as column `count`.",
+            ["join"] = "Joins with a second table, e.g. `join categories on purpose` or `join left categories on purpose == label`.",
+            ["project-away"] = "Removes columns, e.g. `project-away bookedAt`.",
+            ["project-rename"] = "Renames columns, e.g. `project-rename total = amount`. The order is kept.",
+            ["union"] = "Appends the rows of a second table, e.g. `union (archive | where amount > 0)`. Missing columns become null.",
         };
         private static readonly Dictionary<string, string> QueryOperatorInserts = new()
         {
@@ -28,30 +28,30 @@ namespace MyKusto
         };
         private static readonly Dictionary<string, string> KeywordDocs = new()
         {
-            ["by"] = "Leitet die Gruppierung bzw. die Sortierschlüssel ein.",
-            ["asc"] = "Aufsteigend sortieren, leere Werte zuletzt.",
-            ["desc"] = "Absteigend sortieren, leere Werte zuerst.",
-            ["datetime"] = "Ein Zeitpunkt, z. B. `datetime(2026-01-31)` oder `datetime(2026-01-31 12:00)`.",
-            ["on"] = "Die Spalten, über die verknüpft wird: `spalte` oder `links == rechts`.",
-            ["inner"] = "Nur Zeilen mit Treffer auf beiden Seiten (Standard).",
-            ["left"] = "Alle Zeilen der linken Seite, ohne Treffer mit leeren Werten.",
-            ["let"] = "Gibt einem Wert oder einer Abfrage einen Namen, z. B. `let minimum = 100;` oder `let big = transactions | where amount > 100;`.",
+            ["by"] = "Introduces the grouping or the sort keys.",
+            ["asc"] = "Sort ascending, nulls last.",
+            ["desc"] = "Sort descending, nulls first.",
+            ["datetime"] = "A point in time, e.g. `datetime(2026-01-31)` or `datetime(2026-01-31 12:00)`.",
+            ["on"] = "The columns to join on: `column` or `left == right`.",
+            ["inner"] = "Only rows with a match on both sides (default).",
+            ["left"] = "All rows of the left side; rows without a match get nulls.",
+            ["let"] = "Gives a name to a value or a query, e.g. `let minimum = 100;` or `let big = transactions | where amount > 100;`.",
         };
         private static readonly Dictionary<string, string> OperatorDocs = new()
         {
-            ["and"] = "Beide Bedingungen müssen zutreffen.",
-            ["or"] = "Mindestens eine Bedingung muss zutreffen.",
-            ["not"] = "Kehrt eine Bedingung um.",
-            ["contains"] = "Der Text enthält den Wert, ohne Beachtung der Groß-/Kleinschreibung.",
-            ["startswith"] = "Der Text beginnt mit dem Wert, ohne Beachtung der Groß-/Kleinschreibung.",
-            ["endswith"] = "Der Text endet mit dem Wert, ohne Beachtung der Groß-/Kleinschreibung.",
-            ["!contains"] = "Der Text enthält den Wert nicht, ohne Beachtung der Groß-/Kleinschreibung.",
-            ["!startswith"] = "Der Text beginnt nicht mit dem Wert, ohne Beachtung der Groß-/Kleinschreibung.",
-            ["!endswith"] = "Der Text endet nicht mit dem Wert, ohne Beachtung der Groß-/Kleinschreibung.",
-            ["=~"] = "Gleich, ohne Beachtung der Groß-/Kleinschreibung.",
-            ["!~"] = "Ungleich, ohne Beachtung der Groß-/Kleinschreibung.",
-            ["in"] = "Der Wert ist einer der aufgelisteten Werte, z. B. `purpose in (\"Miete\", \"Strom\")`.",
-            ["!in"] = "Der Wert ist keiner der aufgelisteten Werte.",
+            ["and"] = "Both conditions must be true.",
+            ["or"] = "At least one condition must be true.",
+            ["not"] = "Negates a condition.",
+            ["contains"] = "The string contains the value, ignoring case.",
+            ["startswith"] = "The string starts with the value, ignoring case.",
+            ["endswith"] = "The string ends with the value, ignoring case.",
+            ["!contains"] = "The string does not contain the value, ignoring case.",
+            ["!startswith"] = "The string does not start with the value, ignoring case.",
+            ["!endswith"] = "The string does not end with the value, ignoring case.",
+            ["=~"] = "Equal, ignoring case.",
+            ["!~"] = "Not equal, ignoring case.",
+            ["in"] = "The value is one of the listed values, e.g. `purpose in (\"Rent\", \"Power\")`.",
+            ["!in"] = "The value is none of the listed values.",
         };
         private static readonly string[] WordOperators = ["and", "or", "contains", "startswith", "endswith", "in", "!contains", "!startswith", "!endswith", "!in"];
 
@@ -64,7 +64,7 @@ namespace MyKusto
             _analyzers = analyzers?.ToList() ?? [];
         }
 
-        /// <summary>Liefert die Fehler im Skript mit Position und Meldung, einschließlich der eigenen Analyzer.</summary>
+        /// <summary>Returns the errors in the script with position and message, including those of custom analyzers.</summary>
         public IReadOnlyList<LanguageDiagnostic> GetDiagnostics(string code)
         {
             var context = Analyze(code);
@@ -78,7 +78,7 @@ namespace MyKusto
                 .ToList();
         }
 
-        /// <summary>Liefert die Tokens zur Hervorhebung, nach Position sortiert, einschließlich Kommentaren.</summary>
+        /// <summary>Returns the tokens for highlighting, sorted by position, including comments.</summary>
         public IReadOnlyList<SemanticToken> GetSemanticTokens(string code)
         {
             var context = Analyze(code);
@@ -94,10 +94,10 @@ namespace MyKusto
             return result.OrderBy(t => t.Start).ToList();
         }
 
-        /// <summary>Liefert den Hover-Text für die Stelle im Skript.</summary>
-        /// <param name="code">Der Quelltext.</param>
-        /// <param name="offset">Die Position im Quelltext.</param>
-        /// <returns>Den Hover-Text als Markdown oder <c>null</c>, wenn es an der Stelle nichts zu beschreiben gibt.</returns>
+        /// <summary>Returns the hover text for the position in the script.</summary>
+        /// <param name="code">The source code.</param>
+        /// <param name="offset">The position in the source code.</param>
+        /// <returns>The hover text as Markdown, or <c>null</c> if there is nothing to describe at the position.</returns>
         public HoverInfo? GetHover(string code, int offset)
         {
             var context = Analyze(code);
@@ -113,9 +113,9 @@ namespace MyKusto
             return new HoverInfo(span.Start, span.Length, markdown);
         }
 
-        /// <summary>Liefert die Vorschläge für die Vervollständigung an der Stelle im Skript; in Kommentaren und Texten keine.</summary>
-        /// <param name="code">Der Quelltext.</param>
-        /// <param name="offset">Die Position des Cursors im Quelltext.</param>
+        /// <summary>Returns the completion suggestions for the position in the script; none inside comments and strings.</summary>
+        /// <param name="code">The source code.</param>
+        /// <param name="offset">The cursor position in the source code.</param>
         public IReadOnlyList<CompletionItem> GetCompletions(string code, int offset)
         {
             offset = Math.Clamp(offset, 0, code.Length);
@@ -135,7 +135,7 @@ namespace MyKusto
                 .ToList();
         }
 
-        /// <summary>Formatiert die Signatur einer Funktion, etwa <c>strlen(text: string) → long</c>.</summary>
+        /// <summary>Formats the signature of a function, such as <c>strlen(text: string) → long</c>.</summary>
         public static string FormatSignature(FunctionDefinition function)
         {
             var parameters = string.Join(", ", function.Parameters.Select(FormatParameter));
@@ -224,12 +224,12 @@ namespace MyKusto
                     if (table == null)
                         return null;
                     var columns = string.Join("\n", table.Columns.Select(c => $"- `{c.Name}`: {FormatType(c.Type)}"));
-                    return $"**{table.Name}** (Tabelle)\n\n{columns}";
+                    return $"**{table.Name}** (table)\n\n{columns}";
                 }
                 case NameReferenceNode name:
                 {
                     var column = Scopes.GetColumnsInScope(context, name)?.FirstOrDefault(c => c.Name == token.Text);
-                    return column == null ? null : $"**{column.Name}**: {FormatType(column.Type)} (Spalte)";
+                    return column == null ? null : $"**{column.Name}**: {FormatType(column.Type)} (column)";
                 }
                 case FunctionCallExpressionNode call when call.Name == token:
                 {
@@ -243,12 +243,12 @@ namespace MyKusto
                     if (parameter == null)
                         return null;
                     var optional = parameter.IsRequired ? "" : ", optional";
-                    return $"**{parameter.Name}**: {FormatParameterType(parameter)} (Parameter{optional})" + (parameter.Description == null ? "" : $"\n\n{parameter.Description}");
+                    return $"**{parameter.Name}**: {FormatParameterType(parameter)} (parameter{optional})" + (parameter.Description == null ? "" : $"\n\n{parameter.Description}");
                 }
                 case ParameterReferenceNode parameter when _model.FindParameter(parameter.Name) is { } definition:
-                    return $"**@{definition.Name}**: {FormatType(definition.Type)} (Parameter der Anwendung)" + (definition.Description == null ? "" : $"\n\n{definition.Description}");
+                    return $"**@{definition.Name}**: {FormatType(definition.Type)} (application parameter)" + (definition.Description == null ? "" : $"\n\n{definition.Description}");
                 case NamedProjectionNode projection when projection.Name == token:
-                    return $"**{token.Text}**: {FormatType(Types.GetType(context, projection.Expression))} (berechnete Spalte)";
+                    return $"**{token.Text}**: {FormatType(Types.GetType(context, projection.Expression))} (computed column)";
                 case WhereOperatorNode or ProjectOperatorNode or ExtendOperatorNode or SortOperatorNode or TakeOperatorNode or SummarizeOperatorNode or SortKeyNode or DateTimeLiteralExpressionNode or TopOperatorNode or DistinctOperatorNode or CountOperatorNode or JoinOperatorNode or ProjectAwayOperatorNode or ProjectRenameOperatorNode or UnionOperatorNode or LetStatementNode
                     when QueryOperatorDocs.TryGetValue(token.Text, out var queryDoc) || KeywordDocs.TryGetValue(token.Text, out queryDoc):
                     return $"**{token.Text}**\n\n{queryDoc}";
@@ -375,7 +375,7 @@ namespace MyKusto
         }
 
         private static CompletionItem Keyword(string keyword) =>
-            Item(keyword, CompletionKind.Keyword, "Schlüsselwort", KeywordDocs.GetValueOrDefault(keyword), keyword + " ");
+            Item(keyword, CompletionKind.Keyword, "keyword", KeywordDocs.GetValueOrDefault(keyword), keyword + " ");
 
         private static IEnumerable<CompletionItem> JoinColumns(AnalysisContext context, TokenNode previous, bool left)
         {
@@ -384,7 +384,7 @@ namespace MyKusto
             if (join == null || context.Index.GetParent(join) is not PipeExpressionNode pipe)
                 return [];
             var columns = left ? Scopes.GetOutputColumns(context, pipe.Source) : Scopes.GetOutputColumns(context, join.Right);
-            return (columns ?? []).Select(c => Item(c.Name, CompletionKind.Column, FormatType(c.Type), left ? "Spalte der linken Seite" : "Spalte der verknüpften Tabelle"));
+            return (columns ?? []).Select(c => Item(c.Name, CompletionKind.Column, FormatType(c.Type), left ? "column of the left side" : "column of the joined table"));
         }
 
         private static bool IsCompleteOperand(TokenNode token, SyntaxNode? parent) => parent switch
@@ -401,9 +401,9 @@ namespace MyKusto
         {
             var lets = position == null ? [] : Scopes.GetVisibleLets(context, position).Where(l => Scopes.IsTabular(context, l.Expression)).ToList();
             foreach (var let in lets.DistinctBy(l => l.Name.Text))
-                yield return Item(let.Name.Text, CompletionKind.Table, "let, Tabelle", DescribeLet(context, let));
+                yield return Item(let.Name.Text, CompletionKind.Table, "let, table", DescribeLet(context, let));
             foreach (var table in _model.Tables)
-                yield return Item(table.Name, CompletionKind.Table, $"Tabelle, {table.Columns.Count} Spalten", DescribeColumns(table.Columns));
+                yield return Item(table.Name, CompletionKind.Table, $"table, {table.Columns.Count} columns", DescribeColumns(table.Columns));
             foreach (var function in _model.Functions.Where(f => !f.HasTableInput && !f.IsAggregate).OrderBy(f => f.Name))
             {
                 if (StaticReturnType(function) is TableType || includeResults && StaticReturnType(function) is OpaqueType)
@@ -427,7 +427,7 @@ namespace MyKusto
 
         private static string DescribeLet(AnalysisContext context, LetStatementNode let) =>
             Scopes.IsTabular(context, let.Expression)
-                ? $"**{let.Name.Text}** (let, Tabelle)\n\n{DescribeColumns(Scopes.GetOutputColumns(context, let.Expression) ?? [])}"
+                ? $"**{let.Name.Text}** (let, table)\n\n{DescribeColumns(Scopes.GetOutputColumns(context, let.Expression) ?? [])}"
                 : $"**{let.Name.Text}**: {FormatDataType(Types.GetDataType(context, let.Expression))} (let)";
 
         private static string FormatDataType(DataType type) => type is ScalarType scalar ? FormatType(scalar) : Types.GetDisplayName(type);
@@ -486,10 +486,10 @@ namespace MyKusto
                 $"{function.Name}({string.Join(", ", required)})$0", true, 0, 0);
         }
 
-        /// <summary>Liefert die Signaturhilfe für den Funktionsaufruf, in dessen Klammern die Stelle liegt.</summary>
-        /// <param name="code">Der Quelltext.</param>
-        /// <param name="offset">Die Position des Cursors im Quelltext.</param>
-        /// <returns>Die Signatur mit dem aktiven Parameter oder <c>null</c> außerhalb eines Aufrufs einer bekannten Funktion.</returns>
+        /// <summary>Returns the signature help for the function call whose parentheses contain the position.</summary>
+        /// <param name="code">The source code.</param>
+        /// <param name="offset">The cursor position in the source code.</param>
+        /// <returns>The signature with the active parameter, or <c>null</c> outside a call to a known function.</returns>
         public SignatureHelpInfo? GetSignatureHelp(string code, int offset)
         {
             var context = Analyze(code);

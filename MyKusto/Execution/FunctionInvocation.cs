@@ -1,24 +1,24 @@
 namespace MyKusto
 {
-    /// <summary>Ein Aufruf einer Funktion, wie ihn die C#-Implementierung bekommt.</summary>
-    /// <param name="Input">Die Tabelle vor <c>|</c> bei Funktionen mit <see cref="FunctionBuilder.TableInput"/>, sonst <c>null</c>.</param>
-    /// <param name="Arguments">Die Argumente nach Parametername; nicht angegebene optionale Argumente fehlen.</param>
-    /// <param name="CancellationToken">Bricht die Ausführung ab.</param>
+    /// <summary>A function call as the C# implementation receives it.</summary>
+    /// <param name="Input">The table before <c>|</c> for functions with <see cref="FunctionBuilder.TableInput"/>; otherwise <c>null</c>.</param>
+    /// <param name="Arguments">The arguments by parameter name; optional arguments that were not given are absent.</param>
+    /// <param name="CancellationToken">Cancels the execution.</param>
     public sealed record FunctionInvocation(TableStream? Input, IReadOnlyDictionary<string, object?> Arguments, CancellationToken CancellationToken)
     {
-        /// <summary>Die Tabelle vor <c>|</c>.</summary>
-        /// <exception cref="InvalidOperationException">Die Funktion hat keine Tabelle als Eingabe.</exception>
+        /// <summary>The table before <c>|</c>.</summary>
+        /// <exception cref="InvalidOperationException">The function has no table input.</exception>
         public TableStream Table => Input ?? throw new InvalidOperationException("The function has no table input");
-        /// <summary>Liefert das Argument als <typeparamref name="T"/> oder <c>default</c>, wenn es fehlt, <c>null</c> ist oder einen anderen Typ hat.</summary>
+        /// <summary>Returns the argument as <typeparamref name="T"/>, or <c>default</c> if it is missing, <c>null</c> or of a different type.</summary>
         public T? Get<T>(string name) => Arguments.TryGetValue(name, out var value) && value is T typed ? typed : default;
-        /// <summary>Ob das Argument angegeben und nicht <c>null</c> ist.</summary>
+        /// <summary>Whether the argument is given and not <c>null</c>.</summary>
         public bool Has(string name) => Arguments.TryGetValue(name, out var value) && value != null;
     }
 
-    /// <summary>Hilfen für Implementierungen von <see cref="FunctionDefinition.Implementation"/>.</summary>
+    /// <summary>Helpers for implementations of <see cref="FunctionDefinition.Implementation"/>.</summary>
     public static class FunctionImplementation
     {
-        /// <summary>Macht aus einer synchronen Implementierung die asynchrone Form.</summary>
+        /// <summary>Turns a synchronous implementation into the asynchronous form.</summary>
         public static Func<FunctionInvocation, ValueTask<object?>> Sync(Func<FunctionInvocation, object?> implementation) =>
             invocation => ValueTask.FromResult(implementation(invocation));
     }

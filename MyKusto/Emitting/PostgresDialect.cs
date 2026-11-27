@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace MyKusto
 {
-    /// <summary>Der SQL-Dialekt für PostgreSQL; verfügbar als <see cref="SqlDialect.Postgres"/>.</summary>
+    /// <summary>The SQL dialect for PostgreSQL; available as <see cref="SqlDialect.Postgres"/>.</summary>
     public sealed class PostgresDialect : SqlDialect
     {
         private const string UtcNow = "(now() AT TIME ZONE 'UTC')";

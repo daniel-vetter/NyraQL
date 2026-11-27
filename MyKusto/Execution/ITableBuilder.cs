@@ -1,15 +1,15 @@
 namespace MyKusto
 {
-    /// <summary>Erster Schritt beim Anlegen einer Tabelle in <see cref="QueryEngineBuilder.AddTable(string, Func{ITableBuilder, ITable})"/>: wählt die Art der Quelle.</summary>
+    /// <summary>First step when defining a table in <see cref="QueryEngineBuilder.AddTable(string, Func{ITableBuilder, ITable})"/>: chooses the kind of source.</summary>
     public interface ITableBuilder
     {
-        /// <summary>Wählt eine SQL-Abfrage als Quelle. Platzhalter wie <c>{tenant}</c> werden beim Ausführen aus dem Kontext gebunden.</summary>
-        /// <param name="sql">Die Abfrage, deren Ergebnis die Tabelle bildet.</param>
+        /// <summary>Chooses an SQL query as the source. Placeholders such as <c>{tenant}</c> are bound from the context at execution time.</summary>
+        /// <param name="sql">The query whose result forms the table.</param>
         ISqlTableColumns Sql(string sql);
-        /// <summary>Wählt eine Quelle, die die Daten bei jeder Ausführung im Speicher lädt.</summary>
-        /// <param name="load">Lädt die Daten; <see cref="TableSourceContext.Values"/> enthält den Kontext.</param>
+        /// <summary>Chooses a source that loads the data into memory on every execution.</summary>
+        /// <param name="load">Loads the data; <see cref="TableSourceContext.Values"/> contains the context.</param>
         IMemoryTableColumns Load(Func<TableSourceContext, TableStream> load);
-        /// <summary>Wählt feste Daten als Quelle. Die Spalten kommen aus den Daten.</summary>
+        /// <summary>Chooses fixed data as the source. The columns are taken from the data.</summary>
         ITable Data(TableData data);
     }
 }

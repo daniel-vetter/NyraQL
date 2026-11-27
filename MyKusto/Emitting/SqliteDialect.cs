@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace MyKusto
 {
-    /// <summary>Der SQL-Dialekt für SQLite; mit Standardeinstellungen verfügbar als <see cref="SqlDialect.Sqlite"/>.</summary>
+    /// <summary>The SQL dialect for SQLite; with default settings available as <see cref="SqlDialect.Sqlite"/>.</summary>
     public sealed class SqliteDialect : SqlDialect
     {
         private const string RaiseError = "abs(-9223372036854775807 - 1)";
@@ -10,10 +10,10 @@ namespace MyKusto
         private readonly bool _asciiCaseFolding;
         private readonly Dictionary<FunctionDefinition, Func<SqlCall, string>> _translations;
 
-        /// <summary>Erzeugt den SQLite-Dialekt.</summary>
+        /// <summary>Creates the SQLite dialect.</summary>
         /// <param name="asciiCaseFolding">
-        /// Ob <c>tolower</c>, <c>toupper</c> und die Textvergleiche ohne Beachtung der Groß-/Kleinschreibung in SQLite laufen dürfen.
-        /// SQLite faltet dabei nur ASCII-Zeichen; ohne diese Einstellung laufen sie im Speicher.
+        /// Whether <c>tolower</c>, <c>toupper</c> and the case-insensitive string comparisons may run in SQLite.
+        /// SQLite only folds ASCII characters; without this setting they run in memory.
         /// </param>
         public SqliteDialect(bool asciiCaseFolding = false)
         {

@@ -1,18 +1,18 @@
 namespace MyKusto
 {
-    /// <summary>Eine Tabelle, deren Daten die Anwendung bei jeder Ausführung im Speicher bereitstellt.</summary>
+    /// <summary>A table whose data the application provides in memory on every execution.</summary>
     public sealed class InMemoryTableSource : TableSource
     {
-        /// <summary>Die Spalten der Tabelle.</summary>
+        /// <summary>The columns of the table.</summary>
         public required IReadOnlyList<ColumnDefinition> Columns { get; init; }
-        /// <summary>Lädt die Daten; <see cref="TableSourceContext.Values"/> enthält den Kontext der Ausführung.</summary>
+        /// <summary>Loads the data; <see cref="TableSourceContext.Values"/> contains the execution context.</summary>
         public required Func<TableSourceContext, TableStream> Load { get; init; }
         /// <inheritdoc/>
         public override IReadOnlyList<ColumnDefinition> Schema => Columns;
 
-        /// <summary>Erzeugt eine Tabelle mit festen Daten. Die Spalten kommen aus den Daten.</summary>
-        /// <param name="name">Der Name der Tabelle in der Sprache.</param>
-        /// <param name="data">Die Daten, die bei jeder Ausführung geliefert werden.</param>
+        /// <summary>Creates a table with fixed data. The columns are taken from the data.</summary>
+        /// <param name="name">The name of the table in the language.</param>
+        /// <param name="data">The data returned on every execution.</param>
         public static InMemoryTableSource From(string name, TableData data) => new()
         {
             Name = name,

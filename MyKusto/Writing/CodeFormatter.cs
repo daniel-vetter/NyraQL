@@ -2,13 +2,13 @@ using System.Text;
 
 namespace MyKusto
 {
-    /// <summary>Formatiert Skripte einheitlich.</summary>
+    /// <summary>Formats scripts consistently.</summary>
     public static class CodeFormatter
     {
         private const string Indent = "  ";
 
-        /// <summary>Formatiert ein Skript: jeder Pipe-Schritt auf einer eigenen Zeile, einheitliche Abstände, Kommentare bleiben erhalten.</summary>
-        /// <returns>Das formatierte Skript oder <c>null</c>, wenn es Syntaxfehler enthält.</returns>
+        /// <summary>Formats a script: each pipe step on its own line, consistent spacing, comments preserved.</summary>
+        /// <returns>The formatted script, or <c>null</c> if it contains syntax errors.</returns>
         public static string? Format(string code)
         {
             var document = Parser.Parse(code);

@@ -14,7 +14,7 @@
     <PackageId>MyKusto</PackageId>
     <Version>0.1.0-preview.1</Version>
     <Authors>Daniel Vetter</Authors>
-    <Description>Eine KQL-ähnliche Abfragesprache für .NET: Nutzer schreiben Skripte mit Pipes, die Engine übersetzt so viel wie möglich nach SQL (Postgres, SQLite) und führt den Rest im Speicher aus, mit identischer Bedeutung. Mit Editor-Unterstützung für Fehlermarkierung, Vervollständigung und Hover.</Description>
+    <Description>A KQL-like query language for .NET: users write scripts with pipes, and the engine translates as much as possible to SQL (Postgres, SQLite) and runs the rest in memory, with identical semantics. Includes editor support for error markers, completion and hover.</Description>
     <PackageTags>kql;query-language;sql;postgres;sqlite;dsl</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>

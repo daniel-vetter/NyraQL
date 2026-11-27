@@ -5,8 +5,8 @@ using System.Runtime.CompilerServices;
 namespace MyKusto
 {
     /// <summary>
-    /// Führt Skripte in der Abfragesprache aus: Teile, die nur SQL-Tabellen betreffen, laufen in der Datenbank, der Rest im Speicher.
-    /// Wird mit <see cref="Create"/> gebaut, ist danach unveränderlich und lässt sich gefahrlos zwischen Threads teilen.
+    /// Runs scripts in the query language: parts that only involve SQL tables run in the database, the rest in memory.
+    /// Built with <see cref="Create"/>; immutable afterwards and safe to share between threads.
     /// </summary>
     public sealed class QueryEngine
     {
@@ -47,9 +47,9 @@ namespace MyKusto
             LanguageService = new LanguageService(model, _analyzers);
         }
 
-        /// <summary>Startet die Konfiguration einer Engine für den angegebenen SQL-Dialekt.</summary>
-        /// <param name="dialect">Der Dialekt der Datenbank, etwa <see cref="SqlDialect.Postgres"/> oder <see cref="SqlDialect.Sqlite"/>.</param>
-        /// <returns>Ein <see cref="QueryEngineBuilder"/>, der mit <see cref="QueryEngineBuilder.Build"/> die Engine erzeugt.</returns>
+        /// <summary>Starts configuring an engine for the given SQL dialect.</summary>
+        /// <param name="dialect">The database dialect, such as <see cref="SqlDialect.Postgres"/> or <see cref="SqlDialect.Sqlite"/>.</param>
+        /// <returns>A <see cref="QueryEngineBuilder"/> that creates the engine with <see cref="QueryEngineBuilder.Build"/>.</returns>
         /// <example>
         /// <code>
         /// var engine = QueryEngine.Create(SqlDialect.Postgres)
@@ -61,19 +61,19 @@ namespace MyKusto
         /// </example>
         public static QueryEngineBuilder Create(SqlDialect dialect) => new(dialect);
 
-        /// <summary>Das Sprachmodell der Engine mit allen Tabellen, Funktionen und Parametern.</summary>
+        /// <summary>The engine's language model with all tables, functions and parameters.</summary>
         public LanguageModel Model => _model;
-        /// <summary>Der SQL-Dialekt, in den Teile der Abfrage übersetzt werden.</summary>
+        /// <summary>The SQL dialect into which parts of the query are translated.</summary>
         public SqlDialect Dialect => _dialect;
-        /// <summary>Editor-Unterstützung für diese Engine: Fehlermarkierungen, Vervollständigung, Hover, Signaturhilfe und Hervorhebung. Braucht keine Datenbank.</summary>
+        /// <summary>Editor support for this engine: error markers, completion, hover, signature help and highlighting. Needs no database.</summary>
         public LanguageService LanguageService { get; }
 
         /// <summary>
-        /// Parst, prüft und plant ein Skript, ohne es auszuführen. Fehler im Skript kommen als <see cref="PreparedQuery.Diagnostics"/>
-        /// bzw. <see cref="PreparedQuery.Error"/> zurück, nicht als Ausnahme.
+        /// Parses, checks and plans a script without running it. Errors in the script are returned as <see cref="PreparedQuery.Diagnostics"/>
+        /// or <see cref="PreparedQuery.Error"/>, not as an exception.
         /// </summary>
-        /// <param name="code">Der Quelltext des Skripts.</param>
-        /// <returns>Die vorbereitete Abfrage; ob sie ausführbar ist, sagt <see cref="PreparedQuery.CanExecute"/>.</returns>
+        /// <param name="code">The source code of the script.</param>
+        /// <returns>The prepared query; <see cref="PreparedQuery.CanExecute"/> tells whether it can be executed.</returns>
         public PreparedQuery Prepare(string code)
         {
             var document = Parser.Parse(code);
@@ -95,18 +95,18 @@ namespace MyKusto
         }
 
         /// <summary>
-        /// Prüft und führt ein Skript aus und lädt das Ergebnis vollständig. Fehler im Skript, Laufzeitfehler und überschrittene
-        /// <see cref="ExecutionLimits"/> kommen als fehlgeschlagenes <see cref="QueryResult"/> zurück; Programmfehler und Fehler der Datenbank bleiben Ausnahmen.
+        /// Checks and runs a script and loads the complete result. Errors in the script, runtime errors and exceeded
+        /// <see cref="ExecutionLimits"/> are returned as a failed <see cref="QueryResult"/>; programming errors and database errors remain exceptions.
         /// </summary>
-        /// <param name="code">Der Quelltext des Skripts.</param>
-        /// <param name="connection">Die Datenbankverbindung. Nur nötig, wenn die Abfrage SQL-Tabellen liest. Eine geschlossene Verbindung wird geöffnet und danach wieder geschlossen.</param>
-        /// <param name="parameters">Die Werte der mit <see cref="QueryEngineBuilder.AddParameter"/> angelegten Parameter.</param>
-        /// <param name="context">Die Kontextwerte für Platzhalter wie <c>{tenant}</c> in SQL-Tabellen; sie stehen auch in <see cref="TableSourceContext.Values"/>.</param>
-        /// <param name="transaction">Eine laufende Transaktion, die an jeden Befehl weitergegeben wird.</param>
-        /// <param name="cancellationToken">Bricht die Ausführung ab.</param>
-        /// <returns>Das Ergebnis mit dem Wert des letzten Ausdrucks; Tabellen kommen als <see cref="TableData"/>.</returns>
-        /// <exception cref="InvalidOperationException">Die Abfrage liest aus der Datenbank, aber es wurde keine Verbindung übergeben.</exception>
-        /// <exception cref="ArgumentException">Ein Kontextwert, den eine SQL-Tabelle braucht, fehlt.</exception>
+        /// <param name="code">The source code of the script.</param>
+        /// <param name="connection">The database connection. Only needed if the query reads SQL tables. A closed connection is opened and closed again afterwards.</param>
+        /// <param name="parameters">The values of the parameters declared with <see cref="QueryEngineBuilder.AddParameter"/>.</param>
+        /// <param name="context">The context values for placeholders such as <c>{tenant}</c> in SQL tables; they are also available in <see cref="TableSourceContext.Values"/>.</param>
+        /// <param name="transaction">An active transaction that is passed to every command.</param>
+        /// <param name="cancellationToken">Cancels the execution.</param>
+        /// <returns>The result with the value of the last expression; tables are returned as <see cref="TableData"/>.</returns>
+        /// <exception cref="InvalidOperationException">The query reads from the database, but no connection was given.</exception>
+        /// <exception cref="ArgumentException">A context value required by an SQL table is missing.</exception>
         public async Task<QueryResult> RunAsync(
             string code,
             DbConnection? connection = null,
@@ -143,19 +143,19 @@ namespace MyKusto
         }
 
         /// <summary>
-        /// Führt eine mit <see cref="Prepare"/> vorbereitete Abfrage aus. Anders als <see cref="QueryEngine.RunAsync(string, System.Data.Common.DbConnection, System.Collections.Generic.IReadOnlyDictionary{string, object}, System.Collections.Generic.IReadOnlyDictionary{string, object}, System.Data.Common.DbTransaction, System.Threading.CancellationToken)"/> wird das Ergebnis nicht geladen,
-        /// und Laufzeitfehler sowie überschrittene Grenzen kommen als Ausnahme.
+        /// Executes a query prepared with <see cref="Prepare"/>. Unlike <see cref="QueryEngine.RunAsync(string, System.Data.Common.DbConnection, System.Collections.Generic.IReadOnlyDictionary{string, object}, System.Collections.Generic.IReadOnlyDictionary{string, object}, System.Data.Common.DbTransaction, System.Threading.CancellationToken)"/>, the result is not loaded,
+        /// and runtime errors as well as exceeded limits are thrown as exceptions.
         /// </summary>
-        /// <param name="query">Die vorbereitete Abfrage.</param>
-        /// <param name="connection">Die Datenbankverbindung; sie muss bereits geöffnet sein, wenn die Abfrage SQL-Tabellen liest.</param>
-        /// <param name="parameters">Die Werte der mit <see cref="QueryEngineBuilder.AddParameter"/> angelegten Parameter.</param>
-        /// <param name="context">Die Kontextwerte für Platzhalter wie <c>{tenant}</c> in SQL-Tabellen.</param>
-        /// <param name="transaction">Eine laufende Transaktion, die an jeden Befehl weitergegeben wird.</param>
-        /// <param name="cancellationToken">Bricht die Ausführung ab.</param>
-        /// <returns>Der Wert des letzten Ausdrucks; eine Tabelle als <see cref="TableStream"/>, deren Zeilen erst beim Lesen ermittelt werden.</returns>
-        /// <exception cref="InvalidOperationException">Die Abfrage ist nicht ausführbar, oder sie liest aus der Datenbank, aber es wurde keine Verbindung übergeben.</exception>
-        /// <exception cref="QueryRuntimeException">Ein Laufzeitfehler im Skript, etwa eine Division durch 0.</exception>
-        /// <exception cref="QueryLimitException">Eine der <see cref="ExecutionLimits"/> wurde überschritten.</exception>
+        /// <param name="query">The prepared query.</param>
+        /// <param name="connection">The database connection; it must already be open if the query reads SQL tables.</param>
+        /// <param name="parameters">The values of the parameters declared with <see cref="QueryEngineBuilder.AddParameter"/>.</param>
+        /// <param name="context">The context values for placeholders such as <c>{tenant}</c> in SQL tables.</param>
+        /// <param name="transaction">An active transaction that is passed to every command.</param>
+        /// <param name="cancellationToken">Cancels the execution.</param>
+        /// <returns>The value of the last expression; a table as a <see cref="TableStream"/> whose rows are only produced when read.</returns>
+        /// <exception cref="InvalidOperationException">The query cannot be executed, or it reads from the database but no connection was given.</exception>
+        /// <exception cref="QueryRuntimeException">A runtime error in the script, such as a division by 0.</exception>
+        /// <exception cref="QueryLimitException">One of the <see cref="ExecutionLimits"/> was exceeded.</exception>
         public async ValueTask<object?> ExecuteAsync(
             PreparedQuery query,
             DbConnection? connection,
@@ -174,16 +174,16 @@ namespace MyKusto
         }
 
         /// <summary>
-        /// Führt eine vorbereitete Abfrage vollständig im Speicher aus, ohne Datenbank.
+        /// Executes a prepared query entirely in memory, without a database.
         /// </summary>
-        /// <param name="query">Die vorbereitete Abfrage.</param>
-        /// <param name="tables">Liefert die Daten einer Tabelle. Ohne Angabe werden die Speicher-Tabellen der Engine mit leerem Kontext geladen; SQL-Tabellen führen dann zu einer <see cref="InvalidOperationException"/>.</param>
-        /// <param name="parameters">Die Werte der mit <see cref="QueryEngineBuilder.AddParameter"/> angelegten Parameter.</param>
-        /// <param name="cancellationToken">Bricht die Ausführung ab.</param>
-        /// <returns>Der Wert des letzten Ausdrucks; eine Tabelle als <see cref="TableStream"/>.</returns>
-        /// <exception cref="InvalidOperationException">Die Abfrage konnte nicht geplant werden.</exception>
-        /// <exception cref="QueryRuntimeException">Ein Laufzeitfehler im Skript, etwa eine Division durch 0.</exception>
-        /// <exception cref="QueryLimitException">Eine der <see cref="ExecutionLimits"/> wurde überschritten.</exception>
+        /// <param name="query">The prepared query.</param>
+        /// <param name="tables">Supplies the data of a table. If omitted, the engine's in-memory tables are loaded with an empty context; SQL tables then cause an <see cref="InvalidOperationException"/>.</param>
+        /// <param name="parameters">The values of the parameters declared with <see cref="QueryEngineBuilder.AddParameter"/>.</param>
+        /// <param name="cancellationToken">Cancels the execution.</param>
+        /// <returns>The value of the last expression; a table as a <see cref="TableStream"/>.</returns>
+        /// <exception cref="InvalidOperationException">The query could not be planned.</exception>
+        /// <exception cref="QueryRuntimeException">A runtime error in the script, such as a division by 0.</exception>
+        /// <exception cref="QueryLimitException">One of the <see cref="ExecutionLimits"/> was exceeded.</exception>
         public async ValueTask<object?> ExecuteInMemoryAsync(PreparedQuery query, Func<TableDefinition, TableStream>? tables = null, IReadOnlyDictionary<string, object?>? parameters = null, CancellationToken cancellationToken = default)
         {
             if (query.Plan == null)

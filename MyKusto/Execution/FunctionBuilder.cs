@@ -1,6 +1,6 @@
 namespace MyKusto
 {
-    /// <summary>Beschreibt eine eigene oder ersetzte Funktion. Entsteht in <see cref="QueryEngineBuilder.AddFunction(string, Action{FunctionBuilder})"/> und <see cref="QueryEngineBuilder.ReplaceFunction(string, Action{FunctionBuilder})"/>.</summary>
+    /// <summary>Describes a custom or replaced function. Created in <see cref="QueryEngineBuilder.AddFunction(string, Action{FunctionBuilder})"/> and <see cref="QueryEngineBuilder.ReplaceFunction(string, Action{FunctionBuilder})"/>.</summary>
     public sealed class FunctionBuilder
     {
         private FunctionDefinition _function;
@@ -12,16 +12,16 @@ namespace MyKusto
             _inheritedSql = inheritedSql;
         }
 
-        /// <summary>Setzt den Text für Hover und Vervollständigung.</summary>
+        /// <summary>Sets the text for hover and completion.</summary>
         public FunctionBuilder Description(string description) =>
             Change(_function with { Description = description });
 
-        /// <summary>Fügt einen Parameter hinzu. Argumente werden in der Sprache über diesen Namen übergeben.</summary>
-        /// <param name="name">Der Name des Parameters.</param>
-        /// <param name="type">Der Typ; neben skalaren Typen auch <see cref="DataType.AnyTable"/>, eine Tabelle mit festen Spalten oder ein <see cref="OpaqueType"/>.</param>
-        /// <param name="isRequired">Ob das Argument angegeben werden muss.</param>
-        /// <param name="description">Text für die Signaturhilfe.</param>
-        /// <exception cref="ArgumentException">Ein Parameter mit diesem Namen ist bereits definiert.</exception>
+        /// <summary>Adds a parameter. In the language, arguments are passed by this name.</summary>
+        /// <param name="name">The name of the parameter.</param>
+        /// <param name="type">The type; besides scalar types also <see cref="DataType.AnyTable"/>, a table with fixed columns or an <see cref="OpaqueType"/>.</param>
+        /// <param name="isRequired">Whether the argument must be given.</param>
+        /// <param name="description">Text for signature help.</param>
+        /// <exception cref="ArgumentException">A parameter with this name is already defined.</exception>
         public FunctionBuilder Parameter(string name, DataType type, bool isRequired = true, string? description = null)
         {
             if (_function.Parameters.Any(p => p.Name == name))
@@ -29,23 +29,23 @@ namespace MyKusto
             return Change(_function with { Parameters = [.. _function.Parameters, new ParameterDefinition(name, type, isRequired, description)] });
         }
 
-        /// <summary>Setzt einen festen Rückgabetyp.</summary>
+        /// <summary>Sets a fixed return type.</summary>
         public FunctionBuilder Returns(DataType type) =>
             Change(_function with { ReturnType = type, ReturnTypeOf = null });
 
-        /// <summary>Setzt einen Rückgabetyp, der vom Aufruf abhängt, etwa <c>c =&gt; c.InputType</c>. <c>null</c> bedeutet, dass der Aufruf ungültig ist.</summary>
+        /// <summary>Sets a return type that depends on the call, such as <c>c =&gt; c.InputType</c>. <c>null</c> means the call is invalid.</summary>
         public FunctionBuilder Returns(Func<ReturnTypeContext, DataType?> type) =>
             Change(_function with { ReturnType = null, ReturnTypeOf = type });
 
-        /// <summary>Kennzeichnet eine Funktion, die hinter <c>|</c> steht und die Tabelle davor als <see cref="FunctionInvocation.Table"/> bekommt.</summary>
+        /// <summary>Marks a function that follows a <c>|</c> and receives the table before it as <see cref="FunctionInvocation.Table"/>.</summary>
         public FunctionBuilder TableInput() =>
             Change(_function with { HasTableInput = true });
 
-        /// <summary>Setzt eine synchrone C#-Implementierung. Bei einer ersetzten Funktion entfällt damit die geerbte SQL-Übersetzung.</summary>
+        /// <summary>Sets a synchronous C# implementation. For a replaced function, this drops the inherited SQL translation.</summary>
         public FunctionBuilder Implementation(Func<FunctionInvocation, object?> implementation) =>
             Implementation(FunctionImplementation.Sync(implementation));
 
-        /// <summary>Setzt eine asynchrone C#-Implementierung. Bei einer ersetzten Funktion entfällt damit die geerbte SQL-Übersetzung.</summary>
+        /// <summary>Sets an asynchronous C# implementation. For a replaced function, this drops the inherited SQL translation.</summary>
         public FunctionBuilder Implementation(Func<FunctionInvocation, ValueTask<object?>> implementation)
         {
             if (_inheritedSql)
@@ -56,26 +56,26 @@ namespace MyKusto
             return Change(_function with { Implementation = implementation });
         }
 
-        /// <summary>Setzt eine eigene Prüfung beim Schreiben. Sie liefert eine Fehlermeldung oder <c>null</c>, wenn der Aufruf gültig ist.</summary>
+        /// <summary>Sets a custom validation while typing. It returns an error message, or <c>null</c> if the call is valid.</summary>
         public FunctionBuilder Validate(Func<ReturnTypeContext, string?> validate) =>
             Change(_function with { Validate = validate });
 
-        /// <summary>Setzt die Übersetzung nach SQL als Vorlage, in der <c>{name}</c> für das übersetzte Argument steht.</summary>
-        /// <param name="template">Die Vorlage; optionale und unbekannte Parameter sind beim Bauen ein Fehler.</param>
+        /// <summary>Sets the SQL translation as a template in which <c>{name}</c> stands for the translated argument.</summary>
+        /// <param name="template">The template; optional and unknown parameters are an error when building.</param>
         public FunctionBuilder Sql(string template)
         {
             _inheritedSql = false;
             return Change(_function with { Sql = SqlTranslation.Template(template) });
         }
 
-        /// <summary>Entfernt die SQL-Übersetzung, sodass die Funktion im Speicher läuft.</summary>
+        /// <summary>Removes the SQL translation so that the function runs in memory.</summary>
         public FunctionBuilder WithoutSql()
         {
             _inheritedSql = false;
             return Change(_function with { Sql = null });
         }
 
-        /// <summary>Setzt die Übersetzung nach SQL als Code, etwa für optionale Argumente oder typabhängiges SQL.</summary>
+        /// <summary>Sets the SQL translation as code, for example for optional arguments or type-dependent SQL.</summary>
         public FunctionBuilder Sql(Func<SqlCall, string> code)
         {
             _inheritedSql = false;

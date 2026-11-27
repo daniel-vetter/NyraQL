@@ -1,6 +1,6 @@
 namespace MyKusto
 {
-    /// <summary>Eine mit <see cref="QueryEngine.Prepare"/> geprüfte und geplante Abfrage.</summary>
+    /// <summary>A query checked and planned with <see cref="QueryEngine.Prepare"/>.</summary>
     public sealed record PreparedQuery
     {
         internal PreparedQuery(AnalysisContext context, IReadOnlyList<Diagnostic> diagnostics, SplitPlan? plan, SqlQuery? sql, string? error)
@@ -12,17 +12,17 @@ namespace MyKusto
             Error = error;
         }
 
-        /// <summary>Der Syntaxbaum und das Sprachmodell des Skripts.</summary>
+        /// <summary>The syntax tree and the language model of the script.</summary>
         public AnalysisContext Context { get; internal init; }
-        /// <summary>Die Fehler, die die Prüfung gefunden hat.</summary>
+        /// <summary>The errors found by the check.</summary>
         public IReadOnlyList<Diagnostic> Diagnostics { get; internal init; }
-        /// <summary>Der Plan mit SQL- und Speicher-Teil; <c>null</c>, wenn das Skript Fehler enthält oder nicht geplant werden konnte.</summary>
+        /// <summary>The plan with its SQL and in-memory parts; <c>null</c> if the script contains errors or could not be planned.</summary>
         public SplitPlan? Plan { get; internal init; }
-        /// <summary>Die erzeugte SQL für den Datenbank-Teil; <c>null</c>, wenn alles im Speicher läuft.</summary>
+        /// <summary>The generated SQL for the database part; <c>null</c> if everything runs in memory.</summary>
         public SqlQuery? Sql { get; internal init; }
-        /// <summary>Die Meldung, warum die Abfrage nicht ausführbar ist; sonst <c>null</c>.</summary>
+        /// <summary>The message explaining why the query cannot be executed; otherwise <c>null</c>.</summary>
         public string? Error { get; internal init; }
-        /// <summary>Ob die Abfrage ausgeführt werden kann.</summary>
+        /// <summary>Whether the query can be executed.</summary>
         public bool CanExecute => Plan != null && (Sql != null || Plan.SqlStageCount == 0);
     }
 }

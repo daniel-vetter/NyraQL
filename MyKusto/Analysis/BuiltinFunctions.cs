@@ -2,275 +2,275 @@ using System.Text;
 
 namespace MyKusto
 {
-    /// <summary>Die Definitionen der eingebauten Funktionen.</summary>
+    /// <summary>Definitions of the built-in functions.</summary>
     public static class BuiltinFunctions
     {
-        /// <summary>Die eingebaute Funktion <c>strlen</c>: Liefert die Anzahl der Zeichen eines Texts.</summary>
+        /// <summary>The built-in function <c>strlen</c>: Returns the number of characters in a string.</summary>
         public static readonly FunctionDefinition Strlen = new()
         {
             Name = "strlen",
             Parameters = [
-                new ParameterDefinition("text", DataType.String, Description: "Der Text, dessen Länge bestimmt wird."),
+                new ParameterDefinition("text", DataType.String, Description: "The string whose length is measured."),
             ],
             ReturnType = DataType.Long,
-            Description = "Liefert die Anzahl der Zeichen eines Texts.",
+            Description = "Returns the number of characters in a string.",
             Implementation = FunctionImplementation.Sync(StrlenImplementation),
         };
-        /// <summary>Die eingebaute Funktion <c>substring</c>: Schneidet einen Teil aus einem Text aus.</summary>
+        /// <summary>The built-in function <c>substring</c>: Extracts part of a string.</summary>
         public static readonly FunctionDefinition Substring = new()
         {
             Name = "substring",
             Parameters = [
-                new ParameterDefinition("text", DataType.String, Description: "Der Text, aus dem ausgeschnitten wird."),
-                new ParameterDefinition("start", DataType.Long, Description: "Position des ersten Zeichens, beginnend bei 0."),
-                new ParameterDefinition("length", DataType.Long, IsRequired: false, Description: "Anzahl der Zeichen. Ohne Angabe bis zum Ende des Texts."),
+                new ParameterDefinition("text", DataType.String, Description: "The string to extract from."),
+                new ParameterDefinition("start", DataType.Long, Description: "Position of the first character, starting at 0."),
+                new ParameterDefinition("length", DataType.Long, IsRequired: false, Description: "Number of characters. If omitted, up to the end of the string."),
             ],
             ReturnType = DataType.String,
-            Description = "Schneidet einen Teil aus einem Text aus.",
+            Description = "Extracts part of a string.",
             Implementation = FunctionImplementation.Sync(SubstringImplementation),
         };
-        /// <summary>Die eingebaute Funktion <c>now</c>: Liefert den aktuellen Zeitpunkt in UTC.</summary>
+        /// <summary>The built-in function <c>now</c>: Returns the current point in time in UTC.</summary>
         public static readonly FunctionDefinition Now = new()
         {
             Name = "now",
             ReturnType = DataType.DateTime,
-            Description = "Liefert den aktuellen Zeitpunkt in UTC.",
+            Description = "Returns the current point in time in UTC.",
             Implementation = FunctionImplementation.Sync(_ => UtcNow()),
         };
-        /// <summary>Die eingebaute Funktion <c>ago</c>: Liefert den Zeitpunkt, der die angegebene Zeitspanne vor jetzt (UTC) liegt.</summary>
+        /// <summary>The built-in function <c>ago</c>: Returns the point in time that lies the given timespan before now (UTC).</summary>
         public static readonly FunctionDefinition Ago = new()
         {
             Name = "ago",
             Parameters = [
-                new ParameterDefinition("value", DataType.TimeSpan, Description: "Die Zeitspanne, z. B. 90d, 12h oder 30m."),
+                new ParameterDefinition("value", DataType.TimeSpan, Description: "The timespan, e.g. 90d, 12h or 30m."),
             ],
             ReturnType = DataType.DateTime,
-            Description = "Liefert den Zeitpunkt, der die angegebene Zeitspanne vor jetzt (UTC) liegt.",
+            Description = "Returns the point in time that lies the given timespan before now (UTC).",
             Implementation = FunctionImplementation.Sync(i => i.Arguments.GetValueOrDefault("value") is TimeSpan span ? UtcNow() - span : null),
         };
-        /// <summary>Die eingebaute Funktion <c>count</c>: Zählt die Zeilen der Gruppe.</summary>
+        /// <summary>The built-in function <c>count</c>: Counts the rows of the group.</summary>
         public static readonly FunctionDefinition Count = new()
         {
             Name = "count",
             ReturnType = DataType.Long,
-            Description = "Zählt die Zeilen der Gruppe.",
+            Description = "Counts the rows of the group.",
             IsAggregate = true,
         };
-        /// <summary>Die eingebaute Funktion <c>sum</c>: Summiert die Werte der Gruppe.</summary>
+        /// <summary>The built-in function <c>sum</c>: Sums the values of the group.</summary>
         public static readonly FunctionDefinition Sum = new()
         {
             Name = "sum",
-            Parameters = [AggregateValue("Die Zahl, die summiert wird.")],
+            Parameters = [AggregateValue("The number to sum.")],
             ReturnTypeOf = c => ArgumentType(c) is var type && Types.IsNumeric(type) ? type : null,
-            Description = "Summiert die Werte der Gruppe. Leere Werte werden übersprungen.",
+            Description = "Sums the values of the group. Null values are skipped.",
             IsAggregate = true,
         };
-        /// <summary>Die eingebaute Funktion <c>avg</c>: Bildet den Mittelwert der Gruppe.</summary>
+        /// <summary>The built-in function <c>avg</c>: Computes the average of the group.</summary>
         public static readonly FunctionDefinition Avg = new()
         {
             Name = "avg",
-            Parameters = [AggregateValue("Die Zahl, deren Mittelwert gebildet wird.")],
+            Parameters = [AggregateValue("The number to average.")],
             ReturnTypeOf = c => ArgumentType(c) switch
             {
                 RealType => DataType.Real,
                 LongType or DecimalType => DataType.Decimal,
                 _ => null,
             },
-            Description = "Bildet den Mittelwert der Gruppe. Leere Werte werden übersprungen.",
+            Description = "Computes the average of the group. Null values are skipped.",
             IsAggregate = true,
         };
-        /// <summary>Die eingebaute Funktion <c>min</c>: Liefert den kleinsten Wert der Gruppe.</summary>
+        /// <summary>The built-in function <c>min</c>: Returns the smallest value of the group.</summary>
         public static readonly FunctionDefinition Min = new()
         {
             Name = "min",
-            Parameters = [AggregateValue("Der Wert, dessen Minimum gesucht wird.", DataType.Any)],
+            Parameters = [AggregateValue("The value whose minimum is returned.", DataType.Any)],
             ReturnTypeOf = c => ArgumentType(c) is var type and not AnyType ? type : null,
-            Description = "Liefert den kleinsten Wert der Gruppe.",
+            Description = "Returns the smallest value of the group.",
             IsAggregate = true,
         };
-        /// <summary>Die eingebaute Funktion <c>max</c>: Liefert den größten Wert der Gruppe.</summary>
+        /// <summary>The built-in function <c>max</c>: Returns the largest value of the group.</summary>
         public static readonly FunctionDefinition Max = new()
         {
             Name = "max",
-            Parameters = [AggregateValue("Der Wert, dessen Maximum gesucht wird.", DataType.Any)],
+            Parameters = [AggregateValue("The value whose maximum is returned.", DataType.Any)],
             ReturnTypeOf = c => ArgumentType(c) is var type and not AnyType ? type : null,
-            Description = "Liefert den größten Wert der Gruppe.",
+            Description = "Returns the largest value of the group.",
             IsAggregate = true,
         };
-        /// <summary>Die eingebaute Funktion <c>dcount</c>: Zählt die verschiedenen Werte der Gruppe.</summary>
+        /// <summary>The built-in function <c>dcount</c>: Counts the distinct values of the group.</summary>
         public static readonly FunctionDefinition DistinctCount = new()
         {
             Name = "dcount",
-            Parameters = [AggregateValue("Der Wert, dessen verschiedene Ausprägungen gezählt werden.", DataType.Any)],
+            Parameters = [AggregateValue("The value whose distinct values are counted.", DataType.Any)],
             ReturnType = DataType.Long,
-            Description = "Zählt die verschiedenen Werte der Gruppe. Leere Werte zählen nicht.",
+            Description = "Counts the distinct values of the group. Null values are not counted.",
             IsAggregate = true,
         };
-        /// <summary>Die eingebaute Funktion <c>isnull</c>: Prüft, ob ein Wert <c>null</c> ist.</summary>
+        /// <summary>The built-in function <c>isnull</c>: Checks whether a value is <c>null</c>.</summary>
         public static readonly FunctionDefinition IsNull = new()
         {
             Name = "isnull",
-            Parameters = [AnyValue("Der Wert, der geprüft wird.")],
+            Parameters = [AnyValue("The value to check.")],
             ReturnType = DataType.Bool,
-            Description = "Prüft, ob ein Wert leer (null) ist.",
+            Description = "Checks whether a value is null.",
             Implementation = FunctionImplementation.Sync(i => Value(i) == null),
         };
-        /// <summary>Die eingebaute Funktion <c>isnotnull</c>: Prüft, ob ein Wert nicht <c>null</c> ist.</summary>
+        /// <summary>The built-in function <c>isnotnull</c>: Checks whether a value is not <c>null</c>.</summary>
         public static readonly FunctionDefinition IsNotNull = new()
         {
             Name = "isnotnull",
-            Parameters = [AnyValue("Der Wert, der geprüft wird.")],
+            Parameters = [AnyValue("The value to check.")],
             ReturnType = DataType.Bool,
-            Description = "Prüft, ob ein Wert nicht leer (null) ist.",
+            Description = "Checks whether a value is not null.",
             Implementation = FunctionImplementation.Sync(i => Value(i) != null),
         };
-        /// <summary>Die eingebaute Funktion <c>isempty</c>: Prüft, ob ein Text <c>null</c> oder leer ist.</summary>
+        /// <summary>The built-in function <c>isempty</c>: Checks whether a string is <c>null</c> or empty.</summary>
         public static readonly FunctionDefinition IsEmpty = new()
         {
             Name = "isempty",
-            Parameters = [Text("Der Text, der geprüft wird.", "value")],
+            Parameters = [Text("The string to check.", "value")],
             ReturnType = DataType.Bool,
-            Description = "Prüft, ob ein Text null oder leer ist.",
+            Description = "Checks whether a string is null or empty.",
             Implementation = FunctionImplementation.Sync(i => string.IsNullOrEmpty(i.Get<string>("value"))),
         };
-        /// <summary>Die eingebaute Funktion <c>isnotempty</c>: Prüft, ob ein Text weder <c>null</c> noch leer ist.</summary>
+        /// <summary>The built-in function <c>isnotempty</c>: Checks whether a string is neither <c>null</c> nor empty.</summary>
         public static readonly FunctionDefinition IsNotEmpty = new()
         {
             Name = "isnotempty",
-            Parameters = [Text("Der Text, der geprüft wird.", "value")],
+            Parameters = [Text("The string to check.", "value")],
             ReturnType = DataType.Bool,
-            Description = "Prüft, ob ein Text weder null noch leer ist.",
+            Description = "Checks whether a string is neither null nor empty.",
             Implementation = FunctionImplementation.Sync(i => !string.IsNullOrEmpty(i.Get<string>("value"))),
         };
-        /// <summary>Die eingebaute Funktion <c>coalesce</c>: Liefert den Wert oder, falls er <c>null</c> ist, den Ersatz.</summary>
+        /// <summary>The built-in function <c>coalesce</c>: Returns the value or, if it is <c>null</c>, the fallback.</summary>
         public static readonly FunctionDefinition Coalesce = new()
         {
             Name = "coalesce",
             Parameters = [
-                new ParameterDefinition("value", DataType.Any, Description: "Der Wert, der bevorzugt wird."),
-                new ParameterDefinition("otherwise", DataType.Any, Description: "Der Ersatz, falls der Wert null ist."),
+                new ParameterDefinition("value", DataType.Any, Description: "The preferred value."),
+                new ParameterDefinition("otherwise", DataType.Any, Description: "The fallback if the value is null."),
             ],
             ReturnTypeOf = c => Unified(c, "value", "otherwise"),
-            Description = "Liefert den Wert oder, falls er null ist, den Ersatz.",
+            Description = "Returns the value or, if it is null, the fallback.",
             Implementation = FunctionImplementation.Sync(i => i.Arguments.GetValueOrDefault("value") ?? i.Arguments.GetValueOrDefault("otherwise")),
             Validate = c => SameType(c, "value", "otherwise"),
         };
-        /// <summary>Die eingebaute Funktion <c>iff</c>: Wählt abhängig von einer Bedingung einen von zwei Werten.</summary>
+        /// <summary>The built-in function <c>iff</c>: Chooses one of two values depending on a condition.</summary>
         public static readonly FunctionDefinition Iff = new()
         {
             Name = "iff",
             Parameters = [
-                new ParameterDefinition("condition", DataType.Bool, Description: "Die Bedingung."),
-                new ParameterDefinition("then", DataType.Any, Description: "Der Wert, wenn die Bedingung zutrifft."),
-                new ParameterDefinition("else", DataType.Any, Description: "Der Wert sonst, auch wenn die Bedingung null ist."),
+                new ParameterDefinition("condition", DataType.Bool, Description: "The condition."),
+                new ParameterDefinition("then", DataType.Any, Description: "The value if the condition is true."),
+                new ParameterDefinition("else", DataType.Any, Description: "The value otherwise, including when the condition is null."),
             ],
             ReturnTypeOf = c => Unified(c, "then", "else"),
-            Description = "Wählt abhängig von einer Bedingung einen von zwei Werten.",
+            Description = "Chooses one of two values depending on a condition.",
             Implementation = FunctionImplementation.Sync(i => i.Arguments.GetValueOrDefault("condition") is true ? i.Arguments.GetValueOrDefault("then") : i.Arguments.GetValueOrDefault("else")),
             Validate = c => SameType(c, "then", "else"),
         };
-        /// <summary>Die eingebaute Funktion <c>tolower</c>: Wandelt einen Text in Kleinbuchstaben um.</summary>
+        /// <summary>The built-in function <c>tolower</c>: Converts a string to lowercase.</summary>
         public static readonly FunctionDefinition ToLower = new()
         {
             Name = "tolower",
-            Parameters = [Text("Der Text, der umgewandelt wird.")],
+            Parameters = [Text("The string to convert.")],
             ReturnType = DataType.String,
-            Description = "Wandelt einen Text in Kleinbuchstaben um.",
+            Description = "Converts a string to lowercase.",
             Implementation = FunctionImplementation.Sync(i => i.Get<string>("text")?.ToLowerInvariant()),
         };
-        /// <summary>Die eingebaute Funktion <c>toupper</c>: Wandelt einen Text in Großbuchstaben um.</summary>
+        /// <summary>The built-in function <c>toupper</c>: Converts a string to uppercase.</summary>
         public static readonly FunctionDefinition ToUpper = new()
         {
             Name = "toupper",
-            Parameters = [Text("Der Text, der umgewandelt wird.")],
+            Parameters = [Text("The string to convert.")],
             ReturnType = DataType.String,
-            Description = "Wandelt einen Text in Großbuchstaben um.",
+            Description = "Converts a string to uppercase.",
             Implementation = FunctionImplementation.Sync(i => i.Get<string>("text")?.ToUpperInvariant()),
         };
-        /// <summary>Die eingebaute Funktion <c>trim</c>: Entfernt Leerzeichen am Anfang und Ende.</summary>
+        /// <summary>The built-in function <c>trim</c>: Removes leading and trailing spaces.</summary>
         public static readonly FunctionDefinition Trim = new()
         {
             Name = "trim",
-            Parameters = [Text("Der Text, der gekürzt wird.")],
+            Parameters = [Text("The string to trim.")],
             ReturnType = DataType.String,
-            Description = "Entfernt Leerzeichen am Anfang und Ende.",
+            Description = "Removes leading and trailing spaces.",
             Implementation = FunctionImplementation.Sync(i => i.Get<string>("text")?.Trim(' ')),
         };
-        /// <summary>Die eingebaute Funktion <c>replace</c>: Ersetzt alle Vorkommen eines Teils.</summary>
+        /// <summary>The built-in function <c>replace</c>: Replaces all occurrences of a substring.</summary>
         public static readonly FunctionDefinition Replace = new()
         {
             Name = "replace",
             Parameters = [
-                Text("Der Text, in dem ersetzt wird."),
-                new ParameterDefinition("find", DataType.String, Description: "Der Teil, der ersetzt wird. Groß-/Kleinschreibung zählt."),
-                new ParameterDefinition("with", DataType.String, Description: "Der neue Teil."),
+                Text("The string in which to replace."),
+                new ParameterDefinition("find", DataType.String, Description: "The substring to replace. Case-sensitive."),
+                new ParameterDefinition("with", DataType.String, Description: "The replacement substring."),
             ],
             ReturnType = DataType.String,
-            Description = "Ersetzt alle Vorkommen eines Teils.",
+            Description = "Replaces all occurrences of a substring.",
             Implementation = FunctionImplementation.Sync(ReplaceImplementation),
         };
-        /// <summary>Die eingebaute Funktion <c>round</c>: Rundet kaufmännisch, 0,5 wird von der Null weg gerundet.</summary>
+        /// <summary>The built-in function <c>round</c>: Rounds to the nearest value; 0.5 is rounded away from zero.</summary>
         public static readonly FunctionDefinition Round = new()
         {
             Name = "round",
             Parameters = [
-                new ParameterDefinition("value", DataType.Decimal, Description: "Die Zahl, die gerundet wird."),
-                new ParameterDefinition("digits", DataType.Long, IsRequired: false, Description: "Anzahl der Nachkommastellen, Standard 0. Negativ rundet auf Zehner, Hunderter usw."),
+                new ParameterDefinition("value", DataType.Decimal, Description: "The number to round."),
+                new ParameterDefinition("digits", DataType.Long, IsRequired: false, Description: "Number of decimal places, default 0. Negative values round to tens, hundreds and so on."),
             ],
             ReturnTypeOf = c => NumericArgument(c),
-            Description = "Rundet kaufmännisch (0,5 wird von der Null weg gerundet).",
+            Description = "Rounds to the nearest value (0.5 is rounded away from zero).",
             Implementation = FunctionImplementation.Sync(RoundImplementation),
         };
-        /// <summary>Die eingebaute Funktion <c>abs</c>: Liefert den Betrag einer Zahl.</summary>
+        /// <summary>The built-in function <c>abs</c>: Returns the absolute value of a number.</summary>
         public static readonly FunctionDefinition Abs = new()
         {
             Name = "abs",
-            Parameters = [new ParameterDefinition("value", DataType.Decimal, Description: "Die Zahl.")],
+            Parameters = [new ParameterDefinition("value", DataType.Decimal, Description: "The number.")],
             ReturnTypeOf = c => NumericArgument(c),
-            Description = "Liefert den Betrag einer Zahl.",
+            Description = "Returns the absolute value of a number.",
             Implementation = FunctionImplementation.Sync(AbsImplementation),
         };
-        /// <summary>Die eingebaute Funktion <c>tostring</c>: Wandelt einen Wert in Text um.</summary>
+        /// <summary>The built-in function <c>tostring</c>: Converts a value to a string.</summary>
         public static readonly FunctionDefinition ToStringFunction = new()
         {
             Name = "tostring",
-            Parameters = [AnyValue("Der Wert, der umgewandelt wird.")],
+            Parameters = [AnyValue("The value to convert.")],
             ReturnType = DataType.String,
-            Description = "Wandelt einen Wert in Text um.",
+            Description = "Converts a value to a string.",
             Implementation = FunctionImplementation.Sync(i => Conversions.ToText(Value(i))),
             Validate = c => ArgumentType(c) == DataType.TimeSpan ? "tostring does not support timespan" : null,
         };
-        /// <summary>Die eingebaute Funktion <c>tolong</c>: Wandelt einen Text oder eine Zahl in eine ganze Zahl um.</summary>
+        /// <summary>The built-in function <c>tolong</c>: Converts a string or a number to an integer.</summary>
         public static readonly FunctionDefinition ToLong = new()
         {
             Name = "tolong",
-            Parameters = [AnyValue("Der Wert, der umgewandelt wird.")],
+            Parameters = [AnyValue("The value to convert.")],
             ReturnType = DataType.Long,
-            Description = "Wandelt einen Text oder eine Zahl in eine ganze Zahl um. Nachkommastellen werden abgeschnitten wie bei einem C#-Cast, ungültiger Text ergibt null.",
+            Description = "Converts a string or a number to an integer. Decimal places are truncated as in a C# cast; invalid text yields null.",
             Implementation = FunctionImplementation.Sync(i => Conversions.ToLong(Value(i))),
             Validate = c => ArgumentType(c) is StringType or AnyType || Types.IsNumeric(ArgumentType(c)) ? null : $"tolong does not support {Types.GetDisplayName(ArgumentType(c))}",
         };
-        /// <summary>Die eingebaute Funktion <c>todecimal</c>: Wandelt einen Text oder eine Zahl in eine Dezimalzahl um.</summary>
+        /// <summary>The built-in function <c>todecimal</c>: Converts a string or a number to a decimal number.</summary>
         public static readonly FunctionDefinition ToDecimal = new()
         {
             Name = "todecimal",
-            Parameters = [AnyValue("Der Wert, der umgewandelt wird.")],
+            Parameters = [AnyValue("The value to convert.")],
             ReturnType = DataType.Decimal,
-            Description = "Wandelt einen Text oder eine Zahl in eine Dezimalzahl um. Ungültiger Text ergibt null.",
+            Description = "Converts a string or a number to a decimal number. Invalid text yields null.",
             Implementation = FunctionImplementation.Sync(i => Conversions.ToDecimal(Value(i))),
             Validate = c => ArgumentType(c) is StringType or AnyType || Types.IsNumeric(ArgumentType(c)) ? null : $"todecimal does not support {Types.GetDisplayName(ArgumentType(c))}",
         };
-        /// <summary>Die eingebaute Funktion <c>toreal</c>: Wandelt einen Text oder eine Zahl in eine Gleitkommazahl um.</summary>
+        /// <summary>The built-in function <c>toreal</c>: Converts a string or a number to a floating-point number.</summary>
         public static readonly FunctionDefinition ToReal = new()
         {
             Name = "toreal",
-            Parameters = [AnyValue("Der Wert, der umgewandelt wird.")],
+            Parameters = [AnyValue("The value to convert.")],
             ReturnType = DataType.Real,
-            Description = "Wandelt einen Text oder eine Zahl in eine Gleitkommazahl um. Ungültiger Text ergibt null.",
+            Description = "Converts a string or a number to a floating-point number. Invalid text yields null.",
             Implementation = FunctionImplementation.Sync(i => Conversions.ToReal(Value(i))),
             Validate = c => ArgumentType(c) is StringType or AnyType || Types.IsNumeric(ArgumentType(c)) ? null : $"toreal does not support {Types.GetDisplayName(ArgumentType(c))}",
         };
-        /// <summary>Alle eingebauten Funktionen einschließlich <see cref="DateFunctions.All"/>.</summary>
+        /// <summary>All built-in functions, including <see cref="DateFunctions.All"/>.</summary>
         public static readonly IReadOnlyList<FunctionDefinition> All =
         [
             Strlen, Substring, Now, Ago, Count, Sum, Avg, Min, Max, DistinctCount,

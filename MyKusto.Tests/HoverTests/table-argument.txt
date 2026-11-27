@@ -1,6 +1,6 @@
 let total = transactions | count; kpi(value: to$tal, title: "x")
 ---
 on "total"
-**total** (let, Tabelle)
+**total** (let, table)
 
 - `count`: long

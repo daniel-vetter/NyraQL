@@ -24,6 +24,6 @@ namespace MyKusto.Tests
         private static partial Regex ExampleBlock();
 
         private static string GetPath([CallerFilePath] string thisFile = "") =>
-            Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "docs", "Sprache.md");
+            Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "docs", "Language.md");
     }
 }

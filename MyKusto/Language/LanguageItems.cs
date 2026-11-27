@@ -1,6 +1,6 @@
 namespace MyKusto
 {
-    /// <summary>Ein Fehler im Skript, für die Markierung im Editor.</summary>
+    /// <summary>An error in the script, for marking in the editor.</summary>
     public sealed record LanguageDiagnostic
     {
         internal LanguageDiagnostic(int start, int length, string message)
@@ -10,32 +10,32 @@ namespace MyKusto
             Message = message;
         }
 
-        /// <summary>Die Startposition im Quelltext.</summary>
+        /// <summary>The start position in the source code.</summary>
         public int Start { get; internal init; }
-        /// <summary>Die Länge des markierten Bereichs.</summary>
+        /// <summary>The length of the marked range.</summary>
         public int Length { get; internal init; }
-        /// <summary>Die Meldung.</summary>
+        /// <summary>The message.</summary>
         public string Message { get; internal init; }
     }
 
-    /// <summary>Die Art eines Vorschlags der Vervollständigung.</summary>
+    /// <summary>The kind of a completion suggestion.</summary>
     public enum CompletionKind
     {
-        /// <summary>Eine Tabelle.</summary>
+        /// <summary>A table.</summary>
         Table,
-        /// <summary>Eine Spalte.</summary>
+        /// <summary>A column.</summary>
         Column,
-        /// <summary>Eine Funktion.</summary>
+        /// <summary>A function.</summary>
         Function,
-        /// <summary>Ein Parameter mit <c>@</c>, ein Parametername einer Funktion oder ein mit <c>let</c> benannter Wert.</summary>
+        /// <summary>A parameter with <c>@</c>, a parameter name of a function or a value named with <c>let</c>.</summary>
         Parameter,
-        /// <summary>Ein Schlüsselwort.</summary>
+        /// <summary>A keyword.</summary>
         Keyword,
-        /// <summary>Ein Operator.</summary>
+        /// <summary>An operator.</summary>
         Operator,
     }
 
-    /// <summary>Ein Vorschlag der Vervollständigung.</summary>
+    /// <summary>A completion suggestion.</summary>
     public sealed record CompletionItem
     {
         internal CompletionItem(string label, CompletionKind kind, string? detail, string? documentation, string insertText, bool isSnippet, int start, int length)
@@ -50,25 +50,25 @@ namespace MyKusto
             Length = length;
         }
 
-        /// <summary>Der angezeigte Text.</summary>
+        /// <summary>The displayed text.</summary>
         public string Label { get; internal init; }
-        /// <summary>Die Art des Vorschlags.</summary>
+        /// <summary>The kind of suggestion.</summary>
         public CompletionKind Kind { get; internal init; }
-        /// <summary>Kurze Zusatzinformation, etwa eine Signatur oder ein Typ.</summary>
+        /// <summary>Short additional information, such as a signature or a type.</summary>
         public string? Detail { get; internal init; }
-        /// <summary>Die Beschreibung.</summary>
+        /// <summary>The description.</summary>
         public string? Documentation { get; internal init; }
-        /// <summary>Der einzufügende Text.</summary>
+        /// <summary>The text to insert.</summary>
         public string InsertText { get; internal init; }
-        /// <summary>Ob <see cref="InsertText"/> ein Snippet mit Platzhaltern wie <c>${1}</c> ist.</summary>
+        /// <summary>Whether <see cref="InsertText"/> is a snippet with placeholders such as <c>${1}</c>.</summary>
         public bool IsSnippet { get; internal init; }
-        /// <summary>Die Startposition des zu ersetzenden Bereichs.</summary>
+        /// <summary>The start position of the range to replace.</summary>
         public int Start { get; internal init; }
-        /// <summary>Die Länge des zu ersetzenden Bereichs.</summary>
+        /// <summary>The length of the range to replace.</summary>
         public int Length { get; internal init; }
     }
 
-    /// <summary>Der Hover-Text für eine Stelle im Skript.</summary>
+    /// <summary>The hover text for a position in the script.</summary>
     public sealed record HoverInfo
     {
         internal HoverInfo(int start, int length, string markdown)
@@ -78,38 +78,38 @@ namespace MyKusto
             Markdown = markdown;
         }
 
-        /// <summary>Die Startposition des beschriebenen Bereichs.</summary>
+        /// <summary>The start position of the described range.</summary>
         public int Start { get; internal init; }
-        /// <summary>Die Länge des beschriebenen Bereichs.</summary>
+        /// <summary>The length of the described range.</summary>
         public int Length { get; internal init; }
-        /// <summary>Der Text als Markdown.</summary>
+        /// <summary>The text as Markdown.</summary>
         public string Markdown { get; internal init; }
     }
 
-    /// <summary>Die Art eines Tokens für die Hervorhebung.</summary>
+    /// <summary>The kind of a token for highlighting.</summary>
     public enum SemanticTokenKind
     {
-        /// <summary>Eine Tabelle.</summary>
+        /// <summary>A table.</summary>
         Table,
-        /// <summary>Eine Spalte.</summary>
+        /// <summary>A column.</summary>
         Column,
-        /// <summary>Eine Funktion.</summary>
+        /// <summary>A function.</summary>
         Function,
-        /// <summary>Ein Parameter mit <c>@</c>, ein Argumentname oder ein mit <c>let</c> benannter Wert.</summary>
+        /// <summary>A parameter with <c>@</c>, an argument name or a value named with <c>let</c>.</summary>
         Parameter,
-        /// <summary>Ein Schlüsselwort.</summary>
+        /// <summary>A keyword.</summary>
         Keyword,
-        /// <summary>Ein Operator.</summary>
+        /// <summary>An operator.</summary>
         Operator,
-        /// <summary>Ein Text.</summary>
+        /// <summary>A string.</summary>
         String,
-        /// <summary>Eine Zahl, eine Zeitspanne oder der Wert eines Zeitpunkts.</summary>
+        /// <summary>A number, a timespan or the value of a datetime.</summary>
         Number,
-        /// <summary>Ein Kommentar.</summary>
+        /// <summary>A comment.</summary>
         Comment,
     }
 
-    /// <summary>Ein Token für die Hervorhebung.</summary>
+    /// <summary>A token for highlighting.</summary>
     public sealed record SemanticToken
     {
         internal SemanticToken(int start, int length, SemanticTokenKind kind)
@@ -119,15 +119,15 @@ namespace MyKusto
             Kind = kind;
         }
 
-        /// <summary>Die Startposition im Quelltext.</summary>
+        /// <summary>The start position in the source code.</summary>
         public int Start { get; internal init; }
-        /// <summary>Die Länge.</summary>
+        /// <summary>The length.</summary>
         public int Length { get; internal init; }
-        /// <summary>Die Art des Tokens.</summary>
+        /// <summary>The kind of token.</summary>
         public SemanticTokenKind Kind { get; internal init; }
     }
 
-    /// <summary>Die Signaturhilfe für einen Funktionsaufruf.</summary>
+    /// <summary>The signature help for a function call.</summary>
     public sealed record SignatureHelpInfo
     {
         internal SignatureHelpInfo(string label, string? documentation, IReadOnlyList<SignatureParameter> parameters, int activeParameter)
@@ -138,17 +138,17 @@ namespace MyKusto
             ActiveParameter = activeParameter;
         }
 
-        /// <summary>Die Signatur der Funktion.</summary>
+        /// <summary>The signature of the function.</summary>
         public string Label { get; internal init; }
-        /// <summary>Die Beschreibung der Funktion.</summary>
+        /// <summary>The description of the function.</summary>
         public string? Documentation { get; internal init; }
-        /// <summary>Die Parameter der Signatur.</summary>
+        /// <summary>The parameters of the signature.</summary>
         public IReadOnlyList<SignatureParameter> Parameters { get; internal init; }
-        /// <summary>Die Position des Parameters, an dem der Cursor steht; -1, wenn keiner passt.</summary>
+        /// <summary>The index of the parameter at the cursor; -1 if none matches.</summary>
         public int ActiveParameter { get; internal init; }
     }
 
-    /// <summary>Ein Parameter in der Signaturhilfe.</summary>
+    /// <summary>A parameter in signature help.</summary>
     public sealed record SignatureParameter
     {
         internal SignatureParameter(string label, string? documentation)
@@ -157,9 +157,9 @@ namespace MyKusto
             Documentation = documentation;
         }
 
-        /// <summary>Der Parameter mit Name und Typ, etwa <c>text: string</c>.</summary>
+        /// <summary>The parameter with name and type, such as <c>text: string</c>.</summary>
         public string Label { get; internal init; }
-        /// <summary>Die Beschreibung des Parameters.</summary>
+        /// <summary>The description of the parameter.</summary>
         public string? Documentation { get; internal init; }
     }
 }
