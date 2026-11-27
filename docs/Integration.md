@@ -179,6 +179,8 @@ nextButton.Enabled = result.HasMore;     // rows follow after this page
 - Without a `sort` in the script the database does not guarantee an order, so pages may overlap or skip
   rows. Require a `sort` if that matters.
 - The page size must not exceed `MaxResultRows`. That limit keeps guarding runs without a page.
+- `engine.Prepare(code, page)` plans the page into the query, so `query.Plan` and `query.Sql` show it;
+  `RunAsync(query, …)` then loads that page.
 - A high offset is cheap in the database but not behind an in-memory step such as a custom function:
   the rows before the page are then read and dropped, and `MaxDatabaseRows` applies to them.
 

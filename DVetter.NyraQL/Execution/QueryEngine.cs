@@ -73,8 +73,10 @@ namespace DVetter.NyraQL
         /// or <see cref="PreparedQuery.Error"/>, not as an exception.
         /// </summary>
         /// <param name="code">The source code of the script.</param>
+        /// <param name="page">A page to plan into the query, so that <see cref="PreparedQuery.Plan"/> and <see cref="PreparedQuery.Sql"/> show it. Only applies if the script returns a table.</param>
         /// <returns>The prepared query; <see cref="PreparedQuery.CanExecute"/> tells whether it can be executed.</returns>
-        public PreparedQuery Prepare(string code)
+        /// <exception cref="ArgumentException">The page is invalid or larger than <see cref="ExecutionLimits.MaxResultRows"/>.</exception>
+        public PreparedQuery Prepare(string code, QueryPage? page = null)
         {
             var document = Parser.Parse(code);
             var context = new AnalysisContext(document, SyntaxIndex.Build(document), _model);
@@ -85,9 +87,12 @@ namespace DVetter.NyraQL
             try
             {
                 var built = QueryPlanner.Build(context);
-                var plan = Split(LimitResult(built));
+                var returnType = GetReturnType(context, built);
+                if (returnType is not TableType { Columns: not null })
+                    page = null;
+                var plan = Split(page == null ? LimitResult(built) : AddPage(built, page));
                 var sql = plan.SqlStageCount == 0 ? null : _dialect.Emit(plan.SqlPlan, _mapping, _functions);
-                return new PreparedQuery(context, diagnostics, plan, sql, null, GetReturnType(context, built));
+                return new PreparedQuery(context, diagnostics, plan, sql, null, returnType, page);
             }
             catch (NotSupportedException e)
             {
@@ -127,7 +132,7 @@ namespace DVetter.NyraQL
         /// <param name="connection">The database connection. Only needed if the query reads SQL tables. A closed connection is opened and closed again afterwards.</param>
         /// <param name="parameters">The values of the parameters declared with <see cref="QueryEngineBuilder.AddParameter"/>.</param>
         /// <param name="context">The context values for placeholders such as <c>{tenant}</c> in SQL tables; they are also available in <see cref="TableSourceContext.Values"/>.</param>
-        /// <param name="page">The part of the result to load. Only applies if the script returns a table, see <see cref="PreparedQuery.ReturnType"/>; <see cref="QueryResult.HasMore"/> tells whether rows follow.</param>
+        /// <param name="page">The part of the result to load; without it, the page the query was prepared with. Only applies if the script returns a table, see <see cref="PreparedQuery.ReturnType"/>; <see cref="QueryResult.HasMore"/> tells whether rows follow.</param>
         /// <param name="transaction">An active transaction that is passed to every command.</param>
         /// <param name="cancellationToken">Cancels the execution.</param>
         /// <returns>The result with the value of the last expression; tables are returned as <see cref="TableData"/>.</returns>
@@ -154,11 +159,12 @@ namespace DVetter.NyraQL
 
             try
             {
+                page ??= query.Page;
                 if (page == null || query.ReturnType is not TableType { Columns: not null })
                     return QueryResult.Succeeded(await TableStream.MaterializeAsync(await ExecuteAsync(query, connection, parameters, context, transaction, cancellationToken), cancellationToken));
 
-                var paged = Split(AddPage(QueryPlanner.Build(query.Context), page));
-                var sql = paged.SqlStageCount == 0 ? null : _dialect.Emit(paged.SqlPlan, _mapping, _functions);
+                var paged = page == query.Page ? query.Plan! : Split(AddPage(QueryPlanner.Build(query.Context), page));
+                var sql = page == query.Page ? query.Sql : paged.SqlStageCount == 0 ? null : _dialect.Emit(paged.SqlPlan, _mapping, _functions);
                 var value = await TableStream.MaterializeAsync(await ExecuteAsync(paged, sql, false, connection, parameters, context, transaction, cancellationToken), cancellationToken);
                 return value is TableData data && data.Rows.Count > page.Size
                     ? QueryResult.Succeeded(data with { Rows = data.Rows.Take(page.Size).ToList() }, hasMore: true)

@@ -3,7 +3,7 @@ namespace DVetter.NyraQL
     /// <summary>A query checked and planned with <see cref="QueryEngine.Prepare"/>.</summary>
     public sealed record PreparedQuery
     {
-        internal PreparedQuery(AnalysisContext context, IReadOnlyList<Diagnostic> diagnostics, SplitPlan? plan, SqlQuery? sql, string? error, DataType? returnType = null)
+        internal PreparedQuery(AnalysisContext context, IReadOnlyList<Diagnostic> diagnostics, SplitPlan? plan, SqlQuery? sql, string? error, DataType? returnType = null, QueryPage? page = null)
         {
             Context = context;
             Diagnostics = diagnostics;
@@ -11,6 +11,7 @@ namespace DVetter.NyraQL
             Sql = sql;
             Error = error;
             ReturnType = returnType;
+            Page = page;
         }
 
         /// <summary>The syntax tree and the language model of the script.</summary>
@@ -28,6 +29,8 @@ namespace DVetter.NyraQL
         /// <c>null</c> if the script contains errors or the type is not known before running.
         /// </summary>
         public DataType? ReturnType { get; internal init; }
+        /// <summary>The page this query was prepared for; <see cref="Plan"/> and <see cref="Sql"/> then contain it. <c>null</c> without a page or if the script does not return a table.</summary>
+        public QueryPage? Page { get; internal init; }
         /// <summary>Whether the query can be executed.</summary>
         public bool CanExecute => Plan != null && (Sql != null || Plan.SqlStageCount == 0);
     }

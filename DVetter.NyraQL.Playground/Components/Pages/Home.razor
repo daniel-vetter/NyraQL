@@ -103,7 +103,7 @@
                                 <button class="page" disabled="@(PageIndex == 0)" @onclick="() => ChangePageAsync(-1)">Previous</button>
                                 <span>@(table.Rows.Count == 0 ? "No rows" : $"Rows {PageIndex * PageSize + 1}–{PageIndex * PageSize + table.Rows.Count}")</span>
                                 <button class="page" disabled="@(!HasMore)" @onclick="() => ChangePageAsync(1)">Next</button>
-                                <span class="page-hint">page of @PageSize, loaded with QueryPage</span>
+                                <span class="page-hint">page of @PageSize, loaded with QueryPage; one extra row tells whether more follow</span>
                             }
                             else
                             {
@@ -180,6 +180,7 @@
     private async Task ChangePageAsync(int delta)
     {
         PageIndex = Math.Max(0, PageIndex + delta);
+        Update();
         await ExecuteAsync();
     }
 
@@ -272,7 +273,7 @@
 
     private void Update()
     {
-        Query = Engine.Prepare(_code);
+        Query = Engine.Prepare(_code, new QueryPage(PageIndex * PageSize, PageSize));
         var index = Query.Context.Index;
         Tree = TreeWriter.WriteSegments(Query.Context.Document);
         RoundtripOk = index.Text == _code;
@@ -305,8 +306,7 @@
         {
             var loads = PlaygroundModel.TrackLoads();
             await using var connection = await Database.OpenAsync(Dialect, execution.Token);
-            var page = query.ReturnType is TableType ? new QueryPage(PageIndex * PageSize, PageSize) : null;
-            var result = await Engine.RunAsync(query, connection, PlaygroundModel.ParameterValues, page: page, cancellationToken: execution.Token);
+            var result = await Engine.RunAsync(query, connection, PlaygroundModel.ParameterValues, cancellationToken: execution.Token);
             if (execution.IsCancellationRequested)
                 return;
 

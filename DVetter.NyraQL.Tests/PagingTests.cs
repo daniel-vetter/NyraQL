@@ -165,6 +165,28 @@ namespace DVetter.NyraQL.Tests
             Assert.Null(engine.Prepare("numbers | where missing > 1").ReturnType);
         }
 
+        [Fact]
+        public async Task TestPreparedPageIsVisibleAndRuns()
+        {
+            var engine = Create();
+            await using var connection = await SqliteTestDatabase.CreateAsync();
+
+            var query = engine.Prepare(Sorted, new QueryPage(3, 3));
+            Assert.Equal(new QueryPage(3, 3), query.Page);
+            Assert.Contains("LIMIT 4 OFFSET 3", query.Sql!.Sql);
+            Assert.Contains("Take 4 offset 3", PlanWriter.WriteStageText(query.Plan!.Plan.Stages[^1]));
+
+            var prepared = await engine.RunAsync(query, connection);
+            var direct = await engine.RunAsync(Sorted, connection, page: new QueryPage(3, 3));
+            var other = await engine.RunAsync(query, connection, page: new QueryPage(0, 2));
+
+            Assert.Equal(Rows(direct), Rows(prepared));
+            Assert.True(prepared.HasMore);
+            Assert.Equal(2, Rows(other).Count);
+            Assert.Null(engine.Prepare("numbers | chart()", new QueryPage(3, 3)).Page);
+            Assert.Throws<ArgumentException>(() => Create(new ExecutionLimits(MaxResultRows: 2)).Prepare("numbers", new QueryPage(0, 3)));
+        }
+
         [PostgresFact]
         public async Task TestPagesOnPostgres()
         {
