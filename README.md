@@ -50,12 +50,12 @@ else
 ```
 
 The engine is immutable after `Build()` and can be shared as a singleton. A complete,
-runnable example is in [DVetter.NyraQL.Sample](DVetter.NyraQL.Sample/Program.cs).
+runnable example is in [DVetter.NyraQL.Sample](https://github.com/daniel-vetter/NyraQL/blob/main/DVetter.NyraQL.Sample/Program.cs).
 
 ## Documentation
 
-- [Language reference](docs/Language.md): syntax, operators, functions and differences from KQL
-- [Integration](docs/Integration.md): engine, tables, functions and running scripts from C#
+- [Language reference](https://github.com/daniel-vetter/NyraQL/blob/main/docs/Language.md): syntax, operators, functions and differences from KQL
+- [Integration](https://github.com/daniel-vetter/NyraQL/blob/main/docs/Integration.md): engine, tables, functions and running scripts from C#
 
 ## Projects
 
