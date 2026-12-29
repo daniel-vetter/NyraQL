@@ -66,6 +66,8 @@ namespace DVetter.NyraQL.Tests
 
         [Theory]
         [InlineData("transactions")]
+        [InlineData("transactions | count")]
+        [InlineData("transactions | summarize total = sum(amount) by purpose")]
         [InlineData("transactions | where amount > 100 | sort by bookedAt asc")]
         [InlineData("transactions | where amount > 100 | where shout(purpose) == \"MIETE\"")]
         [InlineData("transactions | where shout(purpose) == \"MIETE\" | where amount > 100")]
