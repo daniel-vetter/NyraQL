@@ -95,7 +95,7 @@ namespace DVetter.NyraQL
                     var rightLive = rightNames.Select(c => c.RightName).Concat(join.Keys.Select(k => k.Right)).ToHashSet();
                     var right = join.Right with { Stages = Prune(join.Right.Stages, rightLive) };
                     var columns = input.Concat(rightNames.Select(c => join.Columns.First(o => o.Name == c.OutputName))).ToList();
-                    return new JoinStage(join.IsLeft, right, join.Keys, rightNames, input, columns);
+                    return new JoinStage(join.IsLeft, right, join.Keys, rightNames, input, columns, join.Source);
                 }
                 default:
                     return stage;

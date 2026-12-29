@@ -3,7 +3,7 @@ namespace DVetter.NyraQL
     /// <summary>A query checked and planned with <see cref="QueryEngine.Prepare"/>.</summary>
     public sealed record PreparedQuery
     {
-        internal PreparedQuery(AnalysisContext context, IReadOnlyList<Diagnostic> diagnostics, SplitPlan? plan, SqlQuery? sql, string? error, DataType? returnType = null, QueryPage? page = null)
+        internal PreparedQuery(AnalysisContext context, IReadOnlyList<Diagnostic> diagnostics, SplitPlan? plan, SqlQuery? sql, string? error, DataType? returnType = null, QueryPage? page = null, IReadOnlyList<Diagnostic>? warnings = null)
         {
             Context = context;
             Diagnostics = diagnostics;
@@ -12,12 +12,18 @@ namespace DVetter.NyraQL
             Error = error;
             ReturnType = returnType;
             Page = page;
+            Warnings = warnings ?? [];
         }
 
         /// <summary>The syntax tree and the language model of the script.</summary>
         public AnalysisContext Context { get; internal init; }
         /// <summary>The errors found by the check.</summary>
         public IReadOnlyList<Diagnostic> Diagnostics { get; internal init; }
+        /// <summary>
+        /// Hints that do not prevent running: steps that read a whole database table into memory because nothing before them
+        /// narrows the rows in the database. An application can show them or refuse to save such a query.
+        /// </summary>
+        public IReadOnlyList<Diagnostic> Warnings { get; internal init; }
         /// <summary>The plan with its SQL and in-memory parts; <c>null</c> if the script contains errors or could not be planned.</summary>
         public SplitPlan? Plan { get; internal init; }
         /// <summary>The generated SQL for the database part; <c>null</c> if everything runs in memory.</summary>

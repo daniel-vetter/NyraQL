@@ -34,6 +34,53 @@ namespace DVetter.NyraQL
             return new SplitPlan(plan with { Stages = pruned }, sqlCount);
         }
 
+        internal static IReadOnlyList<UnboundedRead> FindUnboundedReads(SplitPlan plan, Func<FunctionDefinition, bool> canTranslate, Func<ExpressionNode, bool>? canTranslateExpression = null, Func<TableDefinition, bool>? canScan = null)
+        {
+            var reads = new List<UnboundedRead>();
+            Collect(plan, false, null);
+            foreach (var subquery in plan.Plan.Subqueries?.Values ?? [])
+                Collect(Split(subquery, canTranslate, canTranslateExpression, canScan), false, null);
+            return reads;
+
+            void Collect(SplitPlan split, bool consumed, SyntaxNode? consumer)
+            {
+                var splitter = new QuerySplitter(split.Plan, canTranslate, canTranslateExpression, canScan);
+                var memory = split.InMemoryStages;
+                if (split.SqlStages is [ScanStage scan, ..] sql
+                    && !sql.Any(s => s is FilterStage or TakeStage or SummarizeStage)
+                    && (consumed || memory.SkipWhile(s => s is ExtendStage or ProjectStage or UnionStage).FirstOrDefault() is not (null or TakeStage)))
+                    reads.Add(new UnboundedRead(scan.Table, memory.Count == 0 ? consumer : splitter.FindCause(memory[0])));
+
+                foreach (var stage in memory)
+                {
+                    if (stage is JoinStage join)
+                        Collect(Split(join.Right, canTranslate, canTranslateExpression, canScan), true, join.Source);
+                    else if (stage is UnionStage union)
+                        Collect(Split(union.Right, canTranslate, canTranslateExpression, canScan), false, union.Source);
+                }
+            }
+        }
+
+        private SyntaxNode? FindCause(PlanStage stage) => stage switch
+        {
+            FilterStage filter => FindCause(filter.Condition),
+            ProjectStage project => FindCause(project.Projections.Select(c => c.Expression)),
+            ExtendStage extend => FindCause(extend.Projections.Select(c => c.Expression)),
+            SortStage sort => FindCause(sort.Keys.Select(k => k.Expression)),
+            SummarizeStage summarize => FindCause(summarize.Groups.Concat(summarize.Aggregations).Select(c => c.Expression)),
+            FunctionStage function => function.Call,
+            EvaluateStage evaluate => evaluate.Expression,
+            JoinStage join => join.Right.Stages.Select(FindCause).FirstOrDefault(n => n != null) ?? join.Source,
+            UnionStage union => union.Right.Stages.Select(FindCause).FirstOrDefault(n => n != null) ?? union.Source,
+            ScanStage or TakeStage => null,
+        };
+
+        private SyntaxNode? FindCause(IEnumerable<ExpressionNode> expressions) =>
+            expressions.Select(FindCause).FirstOrDefault(n => n != null);
+
+        private SyntaxNode? FindCause(SyntaxNode node) =>
+            IsTranslatable(node) ? null : node.GetChildren().Select(FindCause).FirstOrDefault(n => n != null) ?? node;
+
         private void MoveTakesForward(List<PlanStage> stages)
         {
             for (var i = 1; i < stages.Count; i++)

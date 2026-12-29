@@ -160,6 +160,32 @@ var result = await engine.RunAsync(query, connection, context: new Dictionary<st
   scalar type, or a custom type such as `DataType.Opaque("Chart")`. The application can pick the
   right view with it, for example a grid with paging or a chart.
 
+### Warnings about whole tables read into memory
+
+A step that the database cannot run, such as a custom function, makes the rest of the query run in
+memory. If nothing before that step narrows the rows in the database, the engine has to read the
+whole table. `Prepare` reports this as a warning at the step that causes it:
+
+```csharp
+var query = engine.Prepare("transactions | where isSuspicious(purpose)");
+foreach (var warning in query.Warnings)
+    Console.WriteLine(warning.Message);
+// 'isSuspicious' does not run in the database, so the query continues in memory and reads all rows
+// of 'transactions'. Narrow them first with a 'where' or 'take' that the database can run.
+```
+
+- A query with warnings can still be executed. The application decides: show them, or refuse to save
+  such a query.
+- `QueryResult.Warnings` carries the same warnings with positions, and
+  `engine.LanguageService.GetWarnings(code)` returns them for the editor.
+- No warning is given if the database part contains a `where`, `take` or `summarize`, or if the
+  in-memory part only adds or removes columns and so streams the rows through.
+- The check does not know how large a table is and how much a `where` removes. Set
+  `ExecutionLimits.MaxDatabaseRows` as well; it aborts a query that reads too many rows whatever the
+  check concluded.
+- A join that runs in memory reads both of its sides; a table joined to an in-memory source is
+  reported even if it is small.
+
 ### Paging
 
 Users write their scripts without thinking about pages; the application asks for the part it shows:

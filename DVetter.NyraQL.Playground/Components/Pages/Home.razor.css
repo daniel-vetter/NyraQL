@@ -101,6 +101,10 @@ pre {
     color: #cf222e;
 }
 
+.problems .warning {
+    color: #9a6700;
+}
+
 .problems .location {
     display: inline-block;
     min-width: 3.5rem;

@@ -44,7 +44,7 @@ namespace DVetter.NyraQL
             _dialect = dialect;
             _limits = limits ?? new ExecutionLimits();
             _memoryTables = memoryTables;
-            LanguageService = new LanguageService(model, _analyzers);
+            LanguageService = new LanguageService(model, _analyzers, code => ToLanguageDiagnostics(Prepare(code)));
         }
 
         /// <summary>Starts configuring an engine for the given SQL dialect.</summary>
@@ -92,7 +92,7 @@ namespace DVetter.NyraQL
                     page = null;
                 var plan = Split(page == null ? LimitResult(built) : AddPage(built, page));
                 var sql = plan.SqlStageCount == 0 ? null : _dialect.Emit(plan.SqlPlan, _mapping, _functions);
-                return new PreparedQuery(context, diagnostics, plan, sql, null, returnType, page);
+                return new PreparedQuery(context, diagnostics, plan, sql, null, returnType, page, FindWarnings(context, plan));
             }
             catch (NotSupportedException e)
             {
@@ -160,15 +160,16 @@ namespace DVetter.NyraQL
             try
             {
                 page ??= query.Page;
+                var warnings = ToLanguageDiagnostics(query);
                 if (page == null || query.ReturnType is not TableType { Columns: not null })
-                    return QueryResult.Succeeded(await TableStream.MaterializeAsync(await ExecuteAsync(query, connection, parameters, context, transaction, cancellationToken), cancellationToken));
+                    return QueryResult.Succeeded(await TableStream.MaterializeAsync(await ExecuteAsync(query, connection, parameters, context, transaction, cancellationToken), cancellationToken), warnings);
 
                 var paged = page == query.Page ? query.Plan! : Split(AddPage(QueryPlanner.Build(query.Context), page));
                 var sql = page == query.Page ? query.Sql : paged.SqlStageCount == 0 ? null : _dialect.Emit(paged.SqlPlan, _mapping, _functions);
                 var value = await TableStream.MaterializeAsync(await ExecuteAsync(paged, sql, false, connection, parameters, context, transaction, cancellationToken), cancellationToken);
                 return value is TableData data && data.Rows.Count > page.Size
-                    ? QueryResult.Succeeded(data with { Rows = data.Rows.Take(page.Size).ToList() }, hasMore: true)
-                    : QueryResult.Succeeded(value);
+                    ? QueryResult.Succeeded(data with { Rows = data.Rows.Take(page.Size).ToList() }, warnings, hasMore: true)
+                    : QueryResult.Succeeded(value, warnings);
             }
             catch (Exception e) when (e is QueryRuntimeException or QueryLimitException)
             {
@@ -247,6 +248,35 @@ namespace DVetter.NyraQL
             _memoryTables.TryGetValue(table.Name, out var source)
                 ? source.Load(new TableSourceContext(context ?? new Dictionary<string, object?>(), cancellationToken, request.Columns, request.Filters))
                 : throw new InvalidOperationException($"Table '{table.Name}' is read from the database, but no connection was given");
+
+        private IReadOnlyList<Diagnostic> FindWarnings(AnalysisContext context, SplitPlan plan) =>
+            QuerySplitter.FindUnboundedReads(plan, _functions.ContainsKey, _dialect.CanTranslate, table => !_memoryTables.ContainsKey(table.Name))
+                .Select(read => new Diagnostic(Locate(context, read.Cause), Describe(read)))
+                .Distinct()
+                .ToList();
+
+        private static SyntaxNode Locate(AnalysisContext context, SyntaxNode? cause)
+        {
+            return (cause is FunctionCallExpressionNode call ? Find(call.Name) : null) ?? (cause == null ? null : Find(cause)) ?? context.Document.Expression;
+
+            SyntaxNode? Find(SyntaxNode node) =>
+                context.Index.TryGetSpan(node, out _) ? node : node.GetChildren().Select(Find).FirstOrDefault(n => n != null);
+        }
+
+        private static string Describe(UnboundedRead read)
+        {
+            var step = read.Cause switch
+            {
+                FunctionCallExpressionNode call => $"'{call.Name.Text}'",
+                JoinOperatorNode => "This join",
+                UnionOperatorNode => "This union",
+                _ => "This step",
+            };
+            return $"{step} does not run in the database, so the query continues in memory and reads all rows of '{read.Table.Name}'. Narrow them first with a 'where' or 'take' that the database can run.";
+        }
+
+        private static IReadOnlyList<LanguageDiagnostic> ToLanguageDiagnostics(PreparedQuery query) =>
+            query.Warnings.Select(w => ToLanguageDiagnostic(query, w)).ToList();
 
         private static LanguageDiagnostic ToLanguageDiagnostic(PreparedQuery query, Diagnostic diagnostic)
         {

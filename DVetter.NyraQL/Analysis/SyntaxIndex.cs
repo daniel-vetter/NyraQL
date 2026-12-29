@@ -34,6 +34,7 @@ namespace DVetter.NyraQL
                 yield return parent;
         }
         public TextSpan GetSpan(SyntaxNode node) => _spans[node];
+        public bool TryGetSpan(SyntaxNode node, out TextSpan span) => _spans.TryGetValue(node, out span);
         public TokenNode? FindTokenAt(int position)
         {
             TokenNode? touching = null;

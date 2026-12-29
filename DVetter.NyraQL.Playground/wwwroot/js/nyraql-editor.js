@@ -208,7 +208,7 @@ export async function create(element, service, code) {
         monaco.editor.setModelMarkers(model, "nyraql", diagnostics.map(d => {
             const range = toRange(monaco, model, d.start, d.length);
             return {
-                severity: monaco.MarkerSeverity.Error,
+                severity: d.isWarning ? monaco.MarkerSeverity.Warning : monaco.MarkerSeverity.Error,
                 message: d.message,
                 startLineNumber: range.startLineNumber,
                 startColumn: range.startColumn,

@@ -1,6 +1,6 @@
 namespace DVetter.NyraQL
 {
-    /// <summary>An error in the script, for marking in the editor.</summary>
+    /// <summary>An error or warning in the script, for marking in the editor.</summary>
     public sealed record LanguageDiagnostic
     {
         internal LanguageDiagnostic(int start, int length, string message)

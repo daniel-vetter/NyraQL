@@ -21,17 +21,17 @@
         </header>
         <div class="editor" @ref="_editorElement"></div>
         <header class="problems-header">
-            Errors
-            <span class="status @(Problems.Count == 0 ? "ok" : "fail")">@Problems.Count</span>
+            Errors and warnings
+            <span class="status @(Problems.Any(p => !p.IsWarning) ? "fail" : "ok")">@Problems.Count</span>
         </header>
         <ul class="problems">
             @if (Problems.Count == 0)
             {
-                <li class="no-problems">No errors</li>
+                <li class="no-problems">No errors or warnings</li>
             }
             @foreach (var problem in Problems)
             {
-                <li><span class="location">@problem.Location</span> @problem.Message</li>
+                <li class="@(problem.IsWarning ? "warning" : null)"><span class="location">@problem.Location</span> @problem.Message</li>
             }
         </ul>
     </section>
@@ -160,7 +160,7 @@
 
     private IReadOnlyList<TreeSegment> Tree { get; set; } = [];
     private bool RoundtripOk { get; set; }
-    private IReadOnlyList<(string Location, string Message)> Problems { get; set; } = [];
+    private IReadOnlyList<(string Location, string Message, bool IsWarning)> Problems { get; set; } = [];
     private PreparedQuery? Query { get; set; }
     private SqlDialect Dialect { get; set; } = SqlDialect.Postgres;
     private QueryEngine Engine => Dialect == SqlDialect.Sqlite ? PlaygroundModel.SqliteEngine : PlaygroundModel.Engine;
@@ -237,7 +237,7 @@
     }
 
     [JSInvokable]
-    public IReadOnlyList<LanguageDiagnostic> OnCodeChanged(string code)
+    public IReadOnlyList<EditorMarker> OnCodeChanged(string code)
     {
         if (code != _code)
         {
@@ -247,7 +247,12 @@
             StateHasChanged();
             _ = ExecuteAndRenderAsync();
         }
-        return PlaygroundModel.Language.GetDiagnostics(code);
+        var language = Engine.LanguageService;
+        return
+        [
+            .. language.GetDiagnostics(code).Select(d => new EditorMarker { Start = d.Start, Length = d.Length, Message = d.Message }),
+            .. language.GetWarnings(code).Select(d => new EditorMarker { Start = d.Start, Length = d.Length, Message = d.Message, IsWarning = true }),
+        ];
     }
 
     [JSInvokable]
@@ -277,11 +282,12 @@
         var index = Query.Context.Index;
         Tree = TreeWriter.WriteSegments(Query.Context.Document);
         RoundtripOk = index.Text == _code;
-        Problems = Query.Diagnostics
-            .Select(d =>
+        Problems = Query.Diagnostics.Select(d => (Diagnostic: d, IsWarning: false))
+            .Concat(Query.Warnings.Select(d => (Diagnostic: d, IsWarning: true)))
+            .Select(p =>
             {
-                var position = index.GetLinePosition(index.GetSpan(d.Node).Start);
-                return ($"{position.Line + 1}:{position.Character + 1}", d.Message);
+                var position = index.GetLinePosition(index.GetSpan(p.Diagnostic.Node).Start);
+                return ($"{position.Line + 1}:{position.Character + 1}", p.Diagnostic.Message, p.IsWarning);
             })
             .ToList();
 

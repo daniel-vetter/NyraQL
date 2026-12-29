@@ -62,8 +62,10 @@ namespace DVetter.NyraQL
         IReadOnlyList<(string Left, string Right)> keys,
         IReadOnlyList<(string RightName, string OutputName)> rightColumns,
         IReadOnlyList<ColumnDefinition> leftColumns,
-        IReadOnlyList<ColumnDefinition>? columns) : PlanStage(columns)
+        IReadOnlyList<ColumnDefinition>? columns,
+        QueryOperatorNode? source = null) : PlanStage(columns)
     {
+        public QueryOperatorNode? Source { get; } = source;
         public bool IsLeft { get; } = isLeft;
         public QueryPlan Right { get; } = right;
         public IReadOnlyList<(string Left, string Right)> Keys { get; } = keys;
@@ -71,8 +73,9 @@ namespace DVetter.NyraQL
         public IReadOnlyList<ColumnDefinition> LeftColumns { get; } = leftColumns;
     }
 
-    public sealed class UnionStage(QueryPlan right, IReadOnlyList<ColumnDefinition> leftColumns, IReadOnlyList<ColumnDefinition>? columns) : PlanStage(columns)
+    public sealed class UnionStage(QueryPlan right, IReadOnlyList<ColumnDefinition> leftColumns, IReadOnlyList<ColumnDefinition>? columns, QueryOperatorNode? source = null) : PlanStage(columns)
     {
+        public QueryOperatorNode? Source { get; } = source;
         public QueryPlan Right { get; } = right;
         public IReadOnlyList<ColumnDefinition> LeftColumns { get; } = leftColumns;
     }

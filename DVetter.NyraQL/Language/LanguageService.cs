@@ -57,12 +57,17 @@ namespace DVetter.NyraQL
 
         private readonly LanguageModel _model;
         private readonly IReadOnlyList<Func<AnalysisContext, IEnumerable<Diagnostic>>> _analyzers;
+        private readonly Func<string, IReadOnlyList<LanguageDiagnostic>>? _warnings;
 
-        internal LanguageService(LanguageModel model, IEnumerable<Func<AnalysisContext, IEnumerable<Diagnostic>>>? analyzers = null)
+        internal LanguageService(LanguageModel model, IEnumerable<Func<AnalysisContext, IEnumerable<Diagnostic>>>? analyzers = null, Func<string, IReadOnlyList<LanguageDiagnostic>>? warnings = null)
         {
             _model = model;
             _analyzers = analyzers?.ToList() ?? [];
+            _warnings = warnings;
         }
+
+        /// <summary>Returns the warnings of the script with position and message, see <see cref="PreparedQuery.Warnings"/>. Empty while the script contains errors.</summary>
+        public IReadOnlyList<LanguageDiagnostic> GetWarnings(string code) => _warnings?.Invoke(code) ?? [];
 
         /// <summary>Returns the errors in the script with position and message, including those of custom analyzers.</summary>
         public IReadOnlyList<LanguageDiagnostic> GetDiagnostics(string code)

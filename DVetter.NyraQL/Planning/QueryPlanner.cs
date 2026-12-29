@@ -83,7 +83,7 @@ namespace DVetter.NyraQL
                 CountOperatorNode => [new SummarizeStage([], [new PlanColumn("count", CountCall())], columns)],
                 JoinOperatorNode join => [CreateJoin(context, join, input, columns, subqueries)],
                 ProjectAwayOperatorNode or ProjectRenameOperatorNode => [new ProjectStage(CreateRenaming(pipe.QueryOperator, input, columns), columns)],
-                UnionOperatorNode union => [new UnionStage(Build(context, union.Right, subqueries), input ?? throw new NotSupportedException("The columns before 'union' are unknown"), columns)],
+                UnionOperatorNode union => [new UnionStage(Build(context, union.Right, subqueries), input ?? throw new NotSupportedException("The columns before 'union' are unknown"), columns, union)],
                 MissingQueryOperatorNode => throw new NotSupportedException("The query contains errors"),
             };
         }
@@ -146,7 +146,7 @@ namespace DVetter.NyraQL
             var rightColumns = right.Stages[^1].Columns ?? throw new NotSupportedException("The columns of the joined table are unknown");
             var left = input ?? throw new NotSupportedException("The columns before 'join' are unknown");
             var keys = join.Conditions.Conditions.Select(c => (c.Left.Text, c.RightColumn.Text)).ToList();
-            return new JoinStage(join.IsLeftJoin, right, keys, Scopes.JoinColumns(left, rightColumns).RightNames, left, columns);
+            return new JoinStage(join.IsLeftJoin, right, keys, Scopes.JoinColumns(left, rightColumns).RightNames, left, columns, join);
         }
 
         private static IReadOnlyList<SortKey> GetSortKeys(AnalysisContext context, SortKeyListNode keys, bool descendingByDefault) =>
